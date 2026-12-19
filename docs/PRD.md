@@ -2,9 +2,8 @@
 
 **Project:** Sidecar — Post-Sprint Code Hardening Crew\
 **Stage 1 Target:** Fireworks Ultra-fast Buildathon — **Indie Track** (Solo Builder, Open-Weight Only recommended)\
-**Hard Stage 1 Deadline:** Monday, Dec 21, 2026 — **04:59 UTC (10:29 AM IST)** *(Target submission by **8:30 AM IST** for 2-hour upload buffer)*\
-**Remaining Window:** \~38.5 hours (Sat Dec 19, 7:45 PM IST → Mon Dec 21, 10:29 AM IST)\
-**Wave 2 Compatibility:** Designed in **TypeScript (Node.js 22+)** with disk-backed checkpointing and a pluggable `ProposerAdapter` so Wave 2 (WeMakeDevs Night Shift, deadline Wed Dec 23, 11:59 PM IST) drops in Omega, `tirion --prompt`, and SonarQube Cloud with zero rewrite.
+**Hard Stage 1 Deadline:** Monday, Dec 21, 2026 — **04:59 UTC (10:29 AM IST)**\
+**Wave 2 Compatibility:** Designed in **TypeScript (Node.js 22+)** with disk-backed checkpointing and a pluggable `ProposerAdapter` so Wave 2 (WeMakeDevs Night Shift) drops in Omega, `tirion --prompt`, and SonarQube Cloud with zero rewrite.
 
 ---
 
@@ -46,9 +45,9 @@ Multi-issue hardening requires tight **propose → verify → retry** loops acro
 
 ---
 
-## 3. Stage 1 Scope (38-Hour Cut-Line)
+## 3. Stage 1 Scope (Cut-Line)
 
-### Must-Ship in Stage 1 (Before Sun 5:00 PM IST Feature Freeze)
+### Must-Ship in Stage 1 (Before Feature Freeze)
 
 1. **Issue Scanner & Queue (`src/scanner.ts`):** Scans a target Git repository using deterministic static analyzers (`eslint` / `tsc --noEmit` / `vitest`), records a pre-shift baseline for delta checks, and builds a prioritized, crash-safe JSON work queue persisted to `runs/<shiftId>/state.json` with append-only `events.jsonl` logs.
 2. **Pluggable Proposer (`src/proposer/fireworks.ts`):** Calls Fireworks Serverless API (`accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast` or `glm-5.3-flash`) to propose a minimal unified patch/file edit for **one issue at a time**, injecting relevant **intra-shift Memory Hits** from earlier fixes in the same run.
@@ -92,7 +91,7 @@ Multi-issue hardening requires tight **propose → verify → retry** loops acro
 * Inline suppression comments are not a bypass in v1; baseline fingerprints are the only exemption.
 * Each rule requires positive and negative fixtures plus a baseline-exemption test in `tests/slopDetector.test.ts`.
 
-### Explicitly Deferred to Wave 2 (Mon Afternoon → Wed Dec 23)
+### Explicitly Deferred to Wave 2
 
 * Omega multi-agent runtime wrapping (`@future-agi/omega-core`, `omega-sdk`, `omega-memory`)
 * `tirion --prompt` runtime worker adapter
@@ -242,42 +241,42 @@ export interface ShiftState {
 
 ---
 
-## 5. 38-Hour Execution Schedule (Sat Dec 19, 7:45 PM → Mon Dec 21, 8:30 AM IST)
+## 5. Execution Sequence
 
-### Block 1 — Tonight (Sat Dec 19, 7:45 PM – 1:30 AM IST: \~5.5 hrs)
+### Block 1 — Core Harness
 
 * \[ \] Claim Nexus Pass, install `nexus-cli`, connect VS Code (`nexus vscode` after quitting VS Code) or `nexus claude` / `nexus opencode` in VS Code terminal.
 * \[ \] Initialize public GitHub repo `sidecar`, `package.json`, `tsconfig.json`, configs, docs, and `src/types.ts`.
 * \[ \] Build `src/oracles/` (all 5 deterministic gates, including `slopDetector.ts`) + `src/git.ts` + unit tests (`blastRadius.test.ts`, `slopDetector.test.ts`).
 * \[ \] Build `src/proposer/fireworks.ts` + `src/scanner.ts` + `src/runner.ts` + `src/state.ts` with atomic checkpointing (`runs/<shiftId>/state.json`) and append-only `events.jsonl`.
-* \[ \] **10:30 PM IST Check:** Open `ultra-fast-buildathon.fireworks.ai/get-ultra-fast` for the final Booster challenge (submit proof before 4:30 AM IST if you want Ultra-fast boosted for Sunday).
-* \[ \] **Tonight's Pass Gate:** Run `sidecar run` on 1 dummy/real TS repo issue and watch it create 1 clean atomic branch after passing all 5 gates.
+* \[ \] **Booster Check:** Open `ultra-fast-buildathon.fireworks.ai/get-ultra-fast` for the final Booster challenge and submit proof if eligible for Ultra-fast boosting.
+* \[ \] **Pass Gate:** Run `sidecar run` on 1 dummy/real TS repo issue and watch it create 1 clean atomic branch after passing all 5 gates.
 
-### Block 2 — Sunday Morning & Afternoon (Sun Dec 20, 10:00 AM – 5:00 PM IST: \~6–7 hrs)
+### Block 2 — Reports & Benchmark
 
 * \[ \] Build `src/memory.ts` (intra-shift lessons + `Memory Hits` counter) and `QuarantineEntry` logging.
 * \[ \] Build `src/report/markdown.ts` and `src/report/html.ts` (clean, high-contrast single-page Founder Truth Morning Report: Proven to Work, Slop Caught, Quarantine Autopsy, plus KPIs and Memory Hits).
 * \[ \] Build the **6-Issue Paired Ablation Benchmark** (`benchmarks/fixtures/` + `benchmarks/ablation.ts` — 5 fixable categories + 1 intentional quarantine trap) and run it end-to-end to generate real measured `benchmarks/ablation-results.md`.
 * \[ \] Run `checkpoint.test.ts` (kill mid-run, restart, verify zero duplicate work).
-* \[ \] **HARD FEATURE FREEZE: 5:00 PM IST Sunday.** No new features after 5:00 PM.
+* \[ \] **HARD FEATURE FREEZE:** No new features after this block.
 
-### Block 3 — Sunday Evening Packaging & Demo (Sun Dec 20, 5:00 PM – 11:30 PM IST)
+### Block 3 — Packaging & Demo
 
 * \[ \] Write crisp `README.md`: problem, 1-command setup, architecture diagram, Fireworks model config, 6-issue ablation benchmark table, sample Morning Report screenshot, and honest limitations.
 * \[ \] Record the **2.5-minute human-narrated demo video** (2–3 takes; zero AI voiceover, zero AI video):
-  * **0:00–0:25:** Live CLI run on the 6-issue repo — watch clean fixes pass all 5 oracles into atomic branches, at least one AI slop finding get caught deterministically, and the trap issue get blocked by the blast-radius/oracle gate and quarantined cleanly.
-  * **0:25–1:15:** Open `morning-report.html` — highlight the three Founder Truth sections: **What is deterministically proven to work**, **What AI faked/skipped (Slop Caught)**, and **"What Sidecar Refused to Touch" Quarantine Autopsy**, plus `Memory Hits`.
-  * **1:15–1:55:** Show the **6-issue Paired Ablation Table** (Raw LLM vs. Gate-Trapped Crew: regressions caught, Slop Caught count, quarantine precision, Fireworks latency & cost).
-  * **1:55–2:30:** Show your VS Code + Fireworks Nexus workflow, flash Analytics/Savings, and speak the required line verbatim:
+  * **Demo Step 1 — Live CLI run:** Run on the 6-issue repo — watch clean fixes pass all 5 oracles into atomic branches, at least one AI slop finding get caught deterministically, and the trap issue get blocked by the blast-radius/oracle gate and quarantined cleanly.
+  * **Demo Step 2 — Founder Truth report:** Open `morning-report.html` — highlight the three Founder Truth sections: **What is deterministically proven to work**, **What AI faked/skipped (Slop Caught)**, and **"What Sidecar Refused to Touch" Quarantine Autopsy**, plus `Memory Hits`.
+  * **Demo Step 3 — Ablation table:** Show the **6-issue Paired Ablation Table** (Raw LLM vs. Gate-Trapped Crew: regressions caught, Slop Caught count, quarantine precision, Fireworks latency & cost).
+  * **Demo Step 4 — Nexus workflow:** Show your VS Code + Fireworks Nexus workflow, flash Analytics/Savings, and speak the required line verbatim:
 
     > **"My favorite feature about Fireworks Nexus is \[insert real example from your build — e.g., Nexus Auto routing routine boilerplate and test generation to ultra-fast open models inside VS Code while keeping cost and latency visible per session\]."**
 * \[ \] Capture redacted screenshots of **both** **Nexus Analytics** and **Nexus Savings** dashboards.
-* \[ \] **11:30 PM IST (18:00 UTC):** Optional check-in at Fireworks Submission Office Hours if any portal field is unclear.
+* \[ \] Optional: Fireworks Submission Office Hours check-in if any portal field is unclear.
 
-### Block 4 — Monday Morning Submission (Mon Dec 21, 8:00 AM – 8:30 AM IST)
+### Block 4 — Submission Verification
 
 * \[ \] Verify public GitHub repo, README, and demo video link in an incognito browser window (confirm zero `.env` keys or personal credentials committed).
-* \[ \] Submit on HackerSquad **by 8:30 AM IST** (2 full hours ahead of the **10:29 AM IST / 04:59 UTC** cutoff).
+* \[ \] Submit on HackerSquad after verification, before the hard Stage 1 cutoff.
 
 ---
 
@@ -288,5 +287,5 @@ export interface ShiftState {
 * \[ \] Both **Nexus Analytics** and **Nexus Savings** redacted screenshots uploaded privately.
 * \[ \] Human speaker only in demo video + live real input + verbatim *"My favorite feature about Fireworks Nexus is…"* line.
 * \[ \] `slopDetector.test.ts` proves every slop rule, baseline exemption, and deterministic ordering; Morning Report shows all three Founder Truth sections with oracle evidence.
-* \[ \] `ProposerAdapter` interface cleanly separates Fireworks inference so on **Monday afternoon (Dec 21)** you can drop in **Tirion (`tirion --prompt`) + Omega (`@future-agi/omega-*`) + SonarQube Cloud** and kick off the mandatory 6-hour overnight run for WeMakeDevs Night Shift (due Wed Dec 23, 11:59 PM IST).
-* \[ \] Reminder set for **Dec 24** to cancel the 7-day Nexus Pro trial if not continuing.
+* \[ \] `ProposerAdapter` interface cleanly separates Fireworks inference so after Stage 1 submission you can drop in **Tirion (`tirion --prompt`) + Omega (`@future-agi/omega-*`) + SonarQube Cloud** and kick off the mandatory 6-hour overnight run for WeMakeDevs Night Shift.
+* \[ \] Set a reminder to cancel the 7-day Nexus Pro trial if not continuing.
