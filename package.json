@@ -13,7 +13,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "bench": "tsx benchmarks/ablation.ts",
+    "bench": "tsx benchmarks/run.ts",
     "check": "npm run typecheck && npm run lint && npm run test"
   },
   "keywords": [

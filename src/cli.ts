@@ -10,6 +10,7 @@ import {
 import { loadCheckpoint } from "./state.js";
 import { writeDualMorningReport } from "./report/index.js";
 import type { OracleResult } from "./types.js";
+import { runBenchmark } from "../benchmarks/run.js";
 
 function loadLocalEnv(): void {
   const envPath = resolve(process.cwd(), ".env");
@@ -151,11 +152,22 @@ program
 
 program
   .command("benchmark")
-  .description("Run the Sidecar vs regular coding agent ablation benchmark (Milestone 3)")
-  .action(() => {
-    console.log(
-      chalk.yellow("Sidecar benchmark is planned for Milestone 3."),
-    );
+  .description("Run the Sidecar vs regular coding agent ablation benchmark")
+  .option("--mock", "run the deterministic mock benchmark")
+  .option("--live", "run the benchmark with the configured Fireworks model")
+  .option("--model <id>", "Fireworks model ID")
+  .option("--runs-dir <path>", "runs directory", "runs")
+  .action(async (options) => {
+    const mode = options.live === true ? "live" : "mock";
+    const result = await runBenchmark({
+      mode,
+      runsDir: options.runsDir,
+      model: options.model,
+    });
+
+    console.log(result.markdown);
+    console.log(`Summary JSON: ${result.jsonPath}`);
+    console.log(`Summary Markdown: ${result.markdownPath}`);
   });
 
 program.parseAsync(process.argv).catch((error: unknown) => {

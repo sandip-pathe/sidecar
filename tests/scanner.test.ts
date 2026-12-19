@@ -58,6 +58,25 @@ describe("scanner", () => {
     ]);
   });
 
+  it("parses ESLint stylish output", () => {
+    const findings = parseEslintDiagnostics(
+      [
+        "D:\\repo\\src\\a.ts",
+        "  2:9  error  'unused' is assigned a value but never used  @typescript-eslint/no-unused-vars",
+      ].join("\n"),
+    );
+
+    expect(findings).toEqual([
+      {
+        filePath: "D:\\repo\\src\\a.ts",
+        line: 2,
+        column: 9,
+        ruleId: "eslint:@typescript-eslint/no-unused-vars",
+        message: "'unused' is assigned a value but never used",
+      },
+    ]);
+  });
+
   it("groups slop findings by file and rule and respects maxIssues", async () => {
     const repoPath = createRepo({
       "package.json": JSON.stringify({

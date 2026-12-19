@@ -21,7 +21,12 @@ import {
   switchBranch,
 } from "./git.js";
 import { applyPatchEdits } from "./patch.js";
-import { scanRepositoryWithBaseline } from "./scanner.js";
+import {
+  normalizeDiagnosticPath,
+  parseEslintDiagnostics,
+  parseTypeScriptDiagnostics,
+  scanRepositoryWithBaseline,
+} from "./scanner.js";
 import { writeDualMorningReport } from "./report/index.js";
 import {
   FileShiftMemory,
@@ -33,15 +38,16 @@ import {
 import type { ShiftMemory } from "./state.js";
 import { redactValue } from "./redact.js";
 import type {
+  DiagnosticFinding,
   DiffStats,
   GateName,
   IssueItem,
   MemoryLesson,
   OracleResult,
-  ProposerUsage,
   ShiftState,
   SlopFinding,
 } from "./types.js";
+import { usageCostUsd } from "./cost.js";
 
 export interface RunnerOptions {
   repoPath: string;
@@ -81,22 +87,6 @@ function envInteger(name: string, fallback: number): number {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-function usageCostUsd(usage: ProposerUsage): number {
-  const inputRate = Number.parseFloat(
-    process.env.FIREWORKS_INPUT_USD_PER_MILLION ?? "",
-  );
-  const outputRate = Number.parseFloat(
-    process.env.FIREWORKS_OUTPUT_USD_PER_MILLION ?? "",
-  );
-  const inputCost = Number.isFinite(inputRate)
-    ? (usage.promptTokens / 1_000_000) * inputRate
-    : 0;
-  const outputCost = Number.isFinite(outputRate)
-    ? (usage.completionTokens / 1_000_000) * outputRate
-    : 0;
-
-  return inputCost + outputCost;
-}
 
 function createShiftId(): string {
   const timestamp = Date.now().toString(36);
@@ -159,6 +149,70 @@ function targetResolved(
   );
 }
 
+function diagnosticKey(finding: DiagnosticFinding): string {
+  return `${finding.filePath}|${finding.ruleId}|${finding.message}`;
+}
+
+function applyDiagnosticBaseline(
+  gate: "lint" | "typecheck",
+  result: OracleResult,
+  baseline: readonly DiagnosticFinding[],
+  issue: IssueItem,
+  repoPath: string,
+): OracleResult {
+  if (result.passed || result.status !== "fail") {
+    return result;
+  }
+
+  const parser =
+    gate === "lint" ? parseEslintDiagnostics : parseTypeScriptDiagnostics;
+  const current = parser(result.details ?? "").map((finding) => ({
+    ...finding,
+    filePath: normalizeDiagnosticPath(repoPath, finding.filePath),
+  }));
+
+  if (current.length === 0) {
+    return result;
+  }
+
+  const baselineKeys = new Set(baseline.map(diagnosticKey));
+  const newDiagnostics = current.filter(
+    (finding) => !baselineKeys.has(diagnosticKey(finding)),
+  );
+  const targetStillPresent = current.some(
+    (finding) =>
+      issue.category === gate &&
+      finding.filePath === issue.filePath &&
+      finding.ruleId === issue.ruleId,
+  );
+
+  if (newDiagnostics.length === 0 && !targetStillPresent) {
+    return {
+      ...result,
+      passed: true,
+      status: "pass",
+      summary: `No new ${gate} diagnostics; target resolved`,
+    };
+  }
+
+  const reasons: string[] = [];
+
+  if (newDiagnostics.length > 0) {
+    reasons.push(`${newDiagnostics.length} new diagnostic(s)`);
+  }
+
+  if (targetStillPresent) {
+    reasons.push("target diagnostic still present");
+  }
+
+  return {
+    ...result,
+    passed: false,
+    status: "fail",
+    summary: `${gate} failed: ${reasons.join("; ")}`,
+  };
+}
+
 function updateIssue(
   state: ShiftState,
   issueId: string,
@@ -200,16 +254,28 @@ async function runOracles(
   });
   results.push(blast);
 
-  const lint = await runLintOracle(repoPath, {
-    overrideCommand: options.lintCommand,
-    timeoutMs: options.timeoutMs,
-  });
+  const lint = applyDiagnosticBaseline(
+    "lint",
+    await runLintOracle(repoPath, {
+      overrideCommand: options.lintCommand,
+      timeoutMs: options.timeoutMs,
+    }),
+    state.baseline.lintDiagnostics,
+    issue,
+    repoPath,
+  );
   results.push(lint);
 
-  const typecheck = await runTypecheckOracle(repoPath, {
-    overrideCommand: options.typecheckCommand,
-    timeoutMs: options.timeoutMs,
-  });
+  const typecheck = applyDiagnosticBaseline(
+    "typecheck",
+    await runTypecheckOracle(repoPath, {
+      overrideCommand: options.typecheckCommand,
+      timeoutMs: options.timeoutMs,
+    }),
+    state.baseline.typecheckDiagnostics,
+    issue,
+    repoPath,
+  );
   results.push(typecheck);
 
   const tests = await runTestsOracle(repoPath, {

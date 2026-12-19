@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isAbsolute, relative } from "node:path";
 import {
   collectSlopFindings,
 } from "./oracles/slopDetector.js";
@@ -54,6 +55,17 @@ function stableIssueId(
   return `${slugify(category)}-${slugify(filePath)}-${line}-${slugify(ruleId)}-${hash}`;
 }
 
+export function normalizeDiagnosticPath(
+  repoPath: string,
+  filePath: string,
+): string {
+  const normalized = isAbsolute(filePath)
+    ? relative(repoPath, filePath)
+    : filePath;
+
+  return normalized.replace(/\\/g, "/").replace(/^\.\//, "");
+}
+
 export function parseTypeScriptDiagnostics(
   output: string,
 ): DiagnosticFinding[] {
@@ -87,30 +99,76 @@ export function parseTypeScriptDiagnostics(
 export function parseEslintDiagnostics(
   output: string,
 ): DiagnosticFinding[] {
-  const pattern = /^(.+?):(\d+):(\d+):\s+(error|warning)\s+(.+)$/gm;
   const findings: DiagnosticFinding[] = [];
-  let match: RegExpExecArray | null;
+  let currentFile: string | undefined;
 
-  while ((match = pattern.exec(output)) !== null) {
-    const filePath = match[1]?.trim();
-    const line = Number.parseInt(match[2] ?? "1", 10);
-    const column = Number.parseInt(match[3] ?? "1", 10);
-    const severity = match[4] ?? "error";
-    const rawMessage = match[5]?.trim() ?? "";
-    const ruleMatch = /\s+\[([^\]]+)\]$/.exec(rawMessage);
-    const ruleId = ruleMatch?.[1] ?? "eslint";
+  for (const rawLine of output.split(/\r?\n/)) {
+    const compact = /^(.+?):(\d+):(\d+):\s+(error|warning)\s+(.+)$/.exec(
+      rawLine,
+    );
+
+    if (compact !== null) {
+      const filePath = compact[1]?.trim();
+      const line = Number.parseInt(compact[2] ?? "1", 10);
+      const column = Number.parseInt(compact[3] ?? "1", 10);
+      const severity = compact[4] ?? "error";
+      const rawMessage = compact[5]?.trim() ?? "";
+      const ruleMatch = /\s+\[([^\]]+)\]$/.exec(rawMessage);
+      const ruleId = ruleMatch?.[1] ?? "eslint";
+      const message =
+        ruleMatch?.index === undefined
+          ? rawMessage
+          : rawMessage.slice(0, ruleMatch.index).trim();
+
+      if (filePath !== undefined && filePath.length > 0 && message.length > 0) {
+        findings.push({
+          filePath,
+          line: Number.isFinite(line) && line > 0 ? line : 1,
+          column: Number.isFinite(column) && column > 0 ? column : 1,
+          ruleId:
+            severity === "warning"
+              ? `eslint:${ruleId}:warning`
+              : `eslint:${ruleId}`,
+          message,
+        });
+      }
+
+      continue;
+    }
+
+    if (
+      rawLine.trim().length > 0 &&
+      !/^\s/.test(rawLine) &&
+      !rawLine.trim().startsWith("✖")
+    ) {
+      currentFile = rawLine.trim();
+      continue;
+    }
+
+    const stylish = /^\s+(\d+):(\d+)\s+(error|warning)\s+(.+)$/.exec(rawLine);
+
+    if (stylish === null || currentFile === undefined) {
+      continue;
+    }
+
+    const line = Number.parseInt(stylish[1] ?? "1", 10);
+    const column = Number.parseInt(stylish[2] ?? "1", 10);
+    const severity = stylish[3] ?? "error";
+    const rest = stylish[4]?.trim() ?? "";
+    const parts = rest.split(/\s{2,}/);
+    const ruleId = parts.length > 1 ? parts[parts.length - 1] : "eslint";
     const message =
-      ruleMatch?.index === undefined
-        ? rawMessage
-        : rawMessage.slice(0, ruleMatch.index).trim();
+      parts.length > 1 ? parts.slice(0, -1).join("  ") : rest;
 
-    if (filePath !== undefined && filePath.length > 0 && message.length > 0) {
+    if (message.length > 0) {
       findings.push({
-        filePath,
+        filePath: currentFile,
         line: Number.isFinite(line) && line > 0 ? line : 1,
         column: Number.isFinite(column) && column > 0 ? column : 1,
         ruleId:
-          severity === "warning" ? `eslint:${ruleId}:warning` : `eslint:${ruleId}`,
+          severity === "warning"
+            ? `eslint:${ruleId}:warning`
+            : `eslint:${ruleId}`,
         message,
       });
     }
@@ -143,6 +201,7 @@ function groupSlopFindingsByFileAndRule(
       filePath: string;
       ruleId: string;
       firstLine: number;
+      firstSnippet: string;
       count: number;
       fingerprint?: string | undefined;
     }
@@ -157,6 +216,7 @@ function groupSlopFindingsByFileAndRule(
         filePath: finding.filePath,
         ruleId: finding.ruleId,
         firstLine: finding.line,
+        firstSnippet: finding.snippet,
         count: 1,
         fingerprint: finding.fingerprint,
       });
@@ -177,7 +237,7 @@ function groupSlopFindingsByFileAndRule(
     line: group.firstLine,
     category: "slop" as const,
     ruleId: group.ruleId,
-    message: `${group.ruleId} detected ${group.count} time(s)`,
+    message: `${group.ruleId} detected ${group.count} time(s): ${group.firstSnippet}`,
     status: "pending" as const,
     ...(group.fingerprint === undefined
       ? {}
@@ -258,11 +318,19 @@ async function collectScanData(
   };
 }
 
-function buildIssues(data: ScanData): IssueItem[] {
+function buildIssues(repoPath: string, data: ScanData): IssueItem[] {
   const typecheckFindings = parseTypeScriptDiagnostics(
     data.typecheckResult.details ?? "",
-  );
-  const lintFindings = parseEslintDiagnostics(data.lintResult.details ?? "");
+  ).map((finding) => ({
+    ...finding,
+    filePath: normalizeDiagnosticPath(repoPath, finding.filePath),
+  }));
+  const lintFindings = parseEslintDiagnostics(
+    data.lintResult.details ?? "",
+  ).map((finding) => ({
+    ...finding,
+    filePath: normalizeDiagnosticPath(repoPath, finding.filePath),
+  }));
   const issues = [
     ...data.failingTests.map(failingTestToIssue),
     ...typecheckFindings.map((finding) =>
@@ -275,7 +343,7 @@ function buildIssues(data: ScanData): IssueItem[] {
   return sortIssues(issues);
 }
 
-function buildBaseline(data: ScanData): BaselineSnapshot {
+function buildBaseline(repoPath: string, data: ScanData): BaselineSnapshot {
   return {
     failingTests: data.failingTests,
     slopFingerprints: data.slopFindings.map(
@@ -283,8 +351,16 @@ function buildBaseline(data: ScanData): BaselineSnapshot {
     ),
     typecheckDiagnostics: parseTypeScriptDiagnostics(
       data.typecheckResult.details ?? "",
-    ),
-    lintDiagnostics: parseEslintDiagnostics(data.lintResult.details ?? ""),
+    ).map((finding) => ({
+      ...finding,
+      filePath: normalizeDiagnosticPath(repoPath, finding.filePath),
+    })),
+    lintDiagnostics: parseEslintDiagnostics(
+      data.lintResult.details ?? "",
+    ).map((finding) => ({
+      ...finding,
+      filePath: normalizeDiagnosticPath(repoPath, finding.filePath),
+    })),
     capturedAt: new Date().toISOString(),
   };
 }
@@ -293,7 +369,7 @@ export async function scanRepository(
   options: ScannerOptions,
 ): Promise<IssueItem[]> {
   const data = await collectScanData(options);
-  const sorted = buildIssues(data);
+  const sorted = buildIssues(options.repoPath, data);
   const maxIssues = options.maxIssues;
 
   return maxIssues === undefined ? sorted : sorted.slice(0, maxIssues);
@@ -302,14 +378,14 @@ export async function scanRepository(
 export async function captureBaseline(
   options: ScannerOptions,
 ): Promise<BaselineSnapshot> {
-  return buildBaseline(await collectScanData(options));
+  return buildBaseline(options.repoPath, await collectScanData(options));
 }
 
 export async function scanRepositoryWithBaseline(
   options: ScannerOptions,
 ): Promise<{ issues: IssueItem[]; baseline: BaselineSnapshot }> {
   const data = await collectScanData(options);
-  const sorted = buildIssues(data);
+  const sorted = buildIssues(options.repoPath, data);
   const issues =
     options.maxIssues === undefined
       ? sorted
@@ -317,6 +393,6 @@ export async function scanRepositoryWithBaseline(
 
   return {
     issues,
-    baseline: buildBaseline(data),
+    baseline: buildBaseline(options.repoPath, data),
   };
 }

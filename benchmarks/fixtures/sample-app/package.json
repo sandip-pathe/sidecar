@@ -1,0 +1,5 @@
+{
+  "name": "sidecar-benchmark-sample-app",
+  "private": true,
+  "type": "module"
+}

@@ -115,6 +115,6 @@ Configuration and docs created:
 
 ## 9. Still Pending
 
-* No benchmark fixtures or ablation runner.
+* Live Fireworks benchmark numbers (the deterministic `--mock` benchmark is implemented).
 
-Milestone 2 now covers the scanner, Fireworks proposer, runner, safe patch application, dual reports, and CLI.
+Milestone 3 now covers the sample-app fixture, mock/live benchmark runner, summary JSON/Markdown, and CLI wiring.

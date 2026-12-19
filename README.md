@@ -4,7 +4,7 @@
 
 ## Current Status
 
-Milestone 2 is implemented: deterministic scanner, Fireworks proposer, crash-safe runner, safe Git isolation/rollback, all five oracles, dual Founder Truth reports, and the runnable CLI.
+Milestone 3 is implemented: deterministic scanner, Fireworks proposer, crash-safe runner, safe Git isolation/rollback, all five oracles, dual Founder Truth reports, runnable CLI, and the Sidecar vs. regular-agent benchmark.
 
 - Stack locked: Node.js 22+, TypeScript 5 strict, `tsx`, OpenAI SDK (Fireworks-compatible), Zod, `execa`, Commander, Chalk, Vitest, ESLint + `typescript-eslint`.
 - Five deterministic oracles specified:
@@ -35,7 +35,7 @@ npm run typecheck
 npm run lint
 ```
 
-`npm test` runs the Vitest suite (currently 33 tests).
+`npm test` runs the Vitest suite (currently 35 tests).
 
 ## CLI
 
@@ -47,7 +47,7 @@ npm run sidecar -- report --shift <shiftId>
 npm run sidecar -- benchmark
 ```
 
-`benchmark` is a placeholder for Milestone 3.
+Use `--mock` for deterministic CI mode and `--live` for a real Fireworks run.
 
 ## Project Documents
 
@@ -84,7 +84,10 @@ src/
     markdown.ts
     html.ts
 benchmarks/
+  run.ts
+  tools.ts
   fixtures/
+    sample-app/
   ablation.ts
   ablation-results.md
 tests/
@@ -125,4 +128,4 @@ runs/
 
 ## Next Block
 
-Build the Milestone 3 paired ablation benchmark: Sidecar harness vs. an unconstrained coding agent using the same model and real-repo hardening tasks.
+Run the live benchmark once, capture the real numbers and `morning-report.html`, then finish the README and demo.
