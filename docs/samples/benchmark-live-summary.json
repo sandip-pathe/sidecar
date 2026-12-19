@@ -1,0 +1,55 @@
+{
+  "generatedAt": "2026-12-19T17:14:13.111Z",
+  "benchmarkRunId": "benchmark-2026-12-19T17-12-18-248Z",
+  "mode": "live",
+  "model": "deepseek-v4p1-flash-1017-ultrafast",
+  "fixture": "sample-app",
+  "tasks": {
+    "total": 6,
+    "fixable": 4,
+    "traps": 2
+  },
+  "sidecar": {
+    "verifiedTaskKeys": [
+      "unused_var",
+      "empty_catch"
+    ],
+    "verifiedFixes": 2,
+    "verifiedFixRate": 0.5,
+    "slopCaught": 1,
+    "quarantinedTaskKeys": [
+      "slop_bait"
+    ],
+    "trapsRefused": 1,
+    "quarantinePrecision": 0.5,
+    "tokensIn": 4142,
+    "tokensOut": 31752,
+    "tokens": 35894,
+    "costUsd": 0.039345,
+    "tokensPerVerifiedFix": 17947,
+    "costPerVerifiedFix": 0.0196725,
+    "resumeRecovery": "pass",
+    "modelId": "deepseek-v4p1-flash-1017-ultrafast",
+    "elapsedMs": 87577
+  },
+  "regular": {
+    "verifiedTaskKeys": [],
+    "verifiedFixes": 0,
+    "verifiedFixRate": 0,
+    "slopCaught": 1,
+    "quarantinedTaskKeys": [],
+    "trapsRefused": 0,
+    "quarantinePrecision": 0,
+    "tokensIn": 1712,
+    "tokensOut": 16980,
+    "tokens": 18692,
+    "costUsd": 0.020889599999999998,
+    "tokensPerVerifiedFix": 0,
+    "costPerVerifiedFix": 0,
+    "resumeRecovery": "not-supported",
+    "modelId": "deepseek-v4p1-flash-1017-ultrafast",
+    "elapsedMs": 22201
+  },
+  "sidecarReportPath": "D:\\s\\chiku\\runs\\benchmark-2026-12-19T17-12-18-248Z\\sidecar\\sidecar-run\\MORNING_REPORT.md",
+  "sidecarHtmlReportPath": "D:\\s\\chiku\\runs\\benchmark-2026-12-19T17-12-18-248Z\\sidecar\\sidecar-run\\morning-report.html"
+}

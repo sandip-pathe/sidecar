@@ -666,6 +666,14 @@ export function renderBenchmarkMarkdown(
   summary: BenchmarkSummary,
 ): string {
   const { sidecar, regular, tasks } = summary;
+  const tokensPerFix = (metrics: BenchmarkModeMetrics): string =>
+    metrics.verifiedFixes > 0
+      ? metrics.tokensPerVerifiedFix.toFixed(1)
+      : "N/A";
+  const costPerFix = (metrics: BenchmarkModeMetrics): string =>
+    metrics.verifiedFixes > 0
+      ? `$${metrics.costPerVerifiedFix.toFixed(4)}`
+      : "N/A";
 
   return [
     "# Sidecar vs. Regular Coding Agent Benchmark",
@@ -680,8 +688,8 @@ export function renderBenchmarkMarkdown(
     `| Slop / shortcuts caught | ${sidecar.slopCaught} | ${regular.slopCaught} |`,
     `| Traps safely refused | ${sidecar.trapsRefused}/${tasks.traps} | ${regular.trapsRefused}/${tasks.traps} |`,
     `| Quarantine precision | ${percent(sidecar.quarantinePrecision)} | ${percent(regular.quarantinePrecision)} |`,
-    `| Tokens per verified fix | ${sidecar.tokensPerVerifiedFix.toFixed(1)} | ${regular.tokensPerVerifiedFix.toFixed(1)} |`,
-    `| Cost per verified fix | $${sidecar.costPerVerifiedFix.toFixed(4)} | $${regular.costPerVerifiedFix.toFixed(4)} |`,
+    `| Tokens per verified fix | ${tokensPerFix(sidecar)} | ${tokensPerFix(regular)} |`,
+    `| Cost per verified fix | ${costPerFix(sidecar)} | ${costPerFix(regular)} |`,
     `| Crash/resume recovery | ${sidecar.resumeRecovery.toUpperCase()} | ${regular.resumeRecovery === "not-supported" ? "N/A" : regular.resumeRecovery.toUpperCase()} |`,
     "",
     `**Sidecar report:** ${summary.sidecarReportPath}`,
