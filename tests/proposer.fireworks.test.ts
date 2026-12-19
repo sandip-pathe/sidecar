@@ -1,0 +1,162 @@
+import { describe, expect, it, vi } from "vitest";
+import OpenAI from "openai";
+import {
+  FireworksProposer,
+  ProposalValidationError,
+} from "../src/proposer/fireworks.js";
+import type { IssueItem, MemoryLesson } from "../src/types.js";
+
+const issue: IssueItem = {
+  id: "issue-1",
+  filePath: "src/example.ts",
+  line: 3,
+  category: "slop",
+  ruleId: "todo_fixme_stub",
+  message: "TODO: remove secret fw_private_key_123",
+  status: "pending",
+  fingerprint: "fingerprint",
+};
+
+const memoryLesson: MemoryLesson = {
+  id: "lesson-1",
+  scope: "src/example.ts",
+  lesson: "Remove TODO markers without adding any.",
+  hits: 0,
+};
+
+function responseFor(content: string): Response {
+  return new Response(
+    JSON.stringify({
+      model: "fake-model",
+      usage: {
+        prompt_tokens: 11,
+        completion_tokens: 22,
+      },
+      choices: [
+        {
+          message: {
+            role: "assistant",
+            content,
+          },
+        },
+      ],
+    }),
+    {
+      status: 200,
+      headers: {
+        "content-type": "application/json",
+      },
+    },
+  );
+}
+
+function createFetchSpy(responses: readonly string[]) {
+  const calls: Array<{ body: string }> = [];
+  let index = 0;
+
+  const fetch = vi.fn(async (_input: Request | string | URL, init?: RequestInit) => {
+    const body = typeof init?.body === "string" ? init.body : "";
+    calls.push({ body });
+
+    const content = responses[index] ?? "";
+    index += 1;
+
+    return responseFor(content);
+  });
+
+  return { fetch, calls };
+}
+
+describe("FireworksProposer", () => {
+  it("redacts secrets from prompts and validates strict structured output", async () => {
+    const { fetch, calls } = createFetchSpy([
+      JSON.stringify({
+        summary: "Remove TODO",
+        edits: [
+          {
+            path: "src/example.ts",
+            content: "export const fixed = true;\n",
+          },
+        ],
+        rationale: "The TODO is gone.",
+      }),
+    ]);
+    const client = new OpenAI({
+      apiKey: "test-key",
+      baseURL: "https://example.test/v1",
+      fetch,
+    });
+    const proposer = new FireworksProposer({
+      apiKey: "test-key",
+      baseURL: "https://example.test/v1",
+      model: "test-model",
+      client,
+    });
+    const result = await proposer.propose({
+      issue,
+      repoPath: "D:/repo",
+      attempt: 1,
+      memoryLessons: [memoryLesson],
+    });
+
+    expect(result.modelId).toBe("fake-model");
+    expect(result.usage.promptTokens).toBe(11);
+    expect(result.usage.completionTokens).toBe(22);
+    expect(result.latencyMs).toBeGreaterThanOrEqual(0);
+    expect(result.proposal.edits).toHaveLength(1);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.body).toContain("[REDACTED]");
+    expect(calls[0]?.body).not.toContain("fw_private_key_123");
+  });
+
+  it("retries malformed JSON once and fails clearly if the retry is invalid", async () => {
+    const { fetch, calls } = createFetchSpy(["not json", "{oops"]);
+    const client = new OpenAI({
+      apiKey: "test-key",
+      baseURL: "https://example.test/v1",
+      fetch,
+    });
+    const proposer = new FireworksProposer({
+      apiKey: "test-key",
+      baseURL: "https://example.test/v1",
+      model: "test-model",
+      client,
+    });
+
+    await expect(
+      proposer.propose({
+        issue,
+        repoPath: "D:/repo",
+        attempt: 1,
+        memoryLessons: [],
+      }),
+    ).rejects.toThrow(ProposalValidationError);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("fails clearly when neither Fireworks nor Nexus credentials are configured", () => {
+    const previousFireworks = process.env.FIREWORKS_API_KEY;
+    const previousNexus = process.env.NEXUS_API_KEY;
+
+    process.env.FIREWORKS_API_KEY = "";
+    process.env.NEXUS_API_KEY = "";
+
+    try {
+      expect(() => new FireworksProposer()).toThrow(
+        "Set FIREWORKS_API_KEY or NEXUS_API_KEY to use the Fireworks proposer.",
+      );
+    } finally {
+      if (previousFireworks === undefined) {
+        delete process.env.FIREWORKS_API_KEY;
+      } else {
+        process.env.FIREWORKS_API_KEY = previousFireworks;
+      }
+
+      if (previousNexus === undefined) {
+        delete process.env.NEXUS_API_KEY;
+      } else {
+        process.env.NEXUS_API_KEY = previousNexus;
+      }
+    }
+  });
+});

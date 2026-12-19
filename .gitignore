@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Build, typecheck, and test artifacts
+dist/
+coverage/
+.vitest/
+*.tsbuildinfo
+
+# Runtime state (keep one sample shift when available)
+runs/*
+!runs/.gitkeep
+!runs/sample-*/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/

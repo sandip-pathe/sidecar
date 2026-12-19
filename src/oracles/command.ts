@@ -1,0 +1,252 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { execa } from "execa";
+import type { GateName, OracleResult, OracleStatus } from "../types.js";
+
+export const DEFAULT_ORACLE_TIMEOUT_MS = 60_000;
+
+interface PackageJson {
+  scripts?: Record<string, string>;
+}
+
+export interface DetectedCommand {
+  scriptName: string;
+  command: string;
+}
+
+export interface OracleCommandRun {
+  status: OracleStatus;
+  exitCode: number | null;
+  stdout: string;
+  stderr: string;
+  output: string;
+  durationMs: number;
+  timedOut: boolean;
+  command: string;
+}
+
+export interface PackageScriptOracleOptions {
+  gate: GateName;
+  repoPath: string;
+  scriptCandidates: readonly string[];
+  overrideCommand?: string | undefined;
+  timeoutMs?: number | undefined;
+  missingRunnerSummary: string;
+}
+
+export interface ParsedCommandLine {
+  command: string;
+  args: string[];
+}
+
+export function parseCommandLine(commandLine: string): ParsedCommandLine {
+  const tokens: string[] = [];
+  let current = "";
+  let quote: '"' | "'" | null = null;
+
+  for (const character of commandLine.trim()) {
+    if (quote !== null) {
+      if (character === quote) {
+        quote = null;
+      } else {
+        current += character;
+      }
+      continue;
+    }
+
+    if (character === '"' || character === "'") {
+      quote = character;
+      continue;
+    }
+
+    if (/\s/.test(character)) {
+      if (current.length > 0) {
+        tokens.push(current);
+        current = "";
+      }
+      continue;
+    }
+
+    current += character;
+  }
+
+  if (quote !== null) {
+    throw new Error(`Unterminated quote in oracle command: ${commandLine}`);
+  }
+
+  if (current.length > 0) {
+    tokens.push(current);
+  }
+
+  const [command, ...args] = tokens;
+
+  if (command === undefined || command.length === 0) {
+    throw new Error("Oracle command is empty");
+  }
+
+  return { command, args };
+}
+
+function resolveExecutable(command: string): string {
+  if (
+    process.platform === "win32" &&
+    (command === "npm" ||
+      command === "npx" ||
+      command === "yarn" ||
+      command === "pnpm")
+  ) {
+    return `${command}.cmd`;
+  }
+
+  return command;
+}
+
+export function readPackageJson(repoPath: string): PackageJson | null {
+  const packageJsonPath = join(repoPath, "package.json");
+
+  if (!existsSync(packageJsonPath)) {
+    return null;
+  }
+
+  const parsed: unknown = JSON.parse(readFileSync(packageJsonPath, "utf8"));
+
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return null;
+  }
+
+  const scriptsValue = (parsed as { scripts?: unknown }).scripts;
+
+  if (
+    scriptsValue === null ||
+    typeof scriptsValue !== "object" ||
+    Array.isArray(scriptsValue)
+  ) {
+    return {};
+  }
+
+  const scripts: Record<string, string> = {};
+
+  for (const [name, value] of Object.entries(scriptsValue)) {
+    if (typeof value === "string") {
+      scripts[name] = value;
+    }
+  }
+
+  return { scripts };
+}
+
+export function detectPackageScript(
+  repoPath: string,
+  candidates: readonly string[],
+): DetectedCommand | null {
+  const packageJson = readPackageJson(repoPath);
+  const scripts = packageJson?.scripts;
+
+  if (scripts === undefined) {
+    return null;
+  }
+
+  for (const candidate of candidates) {
+    const script = scripts[candidate];
+
+    if (typeof script === "string" && script.trim().length > 0) {
+      return {
+        scriptName: candidate,
+        command: `npm run ${candidate}`,
+      };
+    }
+  }
+
+  return null;
+}
+
+export async function runOracleCommand(
+  repoPath: string,
+  command: string,
+  options: { timeoutMs?: number | undefined } = {},
+): Promise<OracleCommandRun> {
+  const timeoutMs = options.timeoutMs ?? DEFAULT_ORACLE_TIMEOUT_MS;
+  const startedAt = Date.now();
+  const parsed = parseCommandLine(command);
+
+  const result = await execa(resolveExecutable(parsed.command), parsed.args, {
+    cwd: repoPath,
+    reject: false,
+    timeout: timeoutMs,
+    forceKillAfterDelay: 1000,
+  });
+
+  const durationMs = Date.now() - startedAt;
+  const stdout = result.stdout ?? "";
+  const stderr = result.stderr ?? "";
+  const output = [stdout, stderr].filter((part) => part.length > 0).join("\n");
+  const timedOut = result.timedOut === true;
+  const exitCode = result.exitCode ?? null;
+
+  let status: OracleStatus;
+
+  if (timedOut) {
+    status = "timeout";
+  } else if (exitCode === 0) {
+    status = "pass";
+  } else {
+    status = "fail";
+  }
+
+  return {
+    status,
+    exitCode,
+    stdout,
+    stderr,
+    output,
+    durationMs,
+    timedOut,
+    command,
+  };
+}
+
+export async function runPackageScriptOracle(
+  options: PackageScriptOracleOptions,
+): Promise<OracleResult> {
+  const startedAt = Date.now();
+  const overrideCommand = options.overrideCommand?.trim();
+  const detected =
+    overrideCommand !== undefined && overrideCommand.length > 0
+      ? { scriptName: "override", command: overrideCommand }
+      : detectPackageScript(options.repoPath, options.scriptCandidates);
+
+  if (detected === null) {
+    return {
+      gate: options.gate,
+      passed: false,
+      status: "skipped_no_runner",
+      durationMs: Date.now() - startedAt,
+      summary: options.missingRunnerSummary,
+    };
+  }
+
+  const run = await runOracleCommand(options.repoPath, detected.command, {
+    timeoutMs: options.timeoutMs,
+  });
+
+  const timeoutMs = options.timeoutMs ?? DEFAULT_ORACLE_TIMEOUT_MS;
+  const passed = run.status === "pass";
+  const summary =
+    run.status === "pass"
+      ? `${options.gate} passed`
+      : run.status === "timeout"
+        ? `${options.gate} timed out after ${timeoutMs}ms`
+        : `${options.gate} failed with exit code ${run.exitCode ?? "null"}`;
+  const details = run.output.trim().slice(0, 4000);
+
+  return {
+    gate: options.gate,
+    passed,
+    status: run.status,
+    durationMs: run.durationMs,
+    summary,
+    command: run.command,
+    exitCode: run.exitCode,
+    ...(details.length > 0 ? { details } : {}),
+  };
+}
