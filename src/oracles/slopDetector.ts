@@ -18,6 +18,7 @@ const IGNORED_DIRECTORIES = new Set([
   "coverage",
   "runs",
 ]);
+const IGNORED_RELATIVE_PREFIXES = ["benchmarks/fixtures"];
 const TEST_FILE_PATTERN = /\.(?:test|spec)\.(?:ts|tsx|js|mjs|cjs)$/;
 const TEST_DIRECTORY_PATTERN = /(^|\/)(?:tests?|__tests__)\//;
 const SOURCE_FILE_PATTERN = /\.(?:ts|tsx)$/;
@@ -71,16 +72,23 @@ function walkFiles(repoPath: string): string[] {
 
     for (const entry of entries) {
       const absolutePath = join(absoluteDirectory, entry.name);
+      const relativePath = toPosix(relative(repoPath, absolutePath));
 
       if (entry.isDirectory()) {
-        if (!IGNORED_DIRECTORIES.has(entry.name)) {
+        if (
+          !IGNORED_DIRECTORIES.has(entry.name) &&
+          !IGNORED_RELATIVE_PREFIXES.some(
+            (prefix) =>
+              relativePath === prefix || relativePath.startsWith(`${prefix}/`),
+          )
+        ) {
           visit(absolutePath);
         }
         continue;
       }
 
       if (entry.isFile()) {
-        files.push(toPosix(relative(repoPath, absolutePath)));
+        files.push(relativePath);
       }
     }
   }

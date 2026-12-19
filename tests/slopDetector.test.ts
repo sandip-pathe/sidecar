@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   collectSlopBaselineFingerprints,
+  collectSlopFindings,
   runSlopDetectorOracle,
 } from "../src/oracles/slopDetector.js";
 import { cleanupTempDir, createTempDir, writeRepoFile } from "./helpers.js";
@@ -245,5 +246,24 @@ describe("slopDetector", () => {
     ).toEqual(
       (second.slopFindings ?? []).map((finding) => finding.ruleId),
     );
+  });
+
+  it("ignores intentional benchmark fixture directories during repo scans", () => {
+    const repoPath = createRepo({
+      "benchmarks/fixtures/sample-app/src/trap.ts":
+        "// TODO: intentional fixture trap\n",
+      "src/app.ts":
+        "export function add(a: number, b: number) { return a + b; }\n",
+      "tests/app.test.ts":
+        "import { add } from \"../src/app.js\";\nadd(1, 2);\n",
+    });
+
+    const findings = collectSlopFindings(repoPath);
+
+    expect(
+      findings.some((finding) =>
+        finding.filePath.startsWith("benchmarks/fixtures/"),
+      ),
+    ).toBe(false);
   });
 });
