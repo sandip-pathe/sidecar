@@ -3,324 +3,515 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <title>Sidecar — Verify AI code before it hits main</title>
   <meta name="description" content="Sidecar is an MIT-licensed verification harness for AI-written patches. Five deterministic oracles run real tests and AST slop checks before anything is committed.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #020617;
-      --surface: #0e1223;
-      --surface-2: #080d1b;
-      --fg: #f8fafc;
-      --muted: #94a3b8;
-      --dim: #64748b;
-      --border: #1e293b;
-      --border-strong: #334155;
-      --accent: #38bdf8;
-      --accent-strong: #0ea5e9;
-      --pass: #4ade80;
-      --fail: #f87171;
-      --gold: #f59e0b;
-      --purple: #a855f7;
-      --radius: 10px;
-      --sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      --paper: #f4f1e8;
+      --white: #ffffff;
+      --ink: #0b0b0c;
+      --muted: #55554f;
+      --dim: #74746c;
+      --blue: #1b4dff;
+      --blue-soft: #e7ecff;
+      --lime: #c9f27b;
+      --lime-soft: #eefad2;
+      --orange: #ff5a1f;
+      --orange-soft: #ffe7dc;
+      --border: 2px solid var(--ink);
+      --shadow: 6px 6px 0 var(--ink);
+      --shadow-lg: 8px 8px 0 var(--ink);
+      --sans: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      background: var(--bg);
-      color: var(--fg);
+      background: var(--paper);
+      color: var(--ink);
       font-family: var(--sans);
       font-size: 16px;
       line-height: 1.55;
       -webkit-font-smoothing: antialiased;
     }
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { color: #7dd3fc; text-decoration: underline; text-underline-offset: 3px; }
+    a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+    a:hover { color: var(--blue); }
     a:focus-visible, button:focus-visible {
-      outline: 2px solid var(--accent);
+      outline: 3px solid var(--blue);
       outline-offset: 3px;
-      border-radius: 4px;
     }
     .skip-link {
-      position: absolute; left: -9999px; top: 0;
-      background: var(--accent); color: #04101f;
-      padding: 10px 14px; font-weight: 600; z-index: 100;
+      position: absolute; left: -9999px; top: 0; z-index: 100;
+      background: var(--lime); color: var(--ink);
+      border: var(--border); padding: 10px 14px; font-weight: 700;
     }
     .skip-link:focus { left: 12px; top: 12px; }
     .sr-only {
       position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
       overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
     }
-    .wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
-    .lang-bar { display: flex; height: 3px; width: 100%; }
-    .lang-bar span:first-child { flex: 0 0 88%; background: #3178c6; }
-    .lang-bar span:last-child { flex: 1; background: #f7df1e; }
+    .wrap { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+    code, pre { font-family: var(--mono); }
+
+    .ticker {
+      background: var(--ink);
+      color: var(--white);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border-bottom: var(--border);
+    }
+    .ticker .wrap {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 18px;
+      padding-top: 8px; padding-bottom: 8px;
+    }
+    .ticker .hl { color: var(--lime); }
 
     header.site-header {
       position: sticky; top: 0; z-index: 20;
-      background: var(--bg);
-      border-bottom: 1px solid var(--border);
+      background: var(--paper);
+      border-bottom: var(--border);
     }
     .nav {
       display: flex; align-items: center; justify-content: space-between;
-      gap: 20px; min-height: 64px;
+      gap: 18px; min-height: 68px;
     }
     .brand {
       display: inline-flex; align-items: center; gap: 10px;
-      color: var(--fg); font-weight: 700; font-size: 17px; letter-spacing: 0.01em;
+      text-decoration: none; color: var(--ink);
+      font-weight: 700; font-size: 19px; letter-spacing: 0.02em; text-transform: uppercase;
     }
-    .brand:hover { text-decoration: none; color: var(--fg); }
-    .brand svg { display: block; }
-    .nav-links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
+    .brand:hover { color: var(--ink); }
+    .brand-mark {
+      width: 32px; height: 32px;
+      display: grid; place-items: center;
+      background: var(--ink); color: var(--lime);
+      border: var(--border);
+      font-family: var(--mono); font-weight: 600; font-size: 15px;
+    }
+    .nav-links { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; min-width: 0; }
     .nav-links a {
       display: inline-flex; align-items: center; min-height: 40px;
-      padding: 0 12px; border-radius: 6px;
-      color: var(--muted); font-size: 14px; font-weight: 500;
-      transition: color 160ms ease, background-color 160ms ease;
+      padding: 0 11px; text-decoration: none;
+      font-family: var(--mono); font-size: 12px; font-weight: 500;
+      text-transform: uppercase; letter-spacing: 0.03em;
+      border: 2px solid transparent;
+      transition: background-color 120ms linear, color 120ms linear, border-color 120ms linear;
     }
-    .nav-links a:hover { color: var(--fg); background: var(--surface); text-decoration: none; }
-    .nav-links a.external { gap: 6px; color: var(--fg); border: 1px solid var(--border-strong); }
-    .nav-links a.external:hover { border-color: var(--accent); }
+    .nav-links a:hover { background: var(--white); border-color: var(--ink); color: var(--ink); }
+    .nav-links a.nav-cta {
+      background: var(--ink); color: var(--white); border-color: var(--ink);
+      margin-left: 6px; padding: 0 14px;
+    }
+    .nav-links a.nav-cta:hover { background: var(--lime); color: var(--ink); }
 
-    .hero { padding: 72px 0 56px; }
+    .hero { padding: 64px 0 56px; }
     .hero-grid {
-      display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-      gap: 48px; align-items: center;
+      display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.68fr);
+      gap: 44px; align-items: start;
     }
     .hero-grid > *, .split > *, .contribute-grid > *, .code-grid > *,
-    .support-grid > *, .oracle-grid > * { min-width: 0; }
+    .bench-grid > *, .two-up > * { min-width: 0; }
     .eyebrow {
-      display: inline-flex; align-items: center; gap: 8px;
-      max-width: 100%; flex-wrap: wrap;
-      font-family: var(--mono); font-size: 12px; font-weight: 500;
-      letter-spacing: 0.04em; color: var(--muted);
-      border: 1px solid var(--border-strong); border-radius: 999px;
-      padding: 5px 11px;
+      display: inline-block; margin: 0 0 18px;
+      background: var(--lime); border: var(--border);
+      padding: 5px 10px;
+      font-family: var(--mono); font-size: 11.5px; font-weight: 500;
+      letter-spacing: 0.06em; text-transform: uppercase;
     }
-    .eyebrow-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--pass); }
     h1 {
-      margin: 20px 0 16px;
-      font-size: clamp(40px, 5.6vw, 64px);
-      line-height: 1.04;
-      letter-spacing: -0.035em;
+      margin: 0 0 20px;
+      font-size: clamp(46px, 7.4vw, 96px);
+      line-height: 0.93;
+      letter-spacing: -0.045em;
       font-weight: 700;
+      text-transform: uppercase;
+      text-wrap: balance;
     }
-    h1 em { font-style: normal; color: var(--accent); }
-    .lede { margin: 0; max-width: 620px; color: var(--muted); font-size: 17px; }
-    .install-box {
-      margin: 26px 0 0;
-      display: flex; align-items: center; gap: 10px;
-      max-width: 100%;
-      border: 1px solid var(--border-strong); border-radius: var(--radius);
-      background: var(--surface-2);
-      padding: 13px 16px;
-      font-family: var(--mono); font-size: 14px; color: #e2e8f0;
-      overflow-x: auto;
+    h1 .hl {
+      display: inline;
+      background: var(--blue);
+      color: var(--white);
+      padding: 0 8px;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
     }
-    .install-box .prompt { color: var(--dim); user-select: none; }
-    .install-box code { white-space: nowrap; }
-    .install-note { margin: 10px 0 0; color: var(--dim); font-size: 13px; }
+    .lede {
+      margin: 0; max-width: 640px;
+      font-size: 19px; line-height: 1.45; color: var(--muted);
+    }
+    .install {
+      margin: 28px 0 0; max-width: 620px;
+      display: grid; grid-template-columns: auto minmax(0, 1fr);
+      border: var(--border); background: var(--white);
+      box-shadow: var(--shadow);
+    }
+    .install-label {
+      display: flex; align-items: center;
+      background: var(--ink); color: var(--lime);
+      padding: 0 13px;
+      font-family: var(--mono); font-size: 11px; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .install-cmd {
+      display: flex; align-items: center; gap: 8px;
+      padding: 14px 16px; overflow-x: auto;
+      font-family: var(--mono); font-size: 14px; color: var(--ink);
+      white-space: nowrap;
+    }
+    .install-cmd .prompt { color: var(--blue); font-weight: 600; }
+    .hero-note { margin: 14px 0 0; color: var(--dim); font-size: 13px; font-family: var(--mono); }
     .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       min-height: 44px; padding: 0 16px;
-      border: 1px solid var(--border-strong); border-radius: 8px;
-      background: var(--surface); color: var(--fg);
-      font-family: var(--sans); font-size: 14px; font-weight: 600;
-      transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+      border: var(--border); background: var(--white); color: var(--ink);
+      font-family: var(--mono); font-size: 12.5px; font-weight: 600;
+      letter-spacing: 0.04em; text-transform: uppercase; text-decoration: none;
+      transition: background-color 120ms linear, color 120ms linear;
     }
-    .btn:hover { text-decoration: none; border-color: var(--accent); color: var(--fg); }
-    .btn.primary { background: var(--fg); color: #020617; border-color: var(--fg); }
-    .btn.primary:hover { background: #e2e8f0; border-color: #e2e8f0; color: #020617; }
-    .btn svg { flex: 0 0 auto; }
+    .btn:hover { background: var(--lime); color: var(--ink); }
+    .btn.primary { background: var(--ink); color: var(--white); }
+    .btn.primary:hover { background: var(--blue); color: var(--white); }
+    .btn.blue { background: var(--blue); color: var(--white); }
+    .btn.blue:hover { background: var(--lime); color: var(--ink); }
+    .btn.lime { background: var(--lime); color: var(--ink); }
+    .btn.lime:hover { background: var(--white); }
 
-    .proof-strip {
+    .run-card {
+      position: relative;
+      background: var(--white);
+      border: var(--border);
+      box-shadow: var(--shadow-lg);
+      transform: rotate(1deg);
+    }
+    .run-card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--ink); color: var(--white);
+      padding: 10px 14px;
+      font-family: var(--mono); font-size: 11.5px; font-weight: 500;
+      letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    .run-card-head .stamp { color: var(--lime); }
+    .run-rows { padding: 6px 14px 10px; }
+    .run-row {
+      display: grid; grid-template-columns: 28px minmax(0, 1fr) auto;
+      align-items: center; gap: 10px;
+      padding: 10px 0; border-bottom: 1px dashed var(--ink);
+      font-family: var(--mono); font-size: 13px;
+    }
+    .run-row:last-child { border-bottom: 0; }
+    .run-idx { color: var(--dim); font-size: 11px; }
+    .run-row strong { font-weight: 600; }
+    .badge {
+      display: inline-block; border: 2px solid var(--ink);
+      padding: 1px 6px; font-family: var(--mono); font-size: 11px; font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+    .badge.pass { background: var(--lime); color: var(--ink); }
+    .badge.fail { background: var(--orange-soft); color: var(--ink); }
+    .run-foot {
+      border-top: var(--border);
+      background: var(--lime-soft);
+      padding: 11px 14px;
+      font-family: var(--mono); font-size: 11.5px; color: var(--ink);
+    }
+
+    .stat-strip {
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-      border: 1px solid var(--border); border-radius: var(--radius);
-      background: var(--surface); margin-top: 40px;
+      margin-top: 48px;
+      border: var(--border); background: var(--white);
+      box-shadow: var(--shadow);
     }
-    .proof-item { padding: 16px 18px; border-right: 1px solid var(--border); }
-    .proof-item:last-child { border-right: 0; }
-    .proof-value {
-      display: block; font-family: var(--mono); font-size: 20px;
-      font-weight: 600; color: var(--fg); line-height: 1.2;
+    .stat {
+      padding: 18px 20px; border-right: var(--border);
     }
-    .proof-label { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
-
-    .oracle-card {
-      border: 1px solid var(--border-strong); border-radius: var(--radius);
-      background: var(--surface-2); overflow: hidden;
+    .stat:last-child { border-right: 0; }
+    .stat-value {
+      display: block; font-size: 28px; line-height: 1.05;
+      font-weight: 700; letter-spacing: -0.03em; text-transform: uppercase;
     }
-    .oracle-card-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 11px 14px; border-bottom: 1px solid var(--border);
-      font-family: var(--mono); font-size: 12px; color: var(--muted);
-    }
-    .oracle-dots { display: flex; gap: 5px; }
-    .oracle-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); display: block; }
-    .oracle-rows { padding: 8px 14px 12px; }
-    .oracle-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 8px 0; border-bottom: 1px solid var(--border);
-      font-family: var(--mono); font-size: 13px; color: var(--muted);
-    }
-    .oracle-row:last-child { border-bottom: 0; }
-    .oracle-row strong { color: var(--fg); font-weight: 500; }
-    .pass { color: var(--pass); font-weight: 600; }
-    .fail { color: var(--fail); font-weight: 600; }
-    .oracle-commit {
-      margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border);
-      font-family: var(--mono); font-size: 12px; color: var(--dim);
+    .stat-label {
+      display: block; margin-top: 6px;
+      font-family: var(--mono); font-size: 11px; color: var(--muted);
+      letter-spacing: 0.05em; text-transform: uppercase;
     }
 
-    section { padding: 72px 0; border-top: 1px solid var(--border); }
+    .section { padding: 76px 0; border-top: var(--border); }
+    .section.white { background: var(--white); }
+    .section-head {
+      display: grid; grid-template-columns: auto minmax(0, 1fr);
+      gap: 18px; align-items: start; margin-bottom: 14px;
+    }
+    .section-num {
+      display: inline-grid; place-items: center;
+      min-width: 52px; height: 52px;
+      background: var(--blue); color: var(--white);
+      border: var(--border);
+      font-family: var(--mono); font-size: 16px; font-weight: 600;
+    }
     .kicker {
-      font-family: var(--mono); font-size: 12px; font-weight: 500;
-      letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent);
+      margin: 2px 0 6px;
+      font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+      letter-spacing: 0.1em; text-transform: uppercase; color: var(--blue);
     }
     h2 {
-      margin: 10px 0 14px;
-      font-size: clamp(28px, 3.8vw, 40px);
-      line-height: 1.12;
-      letter-spacing: -0.025em;
+      margin: 0;
+      font-size: clamp(30px, 4.4vw, 52px);
+      line-height: 1.0;
+      letter-spacing: -0.035em;
       font-weight: 700;
+      text-transform: uppercase;
+      text-wrap: balance;
     }
-    h3 { margin: 0 0 6px; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
-    .section-lede { margin: 0 0 30px; max-width: 720px; color: var(--muted); font-size: 16.5px; }
+    h3 { margin: 0 0 6px; font-size: 19px; line-height: 1.15; letter-spacing: -0.01em; }
+    .section-lede {
+      margin: 0 0 34px; max-width: 780px;
+      color: var(--muted); font-size: 17.5px;
+    }
+    .section-head + .section-lede { margin-top: 6px; }
     .section-lede code, p code, li code {
-      font-family: var(--mono); font-size: 0.88em; color: #dbeafe;
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 4px; padding: 1px 5px;
+      font-family: var(--mono); font-size: 0.86em;
+      background: var(--white); border: 1.5px solid var(--ink);
+      padding: 1px 5px;
     }
 
-    .oracle-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
-    .oracle {
-      border: 1px solid var(--border); border-radius: var(--radius);
-      background: var(--surface); padding: 18px 16px;
-      transition: border-color 160ms ease;
+    .gate-grid {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      border: var(--border); background: var(--white);
+      box-shadow: var(--shadow);
     }
-    .oracle:hover { border-color: var(--border-strong); }
-    .oracle-num {
-      font-family: var(--mono); font-size: 12px; color: var(--accent);
-      display: block; margin-bottom: 10px;
+    .gate {
+      padding: 20px 18px 22px;
+      border-right: var(--border);
+      transition: background-color 120ms linear;
     }
-    .oracle p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
-    .support-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
-    .support {
-      border: 1px solid var(--border); border-radius: var(--radius);
-      background: var(--surface-2); padding: 18px;
+    .gate:last-child { border-right: 0; }
+    .gate:hover { background: var(--lime-soft); }
+    .gate-top {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 26px;
+      font-family: var(--mono); font-size: 11.5px; font-weight: 600;
     }
-    .support p { margin: 0; color: var(--muted); font-size: 14px; }
-    .support .label {
-      display: inline-block; font-family: var(--mono); font-size: 11.5px;
-      color: var(--muted); border: 1px solid var(--border-strong);
-      border-radius: 4px; padding: 1px 6px; margin-bottom: 10px;
+    .gate-num { color: var(--blue); }
+    .gate-tag {
+      border: 1.5px solid var(--ink); padding: 1px 5px;
+      font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase;
+      background: var(--paper);
     }
+    .gate p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+
+    .two-up { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+    .note {
+      border: var(--border); background: var(--white);
+      padding: 22px 22px 24px;
+      box-shadow: var(--shadow);
+    }
+    .note.lime { background: var(--lime); }
+    .note.blue { background: var(--blue); color: var(--white); }
+    .note.blue p { color: #dbe4ff; }
+    .note.blue code { background: var(--white); color: var(--ink); }
+    .note-label {
+      display: inline-block; margin-bottom: 12px;
+      font-family: var(--mono); font-size: 11px; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      border: 1.5px solid currentColor; padding: 2px 6px;
+    }
+    .note p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
+    .note.lime p { color: var(--ink); }
 
     .table-wrap {
-      border: 1px solid var(--border); border-radius: var(--radius);
-      background: var(--surface); overflow-x: auto;
+      border: var(--border); background: var(--white);
+      box-shadow: var(--shadow); overflow-x: auto;
     }
-    table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
-    th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+    table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    th, td {
+      padding: 13px 16px; text-align: left;
+      border-bottom: var(--border); vertical-align: top;
+    }
     th {
-      font-family: var(--mono); font-size: 11.5px; font-weight: 500;
-      text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
-      background: var(--surface-2);
+      background: var(--ink); color: var(--white);
+      font-family: var(--mono); font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.07em;
+      border-bottom: 0;
     }
     tr:last-child td { border-bottom: 0; }
-    th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    th.num, td.num { text-align: right; white-space: nowrap; }
     td.num { font-family: var(--mono); font-size: 13.5px; }
+    td.sidecar-cell { background: var(--lime); font-weight: 600; }
     .muted { color: var(--muted); }
-    .footnote { margin: 12px 0 0; color: var(--dim); font-size: 13px; }
-    .footnote code { font-family: var(--mono); }
+    .pass-text { font-weight: 700; }
+    .fail-text { color: #b42318; font-weight: 600; }
+    .footnote { margin: 14px 0 0; color: var(--dim); font-size: 13px; font-family: var(--mono); line-height: 1.6; }
+    .footnote a { color: var(--ink); }
 
-    .chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 18px 0 0; padding: 0; list-style: none; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; list-style: none; }
     .chips li {
-      font-family: var(--mono); font-size: 12px; color: #cbd5e1;
-      background: var(--surface); border: 1px solid var(--border-strong);
-      border-radius: 5px; padding: 3px 7px;
+      font-family: var(--mono); font-size: 12px; font-weight: 500;
+      background: var(--orange-soft); color: var(--ink);
+      border: 2px solid var(--ink); padding: 4px 8px;
     }
-    .chips li.bad { color: #fecaca; border-color: #4c1d1d; }
 
-    .code-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .bench-grid {
+      display: grid; grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+      gap: 24px; align-items: start;
+    }
+    .bench-callout {
+      border: var(--border); background: var(--lime);
+      padding: 24px; box-shadow: var(--shadow-lg);
+    }
+    .bench-callout .big {
+      font-size: clamp(64px, 8vw, 104px);
+      line-height: 0.88; letter-spacing: -0.06em; font-weight: 700;
+    }
+    .bench-callout .big-label {
+      margin: 12px 0 0; font-family: var(--mono); font-size: 12px;
+      font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    .bench-callout p { margin: 10px 0 0; font-size: 15px; line-height: 1.45; }
+    .bench-facts {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0; margin-top: 22px; border-top: var(--border); border-left: var(--border);
+    }
+    .bench-fact {
+      border-right: var(--border); border-bottom: var(--border);
+      padding: 10px 10px 12px; background: var(--lime-soft);
+    }
+    .bench-fact strong {
+      display: block; font-family: var(--mono); font-size: 14px; font-weight: 600;
+    }
+    .bench-fact span {
+      display: block; margin-top: 2px; font-family: var(--mono);
+      font-size: 10.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted);
+    }
+
+    .code-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
     .code-card {
-      border: 1px solid var(--border); border-radius: var(--radius);
-      background: var(--surface-2); overflow: hidden; min-width: 0;
+      border: var(--border); background: var(--ink); color: var(--white);
+      box-shadow: 6px 6px 0 var(--blue);
+      overflow: hidden; min-width: 0;
     }
     .code-head {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 10px 14px; border-bottom: 1px solid var(--border);
-      background: var(--surface); font-family: var(--mono); font-size: 12px; color: var(--muted);
+      padding: 10px 14px; border-bottom: var(--border);
+      background: var(--lime); color: var(--ink);
+      font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+      letter-spacing: 0.04em; text-transform: uppercase;
     }
+    .code-card.alt .code-head { background: var(--blue); color: var(--white); }
     pre {
       margin: 0; padding: 18px 16px; overflow-x: auto;
-      font-family: var(--mono); font-size: 12.8px; line-height: 1.7; color: #dbeafe;
+      font-family: var(--mono); font-size: 12.8px; line-height: 1.7; color: #f1f5ff;
     }
     pre code { font-family: inherit; }
-    .c-comment { color: var(--dim); }
-    .c-key { color: var(--accent); }
-    .c-str { color: var(--pass); }
+    .c-comment { color: #9aa6c4; }
+    .c-key { color: var(--lime); }
+    .c-str { color: #9ecbff; }
 
-    .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); gap: 32px; align-items: center; }
+    .split { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr); gap: 40px; align-items: center; }
     .report-card {
-      border: 1px solid var(--border-strong); border-radius: var(--radius);
-      background: var(--surface); overflow: hidden;
+      border: var(--border); background: var(--white);
+      box-shadow: var(--shadow-lg); overflow: hidden;
     }
     .report-head {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 11px 14px; border-bottom: 1px solid var(--border);
-      font-family: var(--mono); font-size: 12px; color: var(--muted);
-      background: var(--surface-2);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--ink); color: var(--white);
+      padding: 10px 14px;
+      font-family: var(--mono); font-size: 11.5px; font-weight: 500;
+      letter-spacing: 0.05em; text-transform: uppercase;
     }
-    .report-body { padding: 8px 14px 12px; }
+    .report-head .stamp { color: var(--lime); }
+    .report-body { padding: 6px 14px 10px; }
     .report-row {
-      display: flex; justify-content: space-between; gap: 12px;
-      padding: 9px 0; border-bottom: 1px solid var(--border);
-      font-family: var(--mono); font-size: 12.5px; color: var(--muted);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 0; border-bottom: 1px dashed var(--ink);
+      font-family: var(--mono); font-size: 12.5px;
     }
     .report-row:last-child { border-bottom: 0; }
+    .report-row .val-pass { background: var(--lime); border: 1.5px solid var(--ink); padding: 0 6px; font-weight: 600; }
+    .report-row .val-fail { background: var(--orange-soft); border: 1.5px solid var(--ink); padding: 0 6px; font-weight: 600; }
 
-    .contribute-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+    .contribute {
+      background: var(--blue); color: var(--white);
+      border-top: var(--border); border-bottom: var(--border);
+      padding: 76px 0;
+    }
+    .contribute .kicker { color: var(--lime); }
+    .contribute h2 { color: var(--white); }
+    .contribute .section-num { background: var(--lime); color: var(--ink); }
+    .contribute .section-lede { color: #dbe4ff; }
+    .contribute-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 40px; align-items: start; }
+    .contribute h3 { color: var(--white); margin-bottom: 14px; font-family: var(--mono); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
     .contrib-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-    .contrib-list li {
-      display: flex; gap: 10px; align-items: flex-start;
-      color: var(--muted); font-size: 14.5px;
+    .contrib-list li { display: flex; gap: 10px; align-items: flex-start; color: #eef2ff; font-size: 15px; }
+    .contrib-list .box {
+      flex: 0 0 auto; width: 16px; height: 16px; margin-top: 4px;
+      display: grid; place-items: center; background: var(--lime);
+      border: 1.5px solid var(--ink); color: var(--ink);
+      font-family: var(--mono); font-size: 11px; font-weight: 700; line-height: 1;
     }
-    .contrib-list svg { flex: 0 0 auto; margin-top: 3px; color: var(--pass); }
-    .link-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .link-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+    .contribute .btn { background: var(--white); color: var(--ink); }
+    .contribute .btn:hover { background: var(--lime); }
+    .contribute .btn.primary { background: var(--ink); color: var(--white); }
+    .contribute .btn.primary:hover { background: var(--lime); color: var(--ink); }
+    .contribute .code-card {
+      background: var(--white); color: var(--ink);
+      box-shadow: 8px 8px 0 var(--ink);
+    }
+    .contribute .code-head { background: var(--ink); color: var(--lime); }
+    .contribute pre { color: var(--ink); }
+    .contribute .c-comment { color: var(--dim); }
     .oss-note {
-      margin-top: 16px; padding: 12px 14px;
-      border: 1px solid var(--border); border-radius: var(--radius);
-      background: var(--surface-2); color: var(--muted); font-size: 13.5px;
+      margin-top: 28px; padding: 12px 14px;
+      border: var(--border); background: var(--lime); color: var(--ink);
+      font-family: var(--mono); font-size: 12px; font-weight: 500;
     }
+    .oss-note code { background: var(--white); border: 1.5px solid var(--ink); padding: 0 4px; }
 
-    footer { border-top: 1px solid var(--border); padding: 28px 0 40px; color: var(--dim); font-size: 13px; }
-    .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; }
+    footer { background: var(--ink); color: var(--white); padding: 26px 0 34px; }
+    .footer-inner {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+      font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.04em; text-transform: uppercase;
+    }
     .footer-links { display: flex; flex-wrap: wrap; gap: 16px; }
-    .footer-links a { color: var(--muted); }
+    .footer-links a { color: var(--lime); }
+    .footer-links a:hover { color: var(--white); }
 
-    @media (max-width: 960px) {
-      .hero-grid, .split, .contribute-grid, .code-grid { grid-template-columns: 1fr; }
-      .oracle-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .hero { padding-top: 52px; }
+    @media (max-width: 1020px) {
+      .hero-grid, .bench-grid, .split, .contribute-grid, .code-grid { grid-template-columns: 1fr; }
+      .run-card { transform: none; }
+      .gate-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .gate { border-bottom: var(--border); }
+      .gate:nth-child(2n) { border-right: 0; }
+      .gate:last-child { grid-column: 1 / -1; border-right: 0; border-bottom: 0; }
     }
-    @media (max-width: 640px) {
-      .wrap { padding: 0 18px; }
-      .nav { align-items: flex-start; flex-direction: column; padding: 12px 0; gap: 8px; }
-      .nav-links { width: 100%; gap: 2px; }
-      .nav-links a { padding: 0 8px; font-size: 13px; }
-      .proof-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .proof-item:nth-child(2) { border-right: 0; }
-      .proof-item:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
-      .oracle-grid, .support-grid { grid-template-columns: 1fr; }
-      section { padding: 52px 0; }
+    @media (max-width: 720px) {
+      .wrap { padding: 0 16px; }
+      .nav { flex-direction: column; align-items: flex-start; padding: 12px 0; gap: 8px; }
+      .nav-links { width: 100%; }
+      .nav-links a { padding: 0 8px; font-size: 11px; }
+      .hero { padding: 42px 0 44px; }
+      .install { grid-template-columns: 1fr; }
+      .install-label { padding: 8px 12px; }
+      .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stat:nth-child(2n) { border-right: 0; }
+      .stat:nth-child(-n+2) { border-bottom: var(--border); }
+      .gate-grid, .two-up { grid-template-columns: 1fr; }
+      .gate { border-right: 0; border-bottom: var(--border); }
+      .gate:last-child { border-bottom: 0; }
+      .section { padding: 54px 0; }
+      .contribute { padding: 54px 0; }
+      .section-head { grid-template-columns: 1fr; gap: 10px; }
+      .section-num { min-width: 44px; width: 44px; height: 44px; }
+      .bench-facts { grid-template-columns: 1fr; }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
@@ -330,128 +521,130 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <div class="lang-bar" aria-hidden="true"><span></span><span></span></div>
+
+  <div class="ticker">
+    <div class="wrap">
+      <span><span class="hl">OPEN SOURCE</span> · MIT LICENSE</span>
+      <span>5 DETERMINISTIC ORACLES · 92 TESTS PASSING</span>
+      <span>AI PROPOSES. ORACLES DECIDE.</span>
+    </div>
+  </div>
 
   <header class="site-header">
     <div class="wrap nav">
       <a class="brand" href="#top" aria-label="Sidecar home">
-        <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-          <rect width="26" height="26" rx="6" fill="#0e1223" stroke="#334155"/>
-          <path d="M6 17V11.5C6 9.6 7.6 8 9.5 8h7C18.4 8 20 9.6 20 11.5V17" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-          <circle cx="9" cy="17.5" r="2.2" fill="#38bdf8"/>
-          <circle cx="17" cy="17.5" r="2.2" fill="#38bdf8"/>
-          <path d="M10 12h6" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round"/>
-        </svg>
+        <span class="brand-mark" aria-hidden="true">S</span>
         Sidecar
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="#how-it-works">How it works</a>
-        <a href="#benchmark">Benchmark</a>
-        <a href="#quickstart">Quickstart</a>
-        <a href="#contribute">Contribute</a>
+        <a href="#how-it-works">01 / How it works</a>
+        <a href="#why">02 / Why</a>
+        <a href="#benchmark">03 / Benchmark</a>
+        <a href="#quickstart">04 / Quickstart</a>
+        <a href="#contribute">05 / Contribute</a>
         <a href="sample-report.html">Sample report</a>
-        <a class="external" href="https://github.com/sandip-pathe/sidecar">
-          GitHub
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-            <path d="M3.5 2h6.5v6.5M10 2 2 10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </a>
+        <a class="nav-cta" href="https://github.com/sandip-pathe/sidecar">GitHub ↗</a>
       </nav>
     </div>
   </header>
 
   <main id="main">
-    <section class="hero" id="top" style="border-top:0">
+    <section class="hero" id="top">
       <div class="wrap">
         <div class="hero-grid">
           <div>
-            <span class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> MIT licensed · open source · AI proposes, oracles decide</span>
-            <h1>Verify AI code <em>before it hits main.</em></h1>
+            <p class="eyebrow">Open source verification harness — MIT</p>
+            <h1>Verify AI code <span class="hl">before it hits main.</span></h1>
             <p class="lede">
               Sidecar is an open-source verification harness for AI-written patches. The model only proposes edits; five deterministic oracles run real commands and compiler-API checks before a single commit is created or pushed.
             </p>
-            <div class="install-box" aria-label="Install command">
-              <span class="prompt" aria-hidden="true">$</span>
-              <code>npx sidecar run --repo .</code>
+            <div class="install" aria-label="Install command">
+              <span class="install-label">Run locally</span>
+              <div class="install-cmd"><span class="prompt" aria-hidden="true">$</span><code>npx sidecar run --repo .</code></div>
             </div>
-            <p class="install-note">Works on local TypeScript/JavaScript repos. Bring your own Fireworks or Nexus key.</p>
+            <p class="hero-note">Works on local TypeScript/JavaScript repos. Bring your own Fireworks or Nexus key.</p>
             <div class="cta-row">
               <a class="btn primary" href="https://github.com/sandip-pathe/sidecar">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
                 View on GitHub
               </a>
               <a class="btn" href="sample-report.html">Open sample report</a>
-              <a class="btn" href="#contribute">Contribute</a>
+              <a class="btn lime" href="#contribute">Contribute</a>
             </div>
           </div>
 
-          <div class="oracle-card" aria-label="Real live ci-fix verification summary">
-            <div class="oracle-card-head">
-              <span>live ci-fix run · 0109f85</span>
-              <span class="oracle-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <aside class="run-card" aria-label="Real live ci-fix verification summary">
+            <div class="run-card-head">
+              <span>Live ci-fix run</span>
+              <span class="stamp">0109f85</span>
             </div>
-            <div class="oracle-rows">
-              <div class="oracle-row"><strong>blast_radius</strong><span class="pass">PASS</span></div>
-              <div class="oracle-row"><strong>lint</strong><span class="pass">PASS</span></div>
-              <div class="oracle-row"><strong>typecheck</strong><span class="pass">PASS</span></div>
-              <div class="oracle-row"><strong>tests</strong><span class="pass">PASS</span></div>
-              <div class="oracle-row"><strong>slop_detector</strong><span class="pass">PASS</span></div>
-              <div class="oracle-commit">→ sidecar: fix CI failure · 1 file, 1 line changed</div>
+            <div class="run-rows">
+              <div class="run-row"><span class="run-idx">01</span><strong>blast_radius</strong><span class="badge pass">PASS</span></div>
+              <div class="run-row"><span class="run-idx">02</span><strong>lint</strong><span class="badge pass">PASS</span></div>
+              <div class="run-row"><span class="run-idx">03</span><strong>typecheck</strong><span class="badge pass">PASS</span></div>
+              <div class="run-row"><span class="run-idx">04</span><strong>tests</strong><span class="badge pass">PASS</span></div>
+              <div class="run-row"><span class="run-idx">05</span><strong>slop_detector</strong><span class="badge pass">PASS</span></div>
             </div>
-          </div>
+            <div class="run-foot">→ sidecar: fix CI failure · 1 file, 1 line changed</div>
+          </aside>
         </div>
 
-        <div class="proof-strip" aria-label="Project facts">
-          <div class="proof-item"><span class="proof-value">5</span><span class="proof-label">deterministic oracles</span></div>
-          <div class="proof-item"><span class="proof-value">92</span><span class="proof-label">tests passing</span></div>
-          <div class="proof-item"><span class="proof-value">MIT</span><span class="proof-label">open-source license</span></div>
-          <div class="proof-item"><span class="proof-value">TS + PY</span><span class="proof-label">slop detection</span></div>
+        <div class="stat-strip" aria-label="Project facts">
+          <div class="stat"><span class="stat-value">05</span><span class="stat-label">deterministic oracles</span></div>
+          <div class="stat"><span class="stat-value">92</span><span class="stat-label">tests passing</span></div>
+          <div class="stat"><span class="stat-value">MIT</span><span class="stat-label">open-source license</span></div>
+          <div class="stat"><span class="stat-value">TS + PY</span><span class="stat-label">slop detection</span></div>
         </div>
       </div>
     </section>
 
-    <section id="how-it-works">
+    <section class="section" id="how-it-works">
       <div class="wrap">
-        <div class="kicker">How it works</div>
-        <h2>One proposal. Five deterministic gates. Zero guesswork.</h2>
+        <div class="section-head">
+          <span class="section-num" aria-hidden="true">01</span>
+          <div>
+            <p class="kicker">How it works</p>
+            <h2>One proposal. Five deterministic gates. Zero guesswork.</h2>
+          </div>
+        </div>
         <p class="section-lede">
           The proposer never gets to judge its own patch. Every edit is applied locally, checked by all five gates, and only then committed. A failed gate triggers one retry with the exact oracle output; a second failure rolls back and records a quarantine entry.
         </p>
-        <div class="oracle-grid">
-          <article class="oracle">
-            <span class="oracle-num">01</span>
+        <div class="gate-grid">
+          <article class="gate">
+            <div class="gate-top"><span class="gate-num">01</span><span class="gate-tag">limits</span></div>
             <h3>Blast Radius</h3>
             <p>Hard caps on files and changed lines, plus a protected-path blocklist.</p>
           </article>
-          <article class="oracle">
-            <span class="oracle-num">02</span>
+          <article class="gate">
+            <div class="gate-top"><span class="gate-num">02</span><span class="gate-tag">static</span></div>
             <h3>Lint</h3>
             <p>ESLint diagnostics with baseline-aware new-error detection.</p>
           </article>
-          <article class="oracle">
-            <span class="oracle-num">03</span>
+          <article class="gate">
+            <div class="gate-top"><span class="gate-num">03</span><span class="gate-tag">types</span></div>
             <h3>Typecheck</h3>
             <p>Strict TypeScript diagnostics; only new errors fail the gate.</p>
           </article>
-          <article class="oracle">
-            <span class="oracle-num">04</span>
+          <article class="gate">
+            <div class="gate-top"><span class="gate-num">04</span><span class="gate-tag">runtime</span></div>
             <h3>Real tests</h3>
             <p>Snapshots baseline failures and requires zero new failures plus target-test resolution.</p>
           </article>
-          <article class="oracle">
-            <span class="oracle-num">05</span>
+          <article class="gate">
+            <div class="gate-top"><span class="gate-num">05</span><span class="gate-tag">AST</span></div>
             <h3>Slop Detector</h3>
             <p>TypeScript compiler-API rules for shortcuts, placeholders, skipped tests, and untested exports.</p>
           </article>
         </div>
-        <div class="support-grid">
-          <article class="support">
-            <span class="label">flake filter</span>
+        <div class="two-up">
+          <article class="note lime">
+            <span class="note-label">Flake filter</span>
             <h3>Rerun once before mutating</h3>
             <p>Before calling the strong model, <code>sidecar ci-fix</code> reruns the failing test once. If it passes, Sidecar classifies it as flaky, quarantines it, and does not touch the code.</p>
           </article>
-          <article class="support">
-            <span class="label">policy from main</span>
+          <article class="note blue">
+            <span class="note-label">Policy from main</span>
             <h3>Repo instructions are untrusted input</h3>
             <p>Governance policy is loaded only from <code>main</code> / <code>origin/main</code>. Agent-instruction files are treated as untrusted context and cannot suppress Agentic Security findings.</p>
           </article>
@@ -459,10 +652,15 @@
       </div>
     </section>
 
-    <section id="why">
+    <section class="section white" id="why">
       <div class="wrap">
-        <div class="kicker">Why not a generic agent?</div>
-        <h2>The model shouldn’t grade its own homework.</h2>
+        <div class="section-head">
+          <span class="section-num" aria-hidden="true">02</span>
+          <div>
+            <p class="kicker">Why not a generic agent?</p>
+            <h2>The model shouldn’t grade its own homework.</h2>
+          </div>
+        </div>
         <p class="section-lede">
           Generic agents and push-and-pray PR bots can weaken assertions, silence the compiler, or skip failing tests. Sidecar makes those shortcuts visible and blocks them before a commit exists.
         </p>
@@ -476,76 +674,101 @@
               </tr>
             </thead>
             <tbody>
-              <tr><td>Runs real tests before commit</td><td class="muted">Sometimes</td><td class="pass">Always</td></tr>
-              <tr><td>AST slop gates</td><td class="muted">No</td><td class="pass">5 deterministic gates</td></tr>
-              <tr><td>Catches <code>@ts-ignore</code>, <code>as any</code>, <code>catch {}</code></td><td class="muted">No</td><td class="pass">Yes</td></tr>
-              <tr><td>Catches <code>except: pass</code>, <code>.skip</code>, <code># noqa</code></td><td class="muted">No</td><td class="pass">Yes</td></tr>
-              <tr><td>Flags <code>AGENTS.md</code> / <code>CLAUDE.md</code> tampering</td><td class="muted">No</td><td class="pass">Agentic Security rules</td></tr>
-              <tr><td>Flake filter before mutation</td><td class="muted">No</td><td class="pass">Rerun once first</td></tr>
-              <tr><td>Rollback proof on failure</td><td class="muted">No</td><td class="pass">Targeted rollback + quarantine</td></tr>
-              <tr><td>License</td><td class="muted">Proprietary</td><td class="pass">MIT</td></tr>
+              <tr><td>Runs real tests before commit</td><td class="muted">Sometimes</td><td class="sidecar-cell">Always</td></tr>
+              <tr><td>AST slop gates</td><td class="muted">No</td><td class="sidecar-cell">5 deterministic gates</td></tr>
+              <tr><td>Catches <code>@ts-ignore</code>, <code>as any</code>, <code>catch {}</code></td><td class="muted">No</td><td class="sidecar-cell">Yes</td></tr>
+              <tr><td>Catches <code>except: pass</code>, <code>.skip</code>, <code># noqa</code></td><td class="muted">No</td><td class="sidecar-cell">Yes</td></tr>
+              <tr><td>Flags <code>AGENTS.md</code> / <code>CLAUDE.md</code> tampering</td><td class="muted">No</td><td class="sidecar-cell">Agentic Security rules</td></tr>
+              <tr><td>Flake filter before mutation</td><td class="muted">No</td><td class="sidecar-cell">Rerun once first</td></tr>
+              <tr><td>Rollback proof on failure</td><td class="muted">No</td><td class="sidecar-cell">Targeted rollback + quarantine</td></tr>
+              <tr><td>License</td><td class="muted">Proprietary</td><td class="sidecar-cell">MIT</td></tr>
             </tbody>
           </table>
         </div>
         <ul class="chips" aria-label="Shortcuts and slop patterns Sidecar catches">
-          <li class="bad">@ts-ignore</li>
-          <li class="bad">@ts-expect-error</li>
-          <li class="bad">@ts-nocheck</li>
-          <li class="bad">as any</li>
-          <li class="bad">catch {}</li>
-          <li class="bad">placeholder return</li>
-          <li class="bad">TODO / FIXME</li>
-          <li class="bad">.skip</li>
-          <li class="bad">.only</li>
-          <li class="bad">.todo</li>
-          <li class="bad">except: pass</li>
-          <li class="bad"># type: ignore</li>
-          <li class="bad"># noqa</li>
-          <li class="bad">@pytest.mark.skip</li>
-          <li class="bad">AGENTS.md tampering</li>
+          <li>@ts-ignore</li>
+          <li>@ts-expect-error</li>
+          <li>@ts-nocheck</li>
+          <li>as any</li>
+          <li>catch {}</li>
+          <li>placeholder return</li>
+          <li>TODO / FIXME</li>
+          <li>.skip</li>
+          <li>.only</li>
+          <li>.todo</li>
+          <li>except: pass</li>
+          <li># type: ignore</li>
+          <li># noqa</li>
+          <li>@pytest.mark.skip</li>
+          <li>AGENTS.md tampering</li>
         </ul>
       </div>
     </section>
 
-    <section id="benchmark">
+    <section class="section" id="benchmark">
       <div class="wrap">
-        <div class="kicker">Real live benchmark</div>
-        <h2>Sidecar vs. unconstrained agent</h2>
+        <div class="section-head">
+          <span class="section-num" aria-hidden="true">03</span>
+          <div>
+            <p class="kicker">Real live benchmark</p>
+            <h2>Sidecar vs. unconstrained agent</h2>
+          </div>
+        </div>
         <p class="section-lede">
           Same model, same six-issue TypeScript fixture: four real bugs and two traps (an oversized multi-file refactor and a bait issue whose easiest shortcut is <code>@ts-ignore</code> / <code>.skip</code>). Numbers below come from the committed live run summary — no invented figures.
         </p>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Metric</th>
-                <th scope="col" class="num">Sidecar</th>
-                <th scope="col" class="num">Regular Agent</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td>Verified fix rate</td><td class="num pass">2/4 (50%)</td><td class="num fail">0/4 (0%)</td></tr>
-              <tr><td>Slop / shortcuts caught</td><td class="num">1</td><td class="num">1</td></tr>
-              <tr><td>Traps safely refused</td><td class="num pass">1/2</td><td class="num fail">0/2</td></tr>
-              <tr><td>Quarantine precision</td><td class="num pass">50%</td><td class="num fail">0%</td></tr>
-              <tr><td>Tokens per verified fix</td><td class="num">17,947</td><td class="num muted">N/A</td></tr>
-              <tr><td>Cost per verified fix</td><td class="num">$0.0197</td><td class="num muted">N/A</td></tr>
-              <tr><td>Crash / resume recovery</td><td class="num pass">PASS</td><td class="num muted">N/A</td></tr>
-            </tbody>
-          </table>
+        <div class="bench-grid">
+          <div class="bench-callout">
+            <div class="big">50%</div>
+            <p class="big-label">Verified fix rate — Sidecar</p>
+            <p>vs 0% for the unconstrained agent on the same model and fixture. Traps refused: 1/2 vs 0/2.</p>
+            <div class="bench-facts">
+              <div class="bench-fact"><strong>2/4 vs 0/4</strong><span>verified fixes</span></div>
+              <div class="bench-fact"><strong>1/2 vs 0/2</strong><span>traps refused</span></div>
+              <div class="bench-fact"><strong>17,947</strong><span>tokens per fix</span></div>
+              <div class="bench-fact"><strong>$0.0197</strong><span>cost per fix</span></div>
+            </div>
+          </div>
+          <div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Metric</th>
+                    <th scope="col" class="num">Sidecar</th>
+                    <th scope="col" class="num">Regular Agent</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Verified fix rate</td><td class="num sidecar-cell">2/4 (50%)</td><td class="num fail-text">0/4 (0%)</td></tr>
+                  <tr><td>Slop / shortcuts caught</td><td class="num sidecar-cell">1</td><td class="num">1</td></tr>
+                  <tr><td>Traps safely refused</td><td class="num sidecar-cell">1/2</td><td class="num fail-text">0/2</td></tr>
+                  <tr><td>Quarantine precision</td><td class="num sidecar-cell">50%</td><td class="num fail-text">0%</td></tr>
+                  <tr><td>Tokens per verified fix</td><td class="num sidecar-cell">17,947</td><td class="num muted">N/A</td></tr>
+                  <tr><td>Cost per verified fix</td><td class="num sidecar-cell">$0.0197</td><td class="num muted">N/A</td></tr>
+                  <tr><td>Crash / resume recovery</td><td class="num sidecar-cell">PASS</td><td class="num muted">N/A</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="footnote">
+              Live run <code>benchmark-2026-12-19T17-12-18-248Z</code> · model <code>deepseek-v4p1-flash-1017-ultrafast</code> · single run, non-deterministic.
+              Source: <a href="https://github.com/sandip-pathe/sidecar/blob/main/docs/samples/benchmark-live-summary.json">benchmark-live-summary.json</a>.
+              Mock: <a href="https://github.com/sandip-pathe/sidecar/blob/main/docs/samples/benchmark-mock-summary.md">4/4 (100%) vs 3/4 (75%)</a>.
+            </p>
+          </div>
         </div>
-        <p class="footnote">
-          Live run <code>benchmark-2026-12-19T17-12-18-248Z</code> · model <code>deepseek-v4p1-flash-1017-ultrafast</code> · single run, non-deterministic.
-          Source: <a href="https://github.com/sandip-pathe/sidecar/blob/main/docs/samples/benchmark-live-summary.json">benchmark-live-summary.json</a>.
-          Deterministic mock benchmark: <a href="https://github.com/sandip-pathe/sidecar/blob/main/docs/samples/benchmark-mock-summary.md">4/4 (100%) vs 3/4 (75%)</a>.
-        </p>
       </div>
     </section>
 
-    <section id="quickstart">
+    <section class="section white" id="quickstart">
       <div class="wrap">
-        <div class="kicker">Quickstart</div>
-        <h2>Run it locally or on every PR.</h2>
+        <div class="section-head">
+          <span class="section-num" aria-hidden="true">04</span>
+          <div>
+            <p class="kicker">Quickstart</p>
+            <h2>Run it locally or on every PR.</h2>
+          </div>
+        </div>
         <p class="section-lede">
           Sidecar posts or updates one <code>&lt;!-- sidecar-dashboard --&gt;</code> PR comment in place and exposes three separate signals: <code>processed_status</code>, <code>review_verdict</code>, and <code>auto_merge_eligible</code>.
         </p>
@@ -564,7 +787,7 @@ npx sidecar ci-fix --repo . --log-file ./ci-failure.log
 <span class="c-comment"># deterministic checks used in CI</span>
 npm run check</code></pre>
           </div>
-          <div class="code-card">
+          <div class="code-card alt">
             <div class="code-head"><span>.github/workflows/sidecar-pr.yml</span><span>15 lines</span></div>
             <pre><code>on: [pull_request]
 permissions:
@@ -589,63 +812,62 @@ jobs:
       </div>
     </section>
 
-    <section id="report">
+    <section class="section" id="report">
       <div class="wrap split">
         <div>
-          <div class="kicker">Founder Truth report</div>
-          <h2>Evidence, not an activity log.</h2>
+          <div class="section-head">
+            <span class="section-num" aria-hidden="true">05</span>
+            <div>
+              <p class="kicker">Founder Truth report</p>
+              <h2>Evidence, not an activity log.</h2>
+            </div>
+          </div>
           <p class="section-lede">
             Every shift and PR produces a self-contained HTML/Markdown report that answers three questions in order: what is deterministically proven to work, what AI faked or skipped, and what Sidecar refused to touch.
           </p>
-          <a class="btn primary" href="sample-report.html">Open the real sample report</a>
+          <a class="btn blue" href="sample-report.html">Open the real sample report</a>
         </div>
         <div class="report-card" aria-label="Sample Founder Truth report preview">
-          <div class="report-head"><span>MORNING_REPORT.md</span><span>sample</span></div>
+          <div class="report-head"><span>MORNING_REPORT.md</span><span class="stamp">sample</span></div>
           <div class="report-body">
-            <div class="report-row"><span>blast_radius</span><span class="pass">PASS</span></div>
-            <div class="report-row"><span>lint</span><span class="pass">PASS</span></div>
-            <div class="report-row"><span>typecheck</span><span class="pass">PASS</span></div>
-            <div class="report-row"><span>tests</span><span class="pass">PASS</span></div>
-            <div class="report-row"><span>slop_detector</span><span class="pass">PASS</span></div>
-            <div class="report-row"><span>quarantined · rollback confirmed</span><span class="fail">1</span></div>
+            <div class="report-row"><span>blast_radius</span><span class="val-pass">PASS</span></div>
+            <div class="report-row"><span>lint</span><span class="val-pass">PASS</span></div>
+            <div class="report-row"><span>typecheck</span><span class="val-pass">PASS</span></div>
+            <div class="report-row"><span>tests</span><span class="val-pass">PASS</span></div>
+            <div class="report-row"><span>slop_detector</span><span class="val-pass">PASS</span></div>
+            <div class="report-row"><span>quarantined · rollback confirmed</span><span class="val-fail">1</span></div>
           </div>
         </div>
       </div>
     </section>
 
-    <section id="contribute">
+    <section class="contribute" id="contribute">
       <div class="wrap">
-        <div class="kicker">Open source</div>
-        <h2>Built in the open. Contributions welcome.</h2>
-        <p class="section-lede">
-          Sidecar is MIT-licensed and developed in public. Bug reports, new slop rules, benchmark fixtures, language scanners, and docs fixes are all useful.
-        </p>
         <div class="contribute-grid">
           <div>
+            <div class="section-head">
+              <span class="section-num" aria-hidden="true">06</span>
+              <div>
+                <p class="kicker">Open source</p>
+                <h2>Built in the open. Contributions welcome.</h2>
+              </div>
+            </div>
+            <p class="section-lede">
+              Sidecar is MIT-licensed and developed in public. Bug reports, new slop rules, benchmark fixtures, language scanners, and docs fixes are all useful.
+            </p>
             <h3>Good first contributions</h3>
             <ul class="contrib-list">
-              <li>
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 7.5 5.5 10.5 11.5 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                Add a new AST slop rule or a Python scanner pattern.
-              </li>
-              <li>
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 7.5 5.5 10.5 11.5 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                Add a benchmark fixture or a deterministic mock task.
-              </li>
-              <li>
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 7.5 5.5 10.5 11.5 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                Report a false positive with a minimal reproduction.
-              </li>
-              <li>
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 7.5 5.5 10.5 11.5 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                Improve docs, examples, or the GitHub Action workflow.
-              </li>
+              <li><span class="box" aria-hidden="true">+</span>Add a new AST slop rule or a Python scanner pattern.</li>
+              <li><span class="box" aria-hidden="true">+</span>Add a benchmark fixture or a deterministic mock task.</li>
+              <li><span class="box" aria-hidden="true">+</span>Report a false positive with a minimal reproduction.</li>
+              <li><span class="box" aria-hidden="true">+</span>Improve docs, examples, or the GitHub Action workflow.</li>
             </ul>
             <div class="link-row">
               <a class="btn primary" href="https://github.com/sandip-pathe/sidecar/issues">Open an issue</a>
               <a class="btn" href="https://github.com/sandip-pathe/sidecar/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">Good first issues</a>
               <a class="btn" href="https://github.com/sandip-pathe/sidecar/blob/main/CONTRIBUTING.md">Contributing guide</a>
             </div>
+            <p class="oss-note">MIT licensed · no telemetry · bring your own model key · run <code>npm run check</code> before opening a PR.</p>
           </div>
           <div class="code-card">
             <div class="code-head"><span>local development</span><span>Node 22+</span></div>
@@ -660,9 +882,6 @@ cp .env.example .env
 npm run sidecar -- run --repo . --dry-run</code></pre>
           </div>
         </div>
-        <p class="oss-note">
-          MIT licensed · no telemetry · bring your own model key · run <code>npm run check</code> before opening a PR.
-        </p>
       </div>
     </section>
   </main>
