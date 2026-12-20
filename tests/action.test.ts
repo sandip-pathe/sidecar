@@ -70,7 +70,7 @@ describe("drop-in GitHub Actions", () => {
 
     expect(landing).toContain("Verify AI code");
     expect(landing).toContain("npx sidecar init");
-    expect(landing).toContain("npx sidecar verify --json");
+    expect(landing).toContain("npx sidecar verify --repo . --json");
     expect(landing).toContain("Install With Your Coding Agent");
     expect(landing).toContain("npx sidecar mcp");
     expect(landing).toContain("2/4 (50%)");
