@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "sidecar": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["tsx", "src/cli.ts", "mcp"]
+    }
+  }
+}

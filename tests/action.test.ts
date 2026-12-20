@@ -69,17 +69,29 @@ describe("drop-in GitHub Actions", () => {
     const landing = readRepoFile("docs/index.html");
 
     expect(landing).toContain("Verify AI code");
-    expect(landing).toContain("npx sidecar run --repo .");
+    expect(landing).toContain("npx sidecar init");
+    expect(landing).toContain("npx sidecar verify --json");
+    expect(landing).toContain("Install With Your Coding Agent");
+    expect(landing).toContain("npx sidecar mcp");
     expect(landing).toContain("2/4 (50%)");
     expect(landing).toContain("0/4 (0%)");
     expect(landing).toContain("17,947");
     expect(landing).toContain("$0.0197");
     expect(landing).toContain("sample-report.html");
-    expect(landing).toContain("Contributions welcome");
     expect(landing).toContain("CONTRIBUTING.md");
     expect(landing).toContain("MIT");
-    expect(landing).not.toContain("$49");
-    expect(landing).not.toContain("Pricing");
-    expect(landing).not.toContain("per-seat");
+    expect(landing).toContain("$49");
+    expect(landing).toContain("Pricing");
+  });
+
+  it("ships MIT license, ignores internal notes, and includes MCP config examples", () => {
+    const gitignore = readRepoFile(".gitignore");
+    const license = readRepoFile("LICENSE");
+
+    expect(license).toContain("MIT License");
+    expect(gitignore).toContain("docs/Gitar REA.md");
+    expect(readRepoFile(".mcp.json")).toContain("sidecar");
+    expect(readRepoFile(".cursor/mcp.json")).toContain("sidecar");
+    expect(readRepoFile(".vscode/mcp.json")).toContain("sidecar");
   });
 });

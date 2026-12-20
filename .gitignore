@@ -21,3 +21,6 @@ runs/*
 .DS_Store
 Thumbs.db
 .idea/
+
+# Internal notes
+docs/Gitar REA.md

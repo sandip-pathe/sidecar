@@ -15,6 +15,9 @@ import { runPrReview } from "./prReview.js";
 import { GhCommentClient } from "./github/comment.js";
 import { emitGitHubOutputs } from "./github/status.js";
 import { runBenchmark } from "../benchmarks/run.js";
+import { runVerify } from "./verify.js";
+import { runInit } from "./init.js";
+import { startMcpServer } from "./mcp.js";
 
 function loadLocalEnv(): void {
   const envPath = resolve(process.cwd(), ".env");
@@ -69,6 +72,7 @@ program
   .option("--until-complete", "process every pending issue until the queue is empty")
   .option("--max-hours <n>", "stop before starting another issue after this many hours")
   .option("--max-cost-usd <n>", "stop before starting another issue after spending this many USD")
+  .option("--json", "emit machine-readable JSON")
   .action(async (options) => {
     const maxIssues = Number.parseInt(options.maxIssues, 10);
 
@@ -96,6 +100,7 @@ program
       throw new Error("--max-cost-usd must be a non-negative number");
     }
 
+    const jsonOutput = options.json === true;
     const result = await runSidecarShift({
       repoPath: resolve(options.repo),
       runsDir: options.runsDir,
@@ -108,14 +113,34 @@ program
       untilComplete: options.untilComplete === true,
       maxHours,
       maxCostUsd,
-      onGateResult: printGateResult,
+      onGateResult: jsonOutput ? undefined : printGateResult,
     });
 
-    printCompletion(
-      result.processedCount,
-      result.markdownPath,
-      result.htmlPath,
-    );
+    if (jsonOutput) {
+      console.log(
+        JSON.stringify(
+          {
+            runDir: result.runDir,
+            processedCount: result.processedCount,
+            markdownPath: result.markdownPath,
+            htmlPath: result.htmlPath,
+            shiftId: result.state.shiftId,
+            totals: result.state.totals,
+            fixedBranches: result.state.fixedBranches,
+            quarantined: result.state.quarantined,
+            slopCaught: result.state.slopCaught,
+          },
+          null,
+          2,
+        ),
+      );
+    } else {
+      printCompletion(
+        result.processedCount,
+        result.markdownPath,
+        result.htmlPath,
+      );
+    }
   });
 
 program
@@ -217,6 +242,7 @@ program
   .option("--test-cmd <command>", "override test command")
   .option("--typecheck-cmd <command>", "override typecheck command")
   .option("--lint-cmd <command>", "override lint command")
+  .option("--json", "emit machine-readable JSON")
   .action(async (options) => {
     const prNumber =
       options.pr === undefined
@@ -246,12 +272,16 @@ program
       lintCommand: options.lintCmd,
     });
 
-    console.log(`Processed: ${result.processed ? "pass" : "infra_error"}`);
-    console.log(`Review verdict: ${result.statusOutputs.reviewVerdict}`);
-    console.log(
-      `Auto-merge eligible: ${result.statusOutputs.autoMergeEligible ? "true" : "false"}`,
-    );
-    console.log(`Summary: ${result.summary}`);
+    if (options.json === true) {
+      console.log(JSON.stringify(result, null, 2));
+    } else {
+      console.log(`Processed: ${result.processed ? "pass" : "infra_error"}`);
+      console.log(`Review verdict: ${result.statusOutputs.reviewVerdict}`);
+      console.log(
+        `Auto-merge eligible: ${result.statusOutputs.autoMergeEligible ? "true" : "false"}`,
+      );
+      console.log(`Summary: ${result.summary}`);
+    }
 
     if (!result.processed) {
       process.exitCode = 1;
@@ -271,6 +301,7 @@ program
   .option("--allow-human-head", "allow Sidecar to run when the latest commit is human-authored")
   .option("--max-sidecar-commits <count>", "maximum consecutive Sidecar commits", "2")
   .option("--default-branch <name>", "default branch that Sidecar must never push to", "main")
+  .option("--json", "emit machine-readable JSON")
   .action(async (options) => {
     const maxSidecarCommits = Number.parseInt(
       options.maxSidecarCommits,
@@ -314,12 +345,16 @@ program
       commentClient,
     });
 
-    console.log(`CI fix status: ${result.status}`);
-    console.log(`Reason: ${result.reason}`);
-    emitGitHubOutputs(result.statusOutputs);
+    if (options.json === true) {
+      console.log(JSON.stringify(result, null, 2));
+    } else {
+      console.log(`CI fix status: ${result.status}`);
+      console.log(`Reason: ${result.reason}`);
+      emitGitHubOutputs(result.statusOutputs);
 
-    if (result.commitSha !== undefined) {
-      console.log(`Commit: ${result.commitSha}`);
+      if (result.commitSha !== undefined) {
+        console.log(`Commit: ${result.commitSha}`);
+      }
     }
 
     if (
@@ -329,6 +364,94 @@ program
     ) {
       process.exitCode = 1;
     }
+  });
+
+program
+  .command("verify")
+  .description("Run all five deterministic oracles against the current diff")
+  .option("--repo <path>", "target repository path", ".")
+  .option("--base-ref <ref>", "git ref to diff against (defaults to origin/main, main, then HEAD)")
+  .option("--test-cmd <command>", "override test command")
+  .option("--typecheck-cmd <command>", "override typecheck command")
+  .option("--lint-cmd <command>", "override lint command")
+  .option("--timeout-ms <ms>", "per-oracle timeout in milliseconds")
+  .option("--json", "emit machine-readable JSON")
+  .action(async (options) => {
+    const timeoutMs =
+      options.timeoutMs === undefined
+        ? undefined
+        : Number.parseInt(options.timeoutMs, 10);
+
+    if (
+      timeoutMs !== undefined &&
+      (!Number.isFinite(timeoutMs) || timeoutMs <= 0)
+    ) {
+      throw new Error("--timeout-ms must be a positive integer");
+    }
+
+    const result = await runVerify({
+      repoPath: resolve(options.repo),
+      baseRef: options.baseRef,
+      testCommand: options.testCmd,
+      typecheckCommand: options.typecheckCmd,
+      lintCommand: options.lintCmd,
+      timeoutMs,
+    });
+
+    if (options.json === true) {
+      console.log(JSON.stringify(result, null, 2));
+    } else {
+      for (const oracle of result.oracles) {
+        printGateResult("verify", oracle);
+      }
+
+      console.log(
+        `Sidecar verify: ${result.status} (${result.summary.passed}/${result.summary.total} oracles passed)`,
+      );
+      console.log(`Base ref: ${result.baseRef}`);
+      console.log(`Changed files: ${result.changedFiles.length}`);
+
+      if (result.error !== undefined) {
+        console.log(`Error: ${result.error}`);
+      }
+    }
+
+    process.exitCode = result.exitCode;
+  });
+
+program
+  .command("init")
+  .description("Create safe Sidecar config defaults, a PR workflow, and an AGENTS.md section")
+  .option("--repo <path>", "target repository path", ".")
+  .option("--json", "emit machine-readable JSON")
+  .action((options) => {
+    const result = runInit({ repoPath: resolve(options.repo) });
+
+    if (options.json === true) {
+      console.log(JSON.stringify(result, null, 2));
+    } else {
+      console.log("Sidecar init complete");
+
+      for (const filePath of result.created) {
+        console.log(`created ${filePath}`);
+      }
+
+      for (const filePath of result.skipped) {
+        console.log(`skipped ${filePath} (already exists)`);
+      }
+
+      if (result.agentsUpdated && !result.agentsCreated) {
+        console.log("updated AGENTS.md with a Verify with Sidecar section");
+      }
+    }
+  });
+
+program
+  .command("mcp")
+  .description("Start the Sidecar MCP stdio JSON-RPC server")
+  .option("--repo <path>", "default repository path", ".")
+  .action(async (options) => {
+    await startMcpServer({ repoPath: resolve(options.repo) });
   });
 
 program
