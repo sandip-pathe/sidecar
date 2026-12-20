@@ -1,14 +1,16 @@
 {
-  "name": "sidecar",
+  "name": "@sandip-pathe/sidecar",
   "version": "0.1.0",
   "description": "AI proposes, deterministic oracles decide.",
   "private": true,
   "type": "module",
   "bin": {
-    "sidecar": "./src/cli.ts"
+    "sidecar": "./dist/cli.js"
   },
   "scripts": {
     "sidecar": "tsx src/cli.ts",
+    "build": "tsc -p tsconfig.build.json && node scripts/build-bin.mjs",
+    "prepack": "npm run build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
@@ -28,6 +30,15 @@
     "node": ">=22"
   },
   "packageManager": "npm@11.13.0",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "action.yml",
+    "README.md",
+    "LICENSE"
+  ],
   "dependencies": {
     "chalk": "^6.0.1",
     "commander": "^15.1.0",

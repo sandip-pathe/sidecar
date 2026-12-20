@@ -40,7 +40,9 @@ describe("sidecar init", () => {
     expect(agents).toContain("Keep my custom rules.");
     expect(agents).toContain(SIDECAR_AGENTS_MARKER);
     expect(agents).toContain("## Verify with Sidecar");
-    expect(agents).toContain("npx sidecar verify --repo . --json");
+    expect(agents).toContain(
+      "npx -y @sandip-pathe/sidecar verify --repo . --json",
+    );
 
     const mergePolicy = readFileSync(
       join(repoPath, ".sidecar/config/merge.md"),

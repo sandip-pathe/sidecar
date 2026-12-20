@@ -1341,33 +1341,33 @@
               </p>
               <div class="copy-row" aria-label="Copy snippets">
                 <button type="button" class="copy-btn" data-copy-source="#agent-prompt-code">
-                  Copy Agent Install Prompt
+                  COPY AGENT PROMPT
                   <span class="copy-state" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
                 </button>
                 <button type="button" class="copy-btn" data-copy-source="#mcp-config-code">
-                  Copy MCP Config
+                  COPY MCP JSON
                   <span class="copy-state" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
                 </button>
-                <button type="button" class="copy-btn" data-copy-text="npx sidecar init">
-                  Copy npx sidecar init
+                <button type="button" class="copy-btn" data-copy-text="npx -y @sandip-pathe/sidecar init --repo . && npx -y @sandip-pathe/sidecar verify --repo . --json">
+                  COPY CLI
                   <span class="copy-state" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
                 </button>
               </div>
 
               <div class="cmd-stack" aria-label="Install and verify commands">
-                <button type="button" class="cmd" data-copy-text="npx sidecar init">
+                <button type="button" class="cmd" data-copy-text="npx -y @sandip-pathe/sidecar init">
                   <span class="prompt" aria-hidden="true">$</span>
-                  <strong>npx sidecar init</strong>
+                  <strong>npx -y @sandip-pathe/sidecar init</strong>
                   <span class="copy-state" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
                 </button>
-                <button type="button" class="cmd" data-copy-text="npx sidecar verify --json">
+                <button type="button" class="cmd" data-copy-text="npx -y @sandip-pathe/sidecar verify --json">
                   <span class="prompt" aria-hidden="true">$</span>
-                  <strong>npx sidecar verify --json</strong>
+                  <strong>npx -y @sandip-pathe/sidecar verify --json</strong>
                   <span class="copy-state" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
                 </button>
-                <button type="button" class="cmd" data-copy-text="npx sidecar run --repo .">
+                <button type="button" class="cmd" data-copy-text="npx -y @sandip-pathe/sidecar run --repo .">
                   <span class="prompt" aria-hidden="true">$</span>
-                  <strong>npx sidecar run --repo .</strong>
+                  <strong>npx -y @sandip-pathe/sidecar run --repo .</strong>
                   <span class="copy-state" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
                 </button>
               </div>
@@ -1811,30 +1811,17 @@
                 <span>Prompt — paste into Claude Code / Cursor / Codex</span
                 ><span>agent prompt</span>
               </div>
-              <pre><code id="agent-prompt-code">Install Sidecar in this repo and wire it into my agent workflow:
-
-1. Run `npx sidecar init --repo .`.
-2. Add the Sidecar MCP server (`npx sidecar mcp`) to Claude Code
-   `.mcp.json`, Cursor `.cursor/mcp.json`, or VS Code `.vscode/mcp.json`.
-3. Before every commit, run `npx sidecar verify --repo . --json`
-   and fix every failing oracle before pushing.
-
-Never add @ts-ignore, as any, empty catch blocks, skipped tests,
-or suppression directives to make checks pass.</code></pre>
+              <pre><code id="agent-prompt-code">Install Sidecar in this repo and verify before every commit:
+1. npx -y @sandip-pathe/sidecar init --repo .
+2. npx -y @sandip-pathe/sidecar mcp
+3. npx -y @sandip-pathe/sidecar verify --repo . --json</code></pre>
             </div>
             <div class="code-card alt">
               <div class="code-head">
                 <span>MCP config — .cursor/mcp.json</span
                 ><span>stdio JSON-RPC</span>
               </div>
-              <pre><code id="mcp-config-code">{
-  "mcpServers": {
-    "sidecar": {
-      "command": "npx",
-      "args": ["sidecar", "mcp"]
-    }
-  }
-}</code></pre>
+              <pre><code id="mcp-config-code">{"mcpServers":{"sidecar":{"command":"npx","args":["-y","@sandip-pathe/sidecar","mcp"]}}}</code></pre>
               <p
                 class="footnote"
                 style="padding: 0 16px 14px; margin: 0; color: #cbd5e1"
@@ -1850,19 +1837,19 @@ or suppression directives to make checks pass.</code></pre>
             <div class="code-card">
               <div class="code-head"><span>CLI</span><span>terminal</span></div>
               <pre><code><span class="c-comment"># zero-config onboarding</span>
-npx sidecar init --repo .
+npx -y @sandip-pathe/sidecar init --repo .
 
 <span class="c-comment"># run all five oracles on the current diff</span>
-npx sidecar verify --repo . --json
+npx -y @sandip-pathe/sidecar verify --repo . --json
 
 <span class="c-comment"># full harness on any local repo</span>
-npx sidecar run --repo . --json
+npx -y @sandip-pathe/sidecar run --repo . --json
 
 <span class="c-comment"># diagnose failing CI and push only a verified fix</span>
-npx sidecar ci-fix --repo . --log-file ./ci-failure.log --json
+npx -y @sandip-pathe/sidecar ci-fix --repo . --log-file ./ci-failure.log --json
 
 <span class="c-comment"># MCP stdio server for Claude Code / Cursor / Codex</span>
-npx sidecar mcp
+npx -y @sandip-pathe/sidecar mcp
 
 <span class="c-comment"># deterministic checks used in CI</span>
 npm run check</code></pre>
@@ -2091,7 +2078,7 @@ npm run sidecar -- run --repo . --dry-run</code></pre>
             }
             try {
               await copyText(text);
-              show("Copied!", true);
+              show("COPIED ✓", true);
             } catch {
               show("Copy failed", false);
             }
@@ -2100,7 +2087,7 @@ npm run sidecar -- run --repo . --dry-run</code></pre>
               button,
               setTimeout(() => {
                 reset();
-              }, 1600),
+              }, 1500),
             );
           });
         });

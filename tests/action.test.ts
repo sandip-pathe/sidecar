@@ -69,10 +69,16 @@ describe("drop-in GitHub Actions", () => {
     const landing = readRepoFile("docs/index.html");
 
     expect(landing).toContain("Verify AI code");
-    expect(landing).toContain("npx sidecar init");
-    expect(landing).toContain("npx sidecar verify --repo . --json");
+    expect(landing).toContain("npx -y @sandip-pathe/sidecar init --repo .");
+    expect(landing).toContain("npx -y @sandip-pathe/sidecar verify --repo . --json");
     expect(landing).toContain("Install With Your Coding Agent");
-    expect(landing).toContain("npx sidecar mcp");
+    expect(landing).toContain("npx -y @sandip-pathe/sidecar mcp");
+    expect(landing).toContain("COPY AGENT PROMPT");
+    expect(landing).toContain("COPY MCP JSON");
+    expect(landing).toContain("COPY CLI");
+    expect(landing).toContain(
+      '{"mcpServers":{"sidecar":{"command":"npx","args":["-y","@sandip-pathe/sidecar","mcp"]}}}',
+    );
     expect(landing).toContain("2/4 (50%)");
     expect(landing).toContain("0/4 (0%)");
     expect(landing).toContain("17,947");

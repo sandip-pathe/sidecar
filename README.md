@@ -54,10 +54,10 @@ Paste this prompt into Claude Code, Cursor, or Codex:
 ```text
 Install Sidecar in this repo and wire it into my agent workflow:
 
-1. Run `npx sidecar init --repo .`.
-2. Add the Sidecar MCP server (`npx sidecar mcp`) to Claude Code
+1. Run `npx -y @sandip-pathe/sidecar init --repo .`.
+2. Add the Sidecar MCP server (`npx -y @sandip-pathe/sidecar mcp`) to Claude Code
    `.mcp.json`, Cursor `.cursor/mcp.json`, or VS Code `.vscode/mcp.json`.
-3. Before every commit, run `npx sidecar verify --repo . --json`
+3. Before every commit, run `npx -y @sandip-pathe/sidecar verify --repo . --json`
    and fix every failing oracle before pushing.
 
 Never add @ts-ignore, as any, empty catch blocks, skipped tests,
@@ -88,14 +88,14 @@ Source: [`docs/samples/benchmark-live-summary.json`](docs/samples/benchmark-live
 
 ```bash
 # Zero-config onboarding: config defaults + PR workflow + AGENTS.md section
-npx sidecar init --repo .
+npx -y @sandip-pathe/sidecar init --repo .
 
 # Run all five deterministic oracles against the current diff
-npx sidecar verify --repo . --json
+npx -y @sandip-pathe/sidecar verify --repo . --json
 # exit 0 = verified, 1 = blocked/slop/failed, 2 = infra error
 
 # Full harness on any local TS/JS repo
-npx sidecar run --repo .
+npx -y @sandip-pathe/sidecar run --repo .
 ```
 
 Or from source:
@@ -108,7 +108,7 @@ npm run sidecar -- verify --repo . --json
 
 ### MCP server
 
-`npx sidecar mcp` starts a lightweight stdio JSON-RPC 2.0 MCP server with three deterministic tools:
+`npx -y @sandip-pathe/sidecar mcp` starts a lightweight stdio JSON-RPC 2.0 MCP server with three deterministic tools:
 
 - `sidecar_verify_diff` - runs all five oracles against the current branch diff and returns structured JSON verdicts.
 - `sidecar_scan_slop` - runs the TypeScript, Python, and Agentic Security slop detector and returns findings.
@@ -226,32 +226,32 @@ Every shift writes a self-contained HTML report and Markdown handover that answe
 
 ```bash
 # Zero-config onboarding
-npx sidecar init --repo .
+npx -y @sandip-pathe/sidecar init --repo .
 
 # Fast deterministic verification with strict exit codes
-npx sidecar verify --repo . --json
+npx -y @sandip-pathe/sidecar verify --repo . --json
 
 # Full harness on any local TS/JS repo
-npx sidecar run --repo . --max-issues 5 --json
+npx -y @sandip-pathe/sidecar run --repo . --max-issues 5 --json
 
 # Scan and checkpoint without calling the model
-npx sidecar run --repo . --dry-run
+npx -y @sandip-pathe/sidecar run --repo . --dry-run
 
 # Resume from the exact next pending issue
-npx sidecar resume --shift <shiftId>
+npx -y @sandip-pathe/sidecar resume --shift <shiftId>
 
 # Verify a PR, update the dashboard, emit 3 status signals
-npx sidecar review --repo . --pr 123 --base-ref origin/main --json
+npx -y @sandip-pathe/sidecar review --repo . --pr 123 --base-ref origin/main --json
 
 # Diagnose failing CI, filter flakes, push only a verified fix
-npx sidecar ci-fix --repo . --log-file ./ci-failure.log --json
+npx -y @sandip-pathe/sidecar ci-fix --repo . --log-file ./ci-failure.log --json
 
 # MCP stdio server
-npx sidecar mcp
+npx -y @sandip-pathe/sidecar mcp
 
 # Benchmarks
-npx sidecar benchmark --mock
-npx sidecar benchmark --live
+npx -y @sandip-pathe/sidecar benchmark --mock
+npx -y @sandip-pathe/sidecar benchmark --live
 ```
 
 ### Commit guardrails
