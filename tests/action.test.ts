@@ -75,6 +75,11 @@ describe("drop-in GitHub Actions", () => {
     expect(landing).toContain("17,947");
     expect(landing).toContain("$0.0197");
     expect(landing).toContain("sample-report.html");
-    expect(landing).toContain("$49");
+    expect(landing).toContain("Contributions welcome");
+    expect(landing).toContain("CONTRIBUTING.md");
+    expect(landing).toContain("MIT");
+    expect(landing).not.toContain("$49");
+    expect(landing).not.toContain("Pricing");
+    expect(landing).not.toContain("per-seat");
   });
 });

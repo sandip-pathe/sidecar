@@ -43,7 +43,7 @@ It is not a generic LLM wrapper. The model only proposes edits; deterministic or
 | Flags `AGENTS.md` / `CLAUDE.md` tampering | No | No | **Agentic security rules** |
 | Rollback proof on failure | No | No | **Targeted rollback + quarantine** |
 | Flake filter before mutation | No | No | **Rerun once first** |
-| Per-seat pricing | Often | Often | **$0 OSS / $49 flat per team** |
+| Open source | No | No | **MIT** |
 
 The Slop Detector flags TypeScript suppression directives, `as any` / `<any>`, empty `catch {}`, placeholder returns, TODO/FIXME stubs, `.skip` / `.only` / `.todo` tests, untested exports, Python `except:` / `except Exception: pass` / `# type: ignore` / `# noqa` / `@pytest.mark.skip`, and agent-instruction files (`AGENTS.md`, `CLAUDE.md`, `SKILL.md`, `.cursor/`, `.claude/`, `.sidecar/review/`) that attempt secret exfiltration, approval bypass, or reviewer suppression.
 
@@ -187,18 +187,23 @@ npx sidecar benchmark --live
 
 Cheap tasks (`pr_summary`, `risk_triage`, `flake_classification`, `rule_matching`) use `SIDECAR_FAST_MODEL`; complex tasks (`code_review`, `patch_generation`, `ci_fix`) use `SIDECAR_STRONG_MODEL`. Both fall back to `FIREWORKS_MODEL`. Auth uses `FIREWORKS_API_KEY || NEXUS_API_KEY`. Exact token usage and estimated USD are recorded per tier.
 
-## Open-Core Pricing
+## Contributing
 
-| Plan | Price | Includes |
-| --- | ---: | --- |
-| **Open Source** | **$0 / MIT** | Full CLI, 5 oracles, GitHub Action, self-hosted CI auto-fix, BYOK |
-| **Team** | **$49 flat / month per team** | Unlimited seats on one org, BYOK, priority triage & onboarding, private dashboard templates |
+Sidecar is MIT-licensed and developed in public. Bug reports, new slop rules, benchmark fixtures, language scanners, and docs fixes are all welcome.
 
-No per-seat tax. No hidden model markup. Bring your own Fireworks or Nexus key.
+```bash
+git clone https://github.com/sandip-pathe/sidecar.git
+cd sidecar
+npm ci
+npm run check
+```
+
+Good first contributions: add a new AST slop rule, add a Python scanner pattern, add a benchmark fixture, report a false positive with a minimal reproduction, or improve docs/examples. See [CONTRIBUTING.md](CONTRIBUTING.md) for the PR checklist and design principles.
 
 ## Docs & Links
 
 - [Landing page](docs/index.html)
+- [Contributing guide](CONTRIBUTING.md)
 - [Sample Founder Truth report](docs/sample-report.html)
 - [Live benchmark summary](docs/samples/benchmark-live-summary.md)
 - [Mock benchmark summary](docs/samples/benchmark-mock-summary.md)
@@ -218,4 +223,4 @@ No per-seat tax. No hidden model markup. Bring your own Fireworks or Nexus key.
 npm run check
 ```
 
-Current suite: **20 test files, 89 tests passing** across typecheck, lint, policy, Agentic Security, Python slop, context compression, two-tier routing, PR review, CI fixing, CRLF-safe patching, log decoding, commit guards, living dashboard, status outputs, GitHub Actions examples, runner guardrails, state, git, oracles, and benchmarks.
+Current suite: **20 test files, 92 tests passing** across typecheck, lint, policy, Agentic Security, Python slop, context compression, two-tier routing, PR review, CI fixing, CRLF-safe patching, log decoding, commit guards, living dashboard, status outputs, GitHub Actions examples, runner guardrails, state, git, oracles, and benchmarks.
