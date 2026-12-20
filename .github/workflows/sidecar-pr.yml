@@ -1,0 +1,130 @@
+name: Sidecar PR verification
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+  issue_comment:
+    types:
+      - created
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: read
+
+concurrency:
+  group: sidecar-pr-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: >
+      github.event_name == 'pull_request' ||
+      (
+        github.event_name == 'issue_comment' &&
+        github.event.issue.pull_request != null &&
+        (
+          startsWith(github.event.comment.body, '@sidecar review') ||
+          startsWith(github.event.comment.body, '@sidecar fix')
+        ) &&
+        !contains(github.event.comment.body, '@sidecar fix CI')
+      )
+    runs-on: ubuntu-latest
+    outputs:
+      processed_status: ${{ steps.signals.outputs.processed_status }}
+      review_verdict: ${{ steps.signals.outputs.review_verdict }}
+      auto_merge_eligible: ${{ steps.signals.outputs.auto_merge_eligible }}
+    steps:
+      - name: Check out pull request
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.ref }}
+          fetch-depth: 0
+          token: ${{ secrets.SIDECAR_APP_TOKEN || github.token }}
+
+      - name: Resolve pull request head from comment
+        if: github.event_name == 'issue_comment'
+        env:
+          GH_TOKEN: ${{ secrets.SIDECAR_APP_TOKEN || github.token }}
+        run: gh pr checkout "${{ github.event.issue.number }}"
+
+      - name: Run Sidecar review
+        id: sidecar
+        uses: ./action.yml
+        env:
+          FIREWORKS_API_KEY: ${{ secrets.FIREWORKS_API_KEY }}
+          NEXUS_API_KEY: ${{ secrets.NEXUS_API_KEY }}
+          FIREWORKS_MODEL: ${{ vars.FIREWORKS_MODEL || 'accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast' }}
+          FIREWORKS_INPUT_USD_PER_MILLION: "0.30"
+          FIREWORKS_OUTPUT_USD_PER_MILLION: "1.20"
+        with:
+          command: review
+          repo: .
+          pr: ${{ github.event.pull_request.number || github.event.issue.number }}
+          repository: ${{ github.repository }}
+          base-ref: origin/main
+          default-branch: main
+          token: ${{ secrets.SIDECAR_APP_TOKEN || github.token }}
+
+      - name: Publish Sidecar signals
+        id: signals
+        env:
+          PROCESSED_STATUS: ${{ steps.sidecar.outputs.processed_status }}
+          REVIEW_VERDICT: ${{ steps.sidecar.outputs.review_verdict }}
+          AUTO_MERGE_ELIGIBLE: ${{ steps.sidecar.outputs.auto_merge_eligible }}
+        run: |
+          {
+            echo "processed_status=${PROCESSED_STATUS}"
+            echo "review_verdict=${REVIEW_VERDICT}"
+            echo "auto_merge_eligible=${AUTO_MERGE_ELIGIBLE}"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "## Sidecar PR signals"
+            echo ""
+            echo "| Signal | Value |"
+            echo "| --- | --- |"
+            echo "| \`processed_status\` | \`${PROCESSED_STATUS}\` |"
+            echo "| \`review_verdict\` | \`${REVIEW_VERDICT}\` |"
+            echo "| \`auto_merge_eligible\` | \`${AUTO_MERGE_ELIGIBLE}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  ci-fix:
+    if: >
+      github.event_name == 'issue_comment' &&
+      github.event.issue.pull_request != null &&
+      contains(github.event.comment.body, '@sidecar fix CI')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.SIDECAR_APP_TOKEN || github.token }}
+
+      - name: Resolve pull request head from comment
+        env:
+          GH_TOKEN: ${{ secrets.SIDECAR_APP_TOKEN || github.token }}
+        run: gh pr checkout "${{ github.event.issue.number }}"
+
+      - name: Run Sidecar CI fix
+        uses: ./action.yml
+        env:
+          FIREWORKS_API_KEY: ${{ secrets.FIREWORKS_API_KEY }}
+          NEXUS_API_KEY: ${{ secrets.NEXUS_API_KEY }}
+          FIREWORKS_MODEL: ${{ vars.FIREWORKS_MODEL || 'accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast' }}
+          FIREWORKS_INPUT_USD_PER_MILLION: "0.30"
+          FIREWORKS_OUTPUT_USD_PER_MILLION: "1.20"
+        with:
+          command: ci-fix
+          repo: .
+          pr: ${{ github.event.issue.number }}
+          repository: ${{ github.repository }}
+          default-branch: main
+          allow-human-head: "true"
+          max-sidecar-commits: "2"
+          token: ${{ secrets.SIDECAR_APP_TOKEN || github.token }}

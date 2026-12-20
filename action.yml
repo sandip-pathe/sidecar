@@ -72,22 +72,25 @@ runs:
     - name: Set up Node
       uses: actions/setup-node@v4
       with:
-        node-version: 24
+        node-version: "22"
 
-    - name: Install dependencies
+    - name: Install Sidecar dependencies
       shell: bash
-      run: npm ci
+      run: npm ci --prefix "${{ github.action_path }}"
 
     - name: Run Sidecar review
       id: review
       if: ${{ inputs.command == 'review' }}
       shell: bash
+      working-directory: ${{ github.workspace }}
       env:
+        GH_TOKEN: ${{ inputs.token }}
+        GITHUB_TOKEN: ${{ inputs.token }}
         SIDECAR_APP_TOKEN: ${{ inputs.token }}
         GITHUB_REPOSITORY: ${{ inputs.repository }}
       run: |
-        npm run sidecar -- review \
-          --repo "${{ inputs.repo }}" \
+        "${{ github.action_path }}/node_modules/.bin/tsx" "${{ github.action_path }}/src/cli.ts" review \
+          --repo "$GITHUB_WORKSPACE/${{ inputs.repo }}" \
           --base-ref "${{ inputs.base-ref }}" \
           --default-branch "${{ inputs.default-branch }}" \
           --repository "${{ inputs.repository }}" \
@@ -100,12 +103,15 @@ runs:
       id: ci_fix
       if: ${{ inputs.command == 'ci-fix' }}
       shell: bash
+      working-directory: ${{ github.workspace }}
       env:
+        GH_TOKEN: ${{ inputs.token }}
+        GITHUB_TOKEN: ${{ inputs.token }}
         SIDECAR_APP_TOKEN: ${{ inputs.token }}
         GITHUB_REPOSITORY: ${{ inputs.repository }}
       run: |
-        npm run sidecar -- ci-fix \
-          --repo "${{ inputs.repo }}" \
+        "${{ github.action_path }}/node_modules/.bin/tsx" "${{ github.action_path }}/src/cli.ts" ci-fix \
+          --repo "$GITHUB_WORKSPACE/${{ inputs.repo }}" \
           --default-branch "${{ inputs.default-branch }}" \
           --repository "${{ inputs.repository }}" \
           --max-sidecar-commits "${{ inputs.max-sidecar-commits }}" \

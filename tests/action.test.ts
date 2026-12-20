@@ -38,4 +38,43 @@ describe("drop-in GitHub Actions", () => {
     expect(workflow).toContain("--max-cost-usd");
     expect(workflow).toContain("timeout-minutes: 360");
   });
+
+  it("wires the live PR workflow to action.yml and publishes all three signals", () => {
+    const workflow = readRepoFile(".github/workflows/sidecar-pr.yml");
+
+    expect(workflow).toContain("pull_request:");
+    expect(workflow).toContain("uses: ./action.yml");
+    expect(workflow).toContain("processed_status");
+    expect(workflow).toContain("review_verdict");
+    expect(workflow).toContain("auto_merge_eligible");
+    expect(workflow).toContain("FIREWORKS_API_KEY");
+    expect(workflow).toContain("NEXUS_API_KEY");
+    expect(workflow).toContain("GITHUB_STEP_SUMMARY");
+  });
+
+  it("keeps action.yml portable on Ubuntu runners", () => {
+    const action = readRepoFile("action.yml");
+
+    expect(action).toContain('node-version: "22"');
+    expect(action).toContain("npm ci --prefix");
+    expect(action).toContain("github.action_path");
+    expect(action).toContain("GH_TOKEN");
+    expect(action).toContain("GITHUB_WORKSPACE");
+    expect(action).not.toContain("powershell");
+    expect(action).not.toContain(".ps1");
+    expect(action).not.toContain("C:\\");
+  });
+
+  it("publishes a static landing page backed by the real live benchmark", () => {
+    const landing = readRepoFile("docs/index.html");
+
+    expect(landing).toContain("Verify AI code");
+    expect(landing).toContain("npx sidecar run --repo .");
+    expect(landing).toContain("2/4 (50%)");
+    expect(landing).toContain("0/4 (0%)");
+    expect(landing).toContain("17,947");
+    expect(landing).toContain("$0.0197");
+    expect(landing).toContain("sample-report.html");
+    expect(landing).toContain("$49");
+  });
 });

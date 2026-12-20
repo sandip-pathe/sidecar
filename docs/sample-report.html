@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sidecar Morning Report</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f8fa;
+      --fg: #111827;
+      --card: #ffffff;
+      --muted: #4b5563;
+      --pass: #047857;
+      --fail: #b91c1c;
+      --accent: #2563eb;
+      --border: #d1d5db;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1220;
+        --fg: #f9fafb;
+        --card: #111827;
+        --muted: #9ca3af;
+        --pass: #34d399;
+        --fail: #f87171;
+        --accent: #60a5fa;
+        --border: #374151;
+      }
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.5;
+    }
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    header {
+      margin-bottom: 24px;
+    }
+    h1, h2, h3 {
+      margin: 0 0 8px;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+    .metric {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .metric strong {
+      display: block;
+      font-size: 20px;
+      color: var(--accent);
+    }
+    .metric span {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    article {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .oracles {
+      display: grid;
+      gap: 4px;
+      margin-top: 12px;
+    }
+    .oracle {
+      display: grid;
+      grid-template-columns: 130px 50px 1fr;
+      gap: 8px;
+      align-items: center;
+      font-size: 13px;
+    }
+    .oracle.pass strong, .oracle.pass span:nth-child(2) {
+      color: var(--pass);
+    }
+    .oracle.fail strong, .oracle.fail span:nth-child(2) {
+      color: var(--fail);
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+    }
+    .empty {
+      color: var(--muted);
+    }
+    section {
+      margin-bottom: 32px;
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Sidecar Morning Report</h1>
+    <p>Shift <code>sidecar-mxuo5v67-y7oxt5</code> · Repo <code>D:\s\chiku</code> · Model <code>deepseek-v4p1-flash-1017-ultrafast</code></p>
+  </header>
+  <section class="metrics" aria-label="Shift metrics">
+    <div class="metric"><strong>4</strong><span>Proven</span></div>
+    <div class="metric"><strong>1</strong><span>Quarantined</span></div>
+    <div class="metric"><strong>6</strong><span>Slop caught</span></div>
+    <div class="metric"><strong>3</strong><span>Memory hits</span></div>
+    <div class="metric"><strong>44111</strong><span>Tokens</span></div>
+    <div class="metric"><strong>$0.0122</strong><span>Cost / verified fix</span></div>
+    <div class="metric"><strong>280803ms</strong><span>Elapsed</span></div>
+  </section>
+  <section>
+    <h2>What Is Deterministically Proven to Work</h2>
+    <article><h3>slop-benchmarks-run-ts-609-empty-catch-7b9b957835</h3><p><strong>Branch:</strong> <code>sidecar/slop-benchmarks-run-ts-609-empty-catch-7b9b957835</code></p><p><strong>Commit:</strong> <code>af83a5a2cd2652a55135201bdd659c891a282799</code></p><p><strong>Diff stat:</strong> 1 file(s), +1/-0</p><p><strong>Latency:</strong> 2908ms</p><section class="oracles"><div class="oracle pass"><strong>blast_radius</strong><span>PASS</span><span>Within blast-radius limits (1 files, 1 lines)</span></div><div class="oracle pass"><strong>lint</strong><span>PASS</span><span>lint passed</span></div><div class="oracle pass"><strong>typecheck</strong><span>PASS</span><span>typecheck passed</span></div><div class="oracle pass"><strong>tests</strong><span>PASS</span><span>Tests passed</span></div><div class="oracle pass"><strong>slop_detector</strong><span>PASS</span><span>No new slop findings (1 baseline finding(s) ignored)</span></div></section></article><article><h3>slop-benchmarks-tools-ts-7-untested-export-8eba64eb95</h3><p><strong>Branch:</strong> <code>sidecar/slop-benchmarks-tools-ts-7-untested-export-8eba64eb95</code></p><p><strong>Commit:</strong> <code>36f9f0ad28244612fa8635d9c35c7951741963bc</code></p><p><strong>Diff stat:</strong> 1 file(s), +31/-0</p><p><strong>Latency:</strong> 3372ms</p><section class="oracles"><div class="oracle pass"><strong>blast_radius</strong><span>PASS</span><span>Within blast-radius limits (1 files, 31 lines)</span></div><div class="oracle pass"><strong>lint</strong><span>PASS</span><span>lint passed</span></div><div class="oracle pass"><strong>typecheck</strong><span>PASS</span><span>typecheck passed</span></div><div class="oracle pass"><strong>tests</strong><span>PASS</span><span>Tests passed</span></div><div class="oracle pass"><strong>slop_detector</strong><span>PASS</span><span>No new slop findings (0 baseline finding(s) ignored)</span></div></section></article><article><h3>slop-src-cost-ts-3-untested-export-2a0dd41c78</h3><p><strong>Branch:</strong> <code>sidecar/slop-src-cost-ts-3-untested-export-2a0dd41c78</code></p><p><strong>Commit:</strong> <code>07edf01f62f1105f064740358704a77caf1b10a5</code></p><p><strong>Diff stat:</strong> 1 file(s), +55/-0</p><p><strong>Latency:</strong> 10532ms</p><section class="oracles"><div class="oracle pass"><strong>blast_radius</strong><span>PASS</span><span>Within blast-radius limits (1 files, 55 lines)</span></div><div class="oracle pass"><strong>lint</strong><span>PASS</span><span>lint passed</span></div><div class="oracle pass"><strong>typecheck</strong><span>PASS</span><span>typecheck passed</span></div><div class="oracle pass"><strong>tests</strong><span>PASS</span><span>Tests passed</span></div><div class="oracle pass"><strong>slop_detector</strong><span>PASS</span><span>No new slop findings (0 baseline finding(s) ignored)</span></div></section></article><article><h3>slop-src-git-ts-87-untested-export-a1f8328a76</h3><p><strong>Branch:</strong> <code>sidecar/slop-src-git-ts-87-untested-export-a1f8328a76</code></p><p><strong>Commit:</strong> <code>599a1f0393d775abe268a8e1ae177849c6799cee</code></p><p><strong>Diff stat:</strong> 1 file(s), +37/-0</p><p><strong>Latency:</strong> 5414ms</p><section class="oracles"><div class="oracle pass"><strong>blast_radius</strong><span>PASS</span><span>Within blast-radius limits (1 files, 37 lines)</span></div><div class="oracle pass"><strong>lint</strong><span>PASS</span><span>lint passed</span></div><div class="oracle pass"><strong>typecheck</strong><span>PASS</span><span>typecheck passed</span></div><div class="oracle pass"><strong>tests</strong><span>PASS</span><span>Tests passed</span></div><div class="oracle pass"><strong>slop_detector</strong><span>PASS</span><span>No new slop findings (0 baseline finding(s) ignored)</span></div></section></article>
+  </section>
+  <section>
+    <h2>What AI Faked/Skipped (Slop Caught)</h2>
+    <article><h3>placeholder_return</h3><p><strong>File:</strong> <code>benchmarks/run.test.ts:11:53</code></p><p><strong>Snippet:</strong> <code>() =&gt; 0</code></p><p><strong>Status:</strong> caught</p><p><strong>Message:</strong> Function &quot;&lt;anonymous&gt;&quot; looks like a hardcoded mock/placeholder</p></article><article><h3>placeholder_return</h3><p><strong>File:</strong> <code>benchmarks/run.test.ts:12:45</code></p><p><strong>Snippet:</strong> <code>() =&gt; &quot;0&quot;</code></p><p><strong>Status:</strong> caught</p><p><strong>Message:</strong> Function &quot;&lt;anonymous&gt;&quot; looks like a hardcoded mock/placeholder</p></article><article><h3>placeholder_return</h3><p><strong>File:</strong> <code>benchmarks/run.test.ts:13:44</code></p><p><strong>Snippet:</strong> <code>() =&gt; 0</code></p><p><strong>Status:</strong> caught</p><p><strong>Message:</strong> Function &quot;&lt;anonymous&gt;&quot; looks like a hardcoded mock/placeholder</p></article><article><h3>placeholder_return</h3><p><strong>File:</strong> <code>benchmarks/run.test.ts:15:65</code></p><p><strong>Snippet:</strong> <code>() =&gt; []</code></p><p><strong>Status:</strong> caught</p><p><strong>Message:</strong> Function &quot;&lt;anonymous&gt;&quot; looks like a hardcoded mock/placeholder</p></article><article><h3>placeholder_return</h3><p><strong>File:</strong> <code>benchmarks/run.test.ts:16:43</code></p><p><strong>Snippet:</strong> <code>() =&gt; 0</code></p><p><strong>Status:</strong> caught</p><p><strong>Message:</strong> Function &quot;&lt;anonymous&gt;&quot; looks like a hardcoded mock/placeholder</p></article><article><h3>any_cast</h3><p><strong>File:</strong> <code>benchmarks/run.test.ts:31:19</code></p><p><strong>Snippet:</strong> <code>{ mode: &quot;sidecar&quot;, model: &quot;test-model&quot;, sidecar: createFlexibleValue(), regular: createFlexibleValue(), tasks: [], } as any</code></p><p><strong>Status:</strong> caught</p><p><strong>Message:</strong> Type assertion to any (`as any`)</p></article>
+  </section>
+  <section>
+    <h2>What Sidecar Refused to Touch (Quarantine Autopsy)</h2>
+    <article><h3>slop-benchmarks-run-ts-665-untested-export-42c9895c0c</h3><p><strong>File:</strong> <code>benchmarks/run.ts</code></p><p><strong>Failed gates:</strong> lint, typecheck, slop_detector, blast_radius</p><p><strong>Attempts:</strong> 2</p><p><strong>Reason:</strong> Failed gates: blast_radius. Blast-radius violation: Lines changed 65 exceeds limit 60</p><p><strong>Proposed diff:</strong> 1 file(s), +65/-0</p><p><strong>Slop incidents:</strong> 1</p><p><strong>Rollback confirmed:</strong> yes</p></article>
+  </section>
+</main>
+</body>
+</html>
