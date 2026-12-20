@@ -1273,21 +1273,33 @@
       }
       .copy-btn {
         width: 100%;
-        min-height: 40px;
-        padding: 0 13px;
-        font-size: 11.5px;
-        box-shadow: 3px 3px 0 var(--ink);
-        background: var(--white);
+        min-height: 24px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--dim);
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        justify-content: flex-start;
+        gap: 6px;
+        cursor: pointer;
+        text-decoration: none;
       }
       .copy-btn:hover {
-        background: var(--lime);
+        background: transparent;
+        color: var(--ink);
+        text-decoration: underline;
+        text-underline-offset: 3px;
       }
       .copy-btn.copied {
-        background: var(--lime);
+        background: transparent;
+        color: var(--blue);
       }
-      .copy-btn:active {
-        transform: translate(1px, 1px);
-        box-shadow: 2px 2px 0 var(--ink);
+      .copy-btn .copy-state {
+        display: inline-flex;
+        align-items: center;
       }
     </style>
   </head>
@@ -1335,14 +1347,17 @@
                 patches.
               </p>
               <div class="copy-row" aria-label="Copy snippets">
-                <button type="button" class="btn copy-btn" data-copy-source="#agent-prompt-code">
+                <button type="button" class="copy-btn" data-copy-source="#agent-prompt-code">
                   Copy Agent Install Prompt
+                  <span class="copy-state" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
                 </button>
-                <button type="button" class="btn copy-btn" data-copy-source="#mcp-config-code">
+                <button type="button" class="copy-btn" data-copy-source="#mcp-config-code">
                   Copy MCP Config
+                  <span class="copy-state" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
                 </button>
-                <button type="button" class="btn copy-btn" data-copy-text="npx sidecar init">
+                <button type="button" class="copy-btn" data-copy-text="npx sidecar init">
                   Copy npx sidecar init
+                  <span class="copy-state" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
                 </button>
               </div>
               <div class="cmd-stack" aria-label="Install and verify commands">
