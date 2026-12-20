@@ -34,7 +34,7 @@ const program = new Command();
 program
   .name("sidecar")
   .description("AI proposes; deterministic oracles decide.")
-  .version("0.1.0");
+  .version("0.1.2");
 
 function printGateResult(issueId: string, result: OracleResult): void {
   const mark = result.passed ? chalk.green("✔") : chalk.red("✘");
