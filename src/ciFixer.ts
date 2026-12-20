@@ -118,6 +118,7 @@ export interface CIFixContext {
     changedFiles: readonly string[];
     logText: string;
     baseRef: string;
+    branchBaseRef?: string | undefined;
   }): Promise<CompactLLMContext>;
 }
 
@@ -200,13 +201,18 @@ function stableIssueId(value: string): string {
   return `ci-fix-${hash}`;
 }
 
-function createIssueFromFailure(
+export function createIssueFromFailure(
   failingTestId: string,
 ): IssueItem {
-  const filePathMatch = /^([^\s>]+?)(?:\.test\.|\.spec\.)/.exec(
+  const filePathMatch = /^([^\s>]+?\.(?:test|spec)\.[A-Za-z0-9]+)(?:\s|$)/.exec(
     failingTestId,
   );
-  const filePath = filePathMatch?.[1] ?? "unknown-test";
+  const firstToken = failingTestId.split(/\s+/)[0];
+  const filePath =
+    filePathMatch?.[1] ??
+    (firstToken !== undefined && firstToken.length > 0
+      ? firstToken
+      : "unknown-test");
 
   return {
     id: stableIssueId(failingTestId),
@@ -234,6 +240,36 @@ function quarantineEntry(
     proposedDiffStats: diffStats,
     rollbackConfirmed: true,
   };
+}
+
+export function decodeLogBuffer(buffer: Buffer): string {
+  if (
+    buffer.length >= 2 &&
+    buffer[0] === 0xff &&
+    buffer[1] === 0xfe
+  ) {
+    return buffer.subarray(2).toString("utf16le");
+  }
+
+  const sample = buffer.subarray(0, Math.min(buffer.length, 512));
+  let oddNulls = 0;
+  let evenNulls = 0;
+
+  for (let index = 0; index < sample.length; index += 1) {
+    if (sample[index] === 0) {
+      if (index % 2 === 1) {
+        oddNulls += 1;
+      } else {
+        evenNulls += 1;
+      }
+    }
+  }
+
+  if (oddNulls > sample.length / 4 && oddNulls > evenNulls * 2) {
+    return buffer.toString("utf16le");
+  }
+
+  return buffer.toString("utf8");
 }
 
 function result(
@@ -404,7 +440,7 @@ export function createCIFixContext(
         if (!existsSync(logPath)) {
           throw new Error(`CI log file not found: ${options.logFile}`);
         }
-        return readFileSync(logPath, "utf8");
+        return decodeLogBuffer(readFileSync(logPath));
       }
 
       const command = detectTestCommand(
@@ -502,6 +538,7 @@ export function createCIFixContext(
       changedFiles: readonly string[];
       logText: string;
       baseRef: string;
+      branchBaseRef?: string | undefined;
     }) {
       return buildCompactContext({
         repoPath,
@@ -686,10 +723,15 @@ export async function runCiFixer(
   const issue = createIssueFromFailure(
     analysis.failingTests[0] ?? "CI failure",
   );
+  const defaultBranch =
+    options.defaultBranch?.trim() ||
+    process.env.SIDECAR_DEFAULT_BRANCH?.trim() ||
+    "main";
   const compactContext = await context.buildCompactContext({
     changedFiles: [issue.filePath],
     logText: log,
     baseRef: snapshot.baseCommit,
+    branchBaseRef: defaultBranch,
   });
 
   let proposerResult: ProposerResult;

@@ -3,6 +3,8 @@ import {
   analyzeCiLog,
   assertAllOraclesPassed,
   buildTestRerunCommand,
+  createIssueFromFailure,
+  decodeLogBuffer,
   runCiFixer,
 } from "../src/ciFixer.js";
 import type { CIFixContext, CIFixOptions } from "../src/ciFixer.js";
@@ -224,6 +226,31 @@ describe("CI fixer", () => {
       "tests/example.test.ts > describe > test",
     ]);
     expect(analysis.infraError).not.toBeNull();
+  });
+
+  it("keeps dotted test filenames intact when creating an issue from a failure", () => {
+    const issue = createIssueFromFailure(
+      "tests/github.status.test.ts > three-signal GitHub status output > writes outputs",
+    );
+
+    expect(issue.filePath).toBe("tests/github.status.test.ts");
+    expect(issue.message).toContain("tests/github.status.test.ts");
+  });
+
+  it("decodes UTF-16LE CI logs with a BOM and with PowerShell null-byte padding", () => {
+    const log = "FAIL tests/github.status.test.ts > suite > test\n";
+    const withBom = Buffer.from(`\uFEFF${log}`, "utf16le");
+    const withoutBom = Buffer.from(log, "utf16le");
+    const utf8 = Buffer.from(log, "utf8");
+
+    expect(withBom[0]).toBe(0xff);
+    expect(withBom[1]).toBe(0xfe);
+    expect(decodeLogBuffer(withBom)).toBe(log);
+    expect(decodeLogBuffer(withoutBom)).toBe(log);
+    expect(decodeLogBuffer(utf8)).toBe(log);
+    expect(analyzeCiLog(decodeLogBuffer(withBom)).failingTests).toEqual([
+      "tests/github.status.test.ts > suite > test",
+    ]);
   });
 
   it("requires all five deterministic oracles before a commit", () => {

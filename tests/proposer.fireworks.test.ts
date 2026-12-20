@@ -220,4 +220,44 @@ describe("FireworksProposer", () => {
       }
     }
   });
+
+  it("does not mislabel real API errors as invalid JSON", async () => {
+    const fetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          error: { message: "invalid api key", type: "invalid_request_error" },
+        }),
+        {
+          status: 400,
+          headers: { "content-type": "application/json" },
+        },
+      ),
+    );
+    const client = new OpenAI({
+      apiKey: "test-key",
+      baseURL: "https://example.test/v1",
+      fetch,
+    });
+    const proposer = new FireworksProposer({
+      apiKey: "test-key",
+      baseURL: "https://example.test/v1",
+      model: "test-model",
+      client,
+    });
+
+    let caught: unknown;
+    try {
+      await proposer.propose({
+        issue,
+        repoPath: "D:/repo",
+        attempt: 1,
+        memoryLessons: [],
+      });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(OpenAI.APIError);
+    expect(caught).not.toBeInstanceOf(ProposalValidationError);
+  });
 });

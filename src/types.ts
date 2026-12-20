@@ -236,6 +236,7 @@ export const CompactLLMContextSchema = z.object({
   diff: z.string(),
   logTail: z.string(),
   importedContext: z.string(),
+  repoFiles: z.array(z.string()).optional(),
   truncated: z.boolean(),
 });
 export type CompactLLMContext = z.infer<typeof CompactLLMContextSchema>;

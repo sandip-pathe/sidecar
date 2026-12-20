@@ -249,8 +249,15 @@ function groupSlopFindingsByFileAndRule(
 }
 
 function failingTestToIssue(testId: string): IssueItem {
-  const filePathMatch = /^([^\s>]+?)(?:\.test\.ts|\.spec\.ts)/.exec(testId);
-  const filePath = filePathMatch?.[1] ?? "unknown-test";
+  const filePathMatch = /^([^\s>]+?\.(?:test|spec)\.[A-Za-z0-9]+)(?:\s|$)/.exec(
+    testId,
+  );
+  const firstToken = testId.split(/\s+/)[0];
+  const filePath =
+    filePathMatch?.[1] ??
+    (firstToken !== undefined && firstToken.length > 0
+      ? firstToken
+      : "unknown-test");
 
   return {
     id: stableIssueId("test", filePath, 1, "failing_test"),

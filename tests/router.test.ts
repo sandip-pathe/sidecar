@@ -178,4 +178,42 @@ describe("two-tier model router", () => {
       ),
     ).rejects.toThrow(ModelResponseValidationError);
   });
+
+  it("extracts fenced JSON even when the model adds prose around the fence", async () => {
+    process.env.SIDECAR_FAST_MODEL = "fast-model";
+    const fetch = async () =>
+      new Response(
+        JSON.stringify({
+          model: "fast-model",
+          usage: { prompt_tokens: 5, completion_tokens: 6 },
+          choices: [
+            {
+              message: {
+                role: "assistant",
+                content:
+                  'Here is the JSON you asked for:\n```json\n{"value":"ok"}\n```\nLet me know if you need more.',
+              },
+            },
+          ],
+        }),
+        {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        },
+      );
+    const client = new OpenAI({
+      apiKey: "test-key",
+      baseURL: "https://example.test/v1",
+      fetch,
+    });
+    const router = new ModelRouter({ client });
+
+    const completion = await router.completeJson(
+      "pr_summary",
+      [{ role: "user", content: "Summarize this PR" }],
+      schema,
+    );
+
+    expect(completion.data.value).toBe("ok");
+  });
 });

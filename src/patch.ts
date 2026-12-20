@@ -59,6 +59,14 @@ export function resolveEditPath(repoPath: string, editPath: string): string {
   return join(repoPath, normalizeEditPath(editPath));
 }
 
+function detectEol(content: string): "\r\n" | "\n" {
+  return content.includes("\r\n") ? "\r\n" : "\n";
+}
+
+function normalizeToLf(text: string): string {
+  return text.replace(/\r\n/g, "\n");
+}
+
 function applySearchReplace(
   absolutePath: string,
   edit: { path: string; search: string; replace: string },
@@ -68,17 +76,23 @@ function applySearchReplace(
   }
 
   const content = readFileSync(absolutePath, "utf8");
-  const firstIndex = content.indexOf(edit.search);
+  const eol = detectEol(content);
+  const normalizedContent = normalizeToLf(content);
+  const normalizedSearch = normalizeToLf(edit.search);
+  const normalizedReplace = normalizeToLf(edit.replace);
+  const firstIndex = normalizedContent.indexOf(normalizedSearch);
 
   if (firstIndex === -1) {
     throw new Error(`Patch search text not found in ${edit.path}`);
   }
 
-  if (content.indexOf(edit.search, firstIndex + 1) !== -1) {
+  if (normalizedContent.indexOf(normalizedSearch, firstIndex + 1) !== -1) {
     throw new AmbiguousSearchReplaceError(edit.path, edit.search);
   }
 
-  const updated = `${content.slice(0, firstIndex)}${edit.replace}${content.slice(firstIndex + edit.search.length)}`;
+  const updatedLf = `${normalizedContent.slice(0, firstIndex)}${normalizedReplace}${normalizedContent.slice(firstIndex + normalizedSearch.length)}`;
+  const updated =
+    eol === "\r\n" ? updatedLf.replace(/\n/g, "\r\n") : updatedLf;
   writeFileSync(absolutePath, updated, "utf8");
 }
 

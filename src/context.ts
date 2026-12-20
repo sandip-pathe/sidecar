@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join, posix } from "node:path";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join, posix, relative } from "node:path";
 import { execa } from "execa";
 import { getDiffStats } from "./git.js";
 import type { CompactLLMContext } from "./types.js";
@@ -8,6 +8,15 @@ const DEFAULT_MAX_DIFF_LINES = 200;
 const DEFAULT_MAX_LOG_LINES = 120;
 const DEFAULT_MAX_IMPORTED_FILES = 5;
 const DEFAULT_MAX_IMPORTED_LINES = 80;
+const MAX_REPO_FILES = 500;
+const IGNORED_DIRECTORIES = new Set([
+  "node_modules",
+  ".git",
+  "dist",
+  "coverage",
+  "runs",
+  ".vitest",
+]);
 
 const TS_IMPORT_PATTERN =
   /(?:from\s+["']([^"']+)["']|import\s+["']([^"']+)["'])/g;
@@ -18,10 +27,50 @@ export interface CompactContextInput {
   changedFiles?: readonly string[] | undefined;
   logText?: string | undefined;
   baseRef?: string | undefined;
+  branchBaseRef?: string | undefined;
   maxDiffLines?: number | undefined;
   maxLogLines?: number | undefined;
   maxImportedFiles?: number | undefined;
   maxImportedLines?: number | undefined;
+}
+
+function listRepoFiles(repoPath: string): string[] {
+  const files: string[] = [];
+
+  function visit(absoluteDirectory: string): void {
+    if (files.length >= MAX_REPO_FILES) {
+      return;
+    }
+
+    const entries = readdirSync(absoluteDirectory, {
+      withFileTypes: true,
+    }).sort((left, right) => left.name.localeCompare(right.name));
+
+    for (const entry of entries) {
+      if (files.length >= MAX_REPO_FILES) {
+        return;
+      }
+
+      const absolutePath = join(absoluteDirectory, entry.name);
+
+      if (entry.isDirectory()) {
+        if (!IGNORED_DIRECTORIES.has(entry.name)) {
+          visit(absolutePath);
+        }
+        continue;
+      }
+
+      if (entry.isFile()) {
+        files.push(normalizePath(relative(repoPath, absolutePath)));
+      }
+    }
+  }
+
+  if (existsSync(repoPath)) {
+    visit(repoPath);
+  }
+
+  return files.sort((left, right) => left.localeCompare(right));
 }
 
 function takeLastLines(text: string, maxLines: number): string {
@@ -141,7 +190,7 @@ export async function buildCompactContext(
     ),
   ).sort((left, right) => left.localeCompare(right));
 
-  let diff = "";
+  let workingDiff = "";
   if (changedFiles.length > 0) {
     const result = await execa(
       "git",
@@ -151,9 +200,36 @@ export async function buildCompactContext(
         reject: false,
       },
     );
-    diff = result.stdout ?? "";
+    workingDiff = result.stdout ?? "";
   }
 
+  let branchDiff = "";
+  const branchBaseRef = input.branchBaseRef?.trim();
+  if (branchBaseRef !== undefined && branchBaseRef.length > 0) {
+    const result = await execa(
+      "git",
+      ["diff", "--unified=3", `${branchBaseRef}...HEAD`],
+      {
+        cwd: input.repoPath,
+        reject: false,
+      },
+    );
+
+    if (result.exitCode === 0) {
+      branchDiff = result.stdout ?? "";
+    }
+  }
+
+  const diffSections: string[] = [];
+  if (workingDiff.trim().length > 0) {
+    diffSections.push(workingDiff.trimEnd());
+  }
+  if (branchDiff.trim().length > 0) {
+    diffSections.push(
+      `# Branch diff (${branchBaseRef}...HEAD)\n${branchDiff.trimEnd()}`,
+    );
+  }
+  const diff = diffSections.join("\n\n");
   const originalDiffLineCount = diff.trimEnd().split(/\r?\n/).length;
   const boundedDiff = takeFirstLines(diff, maxDiffLines);
   const logTail =
@@ -162,8 +238,14 @@ export async function buildCompactContext(
     0,
     maxImportedFiles,
   );
+  const existingChangedFiles = changedFiles.filter((filePath) =>
+    existsSync(join(input.repoPath, filePath)),
+  );
+  const contextFiles = Array.from(
+    new Set([...existingChangedFiles, ...importedFiles]),
+  ).slice(0, maxImportedFiles);
 
-  const importedContext = importedFiles
+  const importedContext = contextFiles
     .map((filePath) => {
       const content = readFileSync(join(input.repoPath, filePath), "utf8");
       return `### ${filePath}\n${takeFirstLines(content, maxImportedLines)}`;
@@ -173,12 +255,14 @@ export async function buildCompactContext(
   const truncated =
     originalDiffLineCount > maxDiffLines ||
     (input.logText?.trimEnd().split(/\r?\n/).length ?? 0) > maxLogLines ||
-    resolveImports(input.repoPath, changedFiles).length > maxImportedFiles;
+    resolveImports(input.repoPath, changedFiles).length > maxImportedFiles ||
+    existingChangedFiles.length + importedFiles.length > maxImportedFiles;
 
   return {
     diff: boundedDiff,
     logTail,
     importedContext,
+    repoFiles: listRepoFiles(input.repoPath),
     truncated,
   };
 }

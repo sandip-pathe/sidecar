@@ -606,8 +606,11 @@ async function runRegularBenchmark(input: {
 
     try {
       applyPatchEdits(input.repoPath, result.proposal.edits);
-    } catch {
-      // An unconstrained agent has no rollback or retry harness.
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      process.stderr.write(
+        `Sidecar benchmark: unconstrained agent patch rejected: ${reason}\n`,
+      );
     }
   }
 

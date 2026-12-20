@@ -9,7 +9,10 @@ import type {
   PatchProposal,
   ProposerUsage,
 } from "../types.js";
-import { ModelRouter } from "./router.js";
+import {
+  ModelResponseValidationError,
+  ModelRouter,
+} from "./router.js";
 
 export {
   DEFAULT_FIREWORKS_BASE_URL,
@@ -76,6 +79,7 @@ export class FireworksProposer implements Proposer {
       "Return only JSON matching this shape:",
       '{"summary":string,"edits":[{"path":string,"search":string,"replace":string} | {"path":string,"content":string}],"rationale":string}',
       "Use relative repository paths. Never invent absolute paths or secrets.",
+      "Only edit paths listed in context.repoFiles and prefer search/replace edits based on the provided file contents.",
     ].join("\n");
     const userPrompt = JSON.stringify(redactedRequest, null, 2);
     const messages: ChatCompletionMessageParam[] = [
@@ -126,6 +130,9 @@ export class FireworksProposer implements Proposer {
           modelId: completion.modelId,
         };
       } catch (error) {
+        if (!(error instanceof ModelResponseValidationError)) {
+          throw error;
+        }
         lastError = error;
       }
     }
