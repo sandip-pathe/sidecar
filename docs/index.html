@@ -298,23 +298,23 @@
       }
       .cmd-stack {
         display: grid;
-        gap: 12px;
-        margin: 16px 0 0;
+        gap: 6px;
+        margin: 18px 0 0;
         max-width: 620px;
       }
       .cmd {
         display: flex;
         align-items: center;
-        gap: 12px;
-        width: 100%;
+        gap: 8px;
+        width: fit-content;
         border: 0;
-        border-radius: 12px;
-        background: var(--ink);
-        color: #f4f1e8;
-        padding: 14px 16px;
+        border-radius: 0;
+        background: transparent;
+        color: var(--ink);
+        padding: 2px 0;
         font-family: var(--mono);
         font-size: 13.5px;
-        text-align: left;
+        font-weight: 500;
         overflow-x: auto;
         cursor: pointer;
         transition:
@@ -322,47 +322,37 @@
           color 120ms linear;
       }
       .cmd:hover {
-        background: #1d1d1f;
+        color: var(--blue);
       }
       .cmd:focus-visible {
         outline: 3px solid var(--blue);
         outline-offset: 3px;
       }
       .cmd.copied {
-        background: #1d3a1d;
+        color: var(--blue);
       }
       .cmd .prompt {
-        color: #8f8f86;
+        color: var(--dim);
         font-weight: 600;
       }
       .cmd strong {
         font-weight: 600;
-        color: #f4f1e8;
-        white-space: nowrap;
-      }
-      .cmd .label {
-        margin-left: auto;
-        padding-left: 10px;
-        color: #9a9a92;
-        font-size: 11px;
-        font-weight: 500;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
+        color: inherit;
         white-space: nowrap;
       }
       .cmd .copy-state {
         display: inline-flex;
         align-items: center;
-        color: #9a9a92;
+        color: var(--dim);
         font-family: var(--mono);
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 600;
         letter-spacing: 0.04em;
         text-transform: uppercase;
         white-space: nowrap;
       }
       .cmd.copied .copy-state {
-        color: var(--lime);
+        color: var(--blue);
       }
       .hero-note {
         margin: 14px 0 0;
@@ -1360,6 +1350,24 @@
                 </button>
                 <button type="button" class="copy-btn" data-copy-text="npx sidecar init">
                   Copy npx sidecar init
+                  <span class="copy-state" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+                </button>
+              </div>
+
+              <div class="cmd-stack" aria-label="Install and verify commands">
+                <button type="button" class="cmd" data-copy-text="npx sidecar init">
+                  <span class="prompt" aria-hidden="true">$</span>
+                  <strong>npx sidecar init</strong>
+                  <span class="copy-state" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+                </button>
+                <button type="button" class="cmd" data-copy-text="npx sidecar verify --json">
+                  <span class="prompt" aria-hidden="true">$</span>
+                  <strong>npx sidecar verify --json</strong>
+                  <span class="copy-state" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+                </button>
+                <button type="button" class="cmd" data-copy-text="npx sidecar run --repo .">
+                  <span class="prompt" aria-hidden="true">$</span>
+                  <strong>npx sidecar run --repo .</strong>
                   <span class="copy-state" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
                 </button>
               </div>
