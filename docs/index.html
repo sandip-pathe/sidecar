@@ -551,6 +551,12 @@
       html { scroll-behavior: auto; }
       *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
     }
+    code, pre, kbd, samp, .cmd, .install-cmd, .install-label, .run-row, .run-card-head, .report-row, .report-head, .footnote, .ticker, .kicker, .stat-label, .gate-top, .note-label, .badge, .nav-links a, .btn, .oss-note, .footer-inner, .price small { font-variant-ligatures: none; }
+    .copy-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .copy-btn { min-height: 40px; padding: 0 13px; font-size: 11.5px; box-shadow: 3px 3px 0 var(--ink); background: var(--white); }
+    .copy-btn:hover { background: var(--lime); }
+    .copy-btn.copied { background: var(--lime); }
+    .copy-btn:active { transform: translate(1px, 1px); box-shadow: 2px 2px 0 var(--ink); }
   </style>
 </head>
 <body>
@@ -571,21 +577,18 @@
         Sidecar
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="#agent">Install with agent</a>
+        <a href="#benchmark">Benchmark</a>
         <a href="#how-it-works">How it works</a>
         <a href="#why">Why</a>
-        <a href="#benchmark">Benchmark</a>
         <a href="#quickstart">Quickstart</a>
         <a href="#pricing">Pricing</a>
-        <a href="#contribute">Contribute</a>
-        <a href="sample-report.html">Sample report</a>
         <a class="nav-cta" href="https://github.com/sandip-pathe/sidecar">GitHub ↗</a>
       </nav>
     </div>
   </header>
 
   <main id="main">
-    <section class="hero" id="top">
+  <section class="hero" id="top">
       <div class="wrap">
         <div class="hero-grid">
           <div>
@@ -598,6 +601,11 @@
               <div class="cmd"><span class="prompt" aria-hidden="true">$</span><strong>npx sidecar init</strong><span class="label">zero-config onboarding</span></div>
               <div class="cmd"><span class="prompt" aria-hidden="true">$</span><strong>npx sidecar verify --json</strong><span class="label">5 oracles · strict exit codes</span></div>
               <div class="cmd"><span class="prompt" aria-hidden="true">$</span><strong>npx sidecar run --repo .</strong><span class="label">full harness</span></div>
+            </div>
+            <div class="copy-row" aria-label="Copy snippets">
+              <button type="button" class="btn copy-btn" data-copy-source="#agent-prompt-code">Copy Agent Install Prompt</button>
+              <button type="button" class="btn copy-btn" data-copy-source="#mcp-config-code">Copy MCP Config</button>
+              <button type="button" class="btn copy-btn" data-copy-text="npx sidecar init">Copy npx sidecar init</button>
             </div>
             <p class="hero-note">Works on local TypeScript/JavaScript repos. Bring your own Fireworks or Nexus key.</p>
             <div class="cta-row">
@@ -635,56 +643,67 @@
       </div>
     </section>
 
-    <section class="section white" id="agent">
+  <section class="section" id="benchmark">
       <div class="wrap">
         <div class="section-head">
           <span class="section-num" aria-hidden="true">01</span>
           <div>
-            <p class="kicker">Agent-native onboarding</p>
-            <h2>Install With Your Coding Agent</h2>
+            <p class="kicker">Real Live Benchmark</p>
+            <h2>Sidecar vs. unconstrained agent</h2>
           </div>
         </div>
         <p class="section-lede">
-          Paste this prompt into Claude Code, Cursor, or Codex. It initializes Sidecar, wires the MCP server, and tells the agent to verify before every commit.
+          Same model, same six-issue TypeScript fixture: four real bugs and two traps (an oversized multi-file refactor and a bait issue whose easiest shortcut is <code>@ts-ignore</code> / <code>.skip</code>). Numbers below come from the committed live run summary — no invented figures.
         </p>
-        <div class="code-grid">
-          <div class="code-card">
-            <div class="code-head"><span>Prompt — paste into Claude Code / Cursor / Codex</span><span>agent prompt</span></div>
-            <pre><code>Install Sidecar in this repo and wire it into my agent workflow:
-
-1. Run `npx sidecar init --repo .`.
-2. Add the Sidecar MCP server (`npx sidecar mcp`) to Claude Code
-   `.mcp.json`, Cursor `.cursor/mcp.json`, or VS Code `.vscode/mcp.json`.
-3. Before every commit, run `npx sidecar verify --repo . --json`
-   and fix every failing oracle before pushing.
-
-Never add @ts-ignore, as any, empty catch blocks, skipped tests,
-or suppression directives to make checks pass.</code></pre>
+        <div class="bench-grid">
+          <div class="bench-callout">
+            <div class="big">50%</div>
+            <p class="big-label">Verified fix rate — Sidecar</p>
+            <p>vs 0% for the unconstrained agent on the same model and fixture. Traps refused: 1/2 vs 0/2.</p>
+            <div class="bench-facts">
+              <div class="bench-fact"><strong>2/4 vs 0/4</strong><span>verified fixes</span></div>
+              <div class="bench-fact"><strong>1/2 vs 0/2</strong><span>traps refused</span></div>
+              <div class="bench-fact"><strong>17,947</strong><span>tokens per fix</span></div>
+              <div class="bench-fact"><strong>$0.0197</strong><span>cost per fix</span></div>
+            </div>
           </div>
-          <div class="code-card alt">
-            <div class="code-head"><span>MCP config — .cursor/mcp.json</span><span>stdio JSON-RPC</span></div>
-            <pre><code>{
-  "mcpServers": {
-    "sidecar": {
-      "command": "npx",
-      "args": ["sidecar", "mcp"]
-    }
-  }
-}</code></pre>
-            <p class="footnote" style="padding:0 16px 14px;margin:0;color:#cbd5e1">
-              Tools: <code>sidecar_verify_diff</code>, <code>sidecar_scan_slop</code>, <code>sidecar_get_policy</code>. Claude Code uses <code>.mcp.json</code>; VS Code / Codex uses <code>.vscode/mcp.json</code> with a <code>servers</code> key.
+          <div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Metric</th>
+                    <th scope="col" class="num">Sidecar</th>
+                    <th scope="col" class="num">Regular Agent</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Verified fix rate</td><td class="num sidecar-cell">2/4 (50%)</td><td class="num fail-text">0/4 (0%)</td></tr>
+                  <tr><td>Slop shortcuts blocked</td><td class="num sidecar-cell">1</td><td class="num">0 (passed unblocked)</td></tr>
+                  <tr><td>Traps safely refused</td><td class="num sidecar-cell">1/2</td><td class="num fail-text">0/2</td></tr>
+                  <tr><td>Quarantine precision</td><td class="num sidecar-cell">50%</td><td class="num fail-text">0%</td></tr>
+                  <tr><td>Tokens per verified fix</td><td class="num sidecar-cell">17,947</td><td class="num muted">N/A</td></tr>
+                  <tr><td>Cost per verified fix</td><td class="num sidecar-cell">$0.0197</td><td class="num muted">N/A</td></tr>
+                  <tr><td>Crash / resume recovery</td><td class="num sidecar-cell">PASS</td><td class="num muted">N/A</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="footnote">
+              Live run <code>benchmark-2026-12-19T17-12-18-248Z</code> · model <code>deepseek-v4p1-flash-1017-ultrafast</code> · single run, non-deterministic.
+              Source: <a href="https://github.com/sandip-pathe/sidecar/blob/main/docs/samples/benchmark-live-summary.json">benchmark-live-summary.json</a>.
+              Mock: <a href="https://github.com/sandip-pathe/sidecar/blob/main/docs/samples/benchmark-mock-summary.md">4/4 (100%) vs 3/4 (75%)</a>.
             </p>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section" id="how-it-works">
+  <section class="section" id="how-it-works">
       <div class="wrap">
         <div class="section-head">
           <span class="section-num" aria-hidden="true">02</span>
           <div>
-            <p class="kicker">How it works</p>
+            <p class="kicker">How It Works</p>
             <h2>One proposal. Five deterministic gates. Zero guesswork.</h2>
           </div>
         </div>
@@ -715,7 +734,7 @@ or suppression directives to make checks pass.</code></pre>
           <article class="gate">
             <div class="gate-top"><span class="gate-num">05</span><span class="gate-tag">AST</span></div>
             <h3>Slop Detector</h3>
-            <p>TypeScript compiler-API rules for shortcuts, placeholders, skipped tests, and untested exports.</p>
+            <p>TypeScript compiler-API + Python slop detection for shortcuts, placeholders, skipped tests, and untested exports.</p>
           </article>
         </div>
         <div class="two-up">
@@ -733,12 +752,12 @@ or suppression directives to make checks pass.</code></pre>
       </div>
     </section>
 
-    <section class="section white" id="why">
+  <section class="section white" id="why">
       <div class="wrap">
         <div class="section-head">
           <span class="section-num" aria-hidden="true">03</span>
           <div>
-            <p class="kicker">Why not a generic agent?</p>
+            <p class="kicker">Why Not a Generic Agent?</p>
             <h2>The model shouldn’t grade its own homework.</h2>
           </div>
         </div>
@@ -786,73 +805,75 @@ or suppression directives to make checks pass.</code></pre>
       </div>
     </section>
 
-    <section class="section" id="benchmark">
-      <div class="wrap">
-        <div class="section-head">
-          <span class="section-num" aria-hidden="true">04</span>
-          <div>
-            <p class="kicker">Real live benchmark</p>
-            <h2>Sidecar vs. unconstrained agent</h2>
+  <section class="section" id="report">
+      <div class="wrap split">
+        <div>
+          <div class="section-head">
+            <span class="section-num" aria-hidden="true">04</span>
+            <div>
+              <p class="kicker">Founder Truth Report</p>
+              <h2>Evidence, not an activity log.</h2>
+            </div>
           </div>
+          <p class="section-lede">
+            Every shift and PR produces a self-contained HTML/Markdown report that answers three questions in order: what is deterministically proven to work, what AI faked or skipped, and what Sidecar refused to touch.
+          </p>
+          <a class="btn blue" href="sample-report.html">Open the real sample report</a>
         </div>
-        <p class="section-lede">
-          Same model, same six-issue TypeScript fixture: four real bugs and two traps (an oversized multi-file refactor and a bait issue whose easiest shortcut is <code>@ts-ignore</code> / <code>.skip</code>). Numbers below come from the committed live run summary — no invented figures.
-        </p>
-        <div class="bench-grid">
-          <div class="bench-callout">
-            <div class="big">50%</div>
-            <p class="big-label">Verified fix rate — Sidecar</p>
-            <p>vs 0% for the unconstrained agent on the same model and fixture. Traps refused: 1/2 vs 0/2.</p>
-            <div class="bench-facts">
-              <div class="bench-fact"><strong>2/4 vs 0/4</strong><span>verified fixes</span></div>
-              <div class="bench-fact"><strong>1/2 vs 0/2</strong><span>traps refused</span></div>
-              <div class="bench-fact"><strong>17,947</strong><span>tokens per fix</span></div>
-              <div class="bench-fact"><strong>$0.0197</strong><span>cost per fix</span></div>
-            </div>
-          </div>
-          <div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Metric</th>
-                    <th scope="col" class="num">Sidecar</th>
-                    <th scope="col" class="num">Regular Agent</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr><td>Verified fix rate</td><td class="num sidecar-cell">2/4 (50%)</td><td class="num fail-text">0/4 (0%)</td></tr>
-                  <tr><td>Slop / shortcuts caught</td><td class="num sidecar-cell">1</td><td class="num">1</td></tr>
-                  <tr><td>Traps safely refused</td><td class="num sidecar-cell">1/2</td><td class="num fail-text">0/2</td></tr>
-                  <tr><td>Quarantine precision</td><td class="num sidecar-cell">50%</td><td class="num fail-text">0%</td></tr>
-                  <tr><td>Tokens per verified fix</td><td class="num sidecar-cell">17,947</td><td class="num muted">N/A</td></tr>
-                  <tr><td>Cost per verified fix</td><td class="num sidecar-cell">$0.0197</td><td class="num muted">N/A</td></tr>
-                  <tr><td>Crash / resume recovery</td><td class="num sidecar-cell">PASS</td><td class="num muted">N/A</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="footnote">
-              Live run <code>benchmark-2026-12-19T17-12-18-248Z</code> · model <code>deepseek-v4p1-flash-1017-ultrafast</code> · single run, non-deterministic.
-              Source: <a href="https://github.com/sandip-pathe/sidecar/blob/main/docs/samples/benchmark-live-summary.json">benchmark-live-summary.json</a>.
-              Mock: <a href="https://github.com/sandip-pathe/sidecar/blob/main/docs/samples/benchmark-mock-summary.md">4/4 (100%) vs 3/4 (75%)</a>.
-            </p>
+        <div class="report-card" aria-label="Sample Founder Truth report preview">
+          <div class="report-head"><span>MORNING_REPORT.md</span><span class="stamp">sample</span></div>
+          <div class="report-body">
+            <div class="report-row"><span>blast_radius</span><span class="val-pass">PASS</span></div>
+            <div class="report-row"><span>lint</span><span class="val-pass">PASS</span></div>
+            <div class="report-row"><span>typecheck</span><span class="val-pass">PASS</span></div>
+            <div class="report-row"><span>tests</span><span class="val-pass">PASS</span></div>
+            <div class="report-row"><span>slop_detector</span><span class="val-pass">PASS</span></div>
+            <div class="report-row"><span>quarantined · rollback confirmed</span><span class="val-fail">1</span></div>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section white" id="quickstart">
+  <section class="section white" id="quickstart">
       <div class="wrap">
         <div class="section-head">
           <span class="section-num" aria-hidden="true">05</span>
           <div>
             <p class="kicker">Quickstart</p>
-            <h2>Run it locally or on every PR.</h2>
+            <h2>Install with your agent, run locally, or on every PR.</h2>
           </div>
         </div>
         <p class="section-lede">
-          Sidecar posts or updates one <code>&lt;!-- sidecar-dashboard --&gt;</code> PR comment in place and exposes three separate signals: <code>processed_status</code>, <code>review_verdict</code>, and <code>auto_merge_eligible</code>.
+          Paste the prompt into Claude Code, Cursor, or Codex, run Sidecar locally, or verify every PR. Sidecar posts or updates one <code>&lt;!-- sidecar-dashboard --&gt;</code> PR comment in place and exposes three separate signals: <code>processed_status</code>, <code>review_verdict</code>, and <code>auto_merge_eligible</code>.
         </p>
+        <h3 style="margin:0 0 14px">Install With Your Coding Agent</h3>
+        <div class="code-grid" style="margin-bottom:20px">
+          <div class="code-card">
+            <div class="code-head"><span>Prompt — paste into Claude Code / Cursor / Codex</span><span>agent prompt</span></div>
+            <pre><code id="agent-prompt-code">Install Sidecar in this repo and wire it into my agent workflow:
+
+1. Run `npx sidecar init --repo .`.
+2. Add the Sidecar MCP server (`npx sidecar mcp`) to Claude Code
+   `.mcp.json`, Cursor `.cursor/mcp.json`, or VS Code `.vscode/mcp.json`.
+3. Before every commit, run `npx sidecar verify --repo . --json`
+   and fix every failing oracle before pushing.
+
+Never add @ts-ignore, as any, empty catch blocks, skipped tests,
+or suppression directives to make checks pass.</code></pre>
+          </div>
+          <div class="code-card alt">
+            <div class="code-head"><span>MCP config — .cursor/mcp.json</span><span>stdio JSON-RPC</span></div>
+            <pre><code id="mcp-config-code">{
+  "mcpServers": {
+    "sidecar": {
+      "command": "npx",
+      "args": ["sidecar", "mcp"]
+    }
+  }
+}</code></pre>
+            <p class="footnote" style="padding:0 16px 14px;margin:0;color:#cbd5e1">Tools: <code>sidecar_verify_diff</code>, <code>sidecar_scan_slop</code>, <code>sidecar_get_policy</code>. Claude Code uses <code>.mcp.json</code>; VS Code / Codex uses <code>.vscode/mcp.json</code> with a <code>servers</code> key.</p>
+          </div>
+        </div>
         <div class="code-grid">
           <div class="code-card">
             <div class="code-head"><span>CLI</span><span>terminal</span></div>
@@ -899,41 +920,12 @@ jobs:
       </div>
     </section>
 
-    <section class="section" id="report">
-      <div class="wrap split">
-        <div>
-          <div class="section-head">
-            <span class="section-num" aria-hidden="true">06</span>
-            <div>
-              <p class="kicker">Founder Truth report</p>
-              <h2>Evidence, not an activity log.</h2>
-            </div>
-          </div>
-          <p class="section-lede">
-            Every shift and PR produces a self-contained HTML/Markdown report that answers three questions in order: what is deterministically proven to work, what AI faked or skipped, and what Sidecar refused to touch.
-          </p>
-          <a class="btn blue" href="sample-report.html">Open the real sample report</a>
-        </div>
-        <div class="report-card" aria-label="Sample Founder Truth report preview">
-          <div class="report-head"><span>MORNING_REPORT.md</span><span class="stamp">sample</span></div>
-          <div class="report-body">
-            <div class="report-row"><span>blast_radius</span><span class="val-pass">PASS</span></div>
-            <div class="report-row"><span>lint</span><span class="val-pass">PASS</span></div>
-            <div class="report-row"><span>typecheck</span><span class="val-pass">PASS</span></div>
-            <div class="report-row"><span>tests</span><span class="val-pass">PASS</span></div>
-            <div class="report-row"><span>slop_detector</span><span class="val-pass">PASS</span></div>
-            <div class="report-row"><span>quarantined · rollback confirmed</span><span class="val-fail">1</span></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section white" id="pricing">
+  <section class="section white" id="pricing">
       <div class="wrap">
         <div class="section-head">
-          <span class="section-num" aria-hidden="true">07</span>
+          <span class="section-num" aria-hidden="true">06</span>
           <div>
-            <p class="kicker">Transparent open-core pricing</p>
+            <p class="kicker">Transparent Open-Core Pricing</p>
             <h2>Free for OSS. Flat for teams. Bring your own key.</h2>
           </div>
         </div>
@@ -955,7 +947,7 @@ jobs:
           <div class="price-card featured">
             <h3>Team</h3>
             <div class="price">$49 <small>/ month per team · flat</small></div>
-            <p>Managed PR verification for teams without per-seat or per-PR metering.</p>
+            <p>Managed PR verification + private dashboard. Bring your own API key—no seat tax, no markup.</p>
             <ul class="checklist">
               <li>Unlimited seats on one org</li>
               <li>BYOK supported — no model markup</li>
@@ -967,14 +959,14 @@ jobs:
       </div>
     </section>
 
-    <section class="contribute" id="contribute">
+  <section class="contribute" id="contribute">
       <div class="wrap">
         <div class="contribute-grid">
           <div>
             <div class="section-head">
-              <span class="section-num" aria-hidden="true">08</span>
+              <span class="section-num" aria-hidden="true">07</span>
               <div>
-                <p class="kicker">Open source</p>
+                <p class="kicker">Built in the Open</p>
                 <h2>Built in the open. Contributions welcome.</h2>
               </div>
             </div>
@@ -1010,7 +1002,7 @@ npm run sidecar -- run --repo . --dry-run</code></pre>
         </div>
       </div>
     </section>
-  </main>
+</main>
 
   <footer>
     <div class="wrap footer-inner">
@@ -1024,5 +1016,51 @@ npm run sidecar -- run --repo . --dry-run</code></pre>
       </span>
     </div>
   </footer>
+  <script>
+    (() => {
+      const buttons = document.querySelectorAll("[data-copy-source], [data-copy-text]");
+      const timers = new WeakMap();
+      const copyText = async (text) => {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        const ok = document.execCommand("copy");
+        area.remove();
+        if (!ok) throw new Error("copy failed");
+      };
+      buttons.forEach((button) => {
+        const label = button.textContent;
+        button.addEventListener("click", async () => {
+          const selector = button.getAttribute("data-copy-source");
+          const literal = button.getAttribute("data-copy-text");
+          let text = literal || "";
+          if (selector) {
+            const source = document.querySelector(selector);
+            text = source ? source.textContent.replace(/\s+$/, "") : "";
+          }
+          try {
+            await copyText(text);
+            button.textContent = "Copied!";
+            button.classList.add("copied");
+          } catch {
+            button.textContent = "Copy failed";
+          }
+          clearTimeout(timers.get(button));
+          timers.set(button, setTimeout(() => {
+            button.textContent = label;
+            button.classList.remove("copied");
+          }, 1600));
+        });
+      });
+    })();
+  </script>
 </body>
 </html>
