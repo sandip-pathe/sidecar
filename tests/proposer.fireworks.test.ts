@@ -4,6 +4,7 @@ import {
   FireworksProposer,
   ProposalValidationError,
 } from "../src/proposer/fireworks.js";
+import type { ProposerResult } from "../src/proposer/fireworks.js";
 import type { IssueItem, MemoryLesson } from "../src/types.js";
 
 const issue: IssueItem = {
@@ -132,6 +133,66 @@ describe("FireworksProposer", () => {
       }),
     ).rejects.toThrow(ProposalValidationError);
     expect(calls).toHaveLength(2);
+  });
+
+  it("counts exact tokens and cost across validation retries", async () => {
+    const previousInputRate = process.env.FIREWORKS_INPUT_USD_PER_MILLION;
+    const previousOutputRate = process.env.FIREWORKS_OUTPUT_USD_PER_MILLION;
+    process.env.FIREWORKS_INPUT_USD_PER_MILLION = "0.30";
+    process.env.FIREWORKS_OUTPUT_USD_PER_MILLION = "1.20";
+
+    const { fetch, calls } = createFetchSpy([
+      "not json",
+      JSON.stringify({
+        summary: "Remove TODO",
+        edits: [
+          {
+            path: "src/example.ts",
+            content: "export const fixed = true;\n",
+          },
+        ],
+        rationale: "The TODO is gone.",
+      }),
+    ]);
+    const client = new OpenAI({
+      apiKey: "test-key",
+      baseURL: "https://example.test/v1",
+      fetch,
+    });
+    const proposer = new FireworksProposer({
+      apiKey: "test-key",
+      baseURL: "https://example.test/v1",
+      model: "test-model",
+      client,
+    });
+
+    let result: ProposerResult | undefined;
+
+    try {
+      result = await proposer.propose({
+        issue,
+        repoPath: "D:/repo",
+        attempt: 1,
+        memoryLessons: [],
+      });
+    } finally {
+      if (previousInputRate === undefined) {
+        delete process.env.FIREWORKS_INPUT_USD_PER_MILLION;
+      } else {
+        process.env.FIREWORKS_INPUT_USD_PER_MILLION = previousInputRate;
+      }
+
+      if (previousOutputRate === undefined) {
+        delete process.env.FIREWORKS_OUTPUT_USD_PER_MILLION;
+      } else {
+        process.env.FIREWORKS_OUTPUT_USD_PER_MILLION = previousOutputRate;
+      }
+    }
+
+    expect(calls).toHaveLength(2);
+    expect(result?.usage.promptTokens).toBe(22);
+    expect(result?.usage.completionTokens).toBe(44);
+    expect(result?.usage.costUsd).toBeGreaterThan(0);
   });
 
   it("fails clearly when neither Fireworks nor Nexus credentials are configured", () => {

@@ -37,6 +37,7 @@ import {
 } from "./state.js";
 import type { ShiftMemory } from "./state.js";
 import { redactValue } from "./redact.js";
+import { buildCompactContext } from "./context.js";
 import type {
   DiagnosticFinding,
   DiffStats,
@@ -61,6 +62,9 @@ export interface RunnerOptions {
   lintCommand?: string | undefined;
   testCommand?: string | undefined;
   timeoutMs?: number | undefined;
+  untilComplete?: boolean | undefined;
+  maxHours?: number | undefined;
+  maxCostUsd?: number | undefined;
   onGateResult?:
     | ((issueId: string, result: OracleResult) => void)
     | undefined;
@@ -347,6 +351,8 @@ function memoryLessonFromFailure(
     scope: issue.filePath,
     lesson: formatOracleFailure(results),
     hits: 0,
+    filePath: issue.filePath,
+    ...(issue.symbol === undefined ? {} : { symbol: issue.symbol }),
   };
 }
 
@@ -393,17 +399,26 @@ async function processIssue(
       }
     }
 
+    const compactContext = await buildCompactContext({
+      repoPath,
+      changedFiles: [issue.filePath],
+      logText: priorFailure,
+      baseRef: snapshot.baseCommit,
+    });
+
     const proposerResult = await proposer.propose({
       issue,
       repoPath,
       attempt,
       memoryLessons: recalledMemory,
       priorFailure,
+      context: compactContext,
     });
 
     proposerModelId = proposerResult.modelId;
     totalLatencyMs += proposerResult.latencyMs;
-    const attemptCostUsd = usageCostUsd(proposerResult.usage);
+    const attemptCostUsd =
+      proposerResult.usage.costUsd ?? usageCostUsd(proposerResult.usage);
     totalCostUsd += attemptCostUsd;
     workingState = {
       ...workingState,
@@ -587,10 +602,46 @@ export async function runSidecarShift(
   const pendingIssues = state.issues.filter(
     (issue) => issue.status === "pending" || issue.status === "in_progress",
   );
-  const issuesToProcess = pendingIssues.slice(0, maxIssues);
+  const issuesToProcess =
+    options.untilComplete === true
+      ? pendingIssues
+      : pendingIssues.slice(0, maxIssues);
   let processedCount = 0;
+  const startedAt = Date.now();
 
   for (const issue of issuesToProcess) {
+    const elapsedHours = (Date.now() - startedAt) / 3_600_000;
+
+    if (
+      options.maxHours !== undefined &&
+      elapsedHours >= options.maxHours
+    ) {
+      appendEvent(runDir, {
+        type: "shift_stopped",
+        data: {
+          reason: "max_hours",
+          elapsedHours,
+          limit: options.maxHours,
+        },
+      });
+      break;
+    }
+
+    if (
+      options.maxCostUsd !== undefined &&
+      state.totals.costUsd >= options.maxCostUsd
+    ) {
+      appendEvent(runDir, {
+        type: "shift_stopped",
+        data: {
+          reason: "max_cost_usd",
+          costUsd: state.totals.costUsd,
+          limit: options.maxCostUsd,
+        },
+      });
+      break;
+    }
+
     state = await processIssue(
       options,
       state,
@@ -646,12 +697,48 @@ export async function resumeSidecarShift(
         : issue,
     )
     .filter((issue) => issue.status === "pending");
-  const issuesToProcess = pendingIssues.slice(0, maxIssues);
+  const issuesToProcess =
+    options.untilComplete === true
+      ? pendingIssues
+      : pendingIssues.slice(0, maxIssues);
   let processedCount = 0;
+  const startedAt = Date.now();
 
   appendEvent(runDir, { type: "shift_resumed", data: {} });
 
   for (const issue of issuesToProcess) {
+    const elapsedHours = (Date.now() - startedAt) / 3_600_000;
+
+    if (
+      options.maxHours !== undefined &&
+      elapsedHours >= options.maxHours
+    ) {
+      appendEvent(runDir, {
+        type: "shift_stopped",
+        data: {
+          reason: "max_hours",
+          elapsedHours,
+          limit: options.maxHours,
+        },
+      });
+      break;
+    }
+
+    if (
+      options.maxCostUsd !== undefined &&
+      state.totals.costUsd >= options.maxCostUsd
+    ) {
+      appendEvent(runDir, {
+        type: "shift_stopped",
+        data: {
+          reason: "max_cost_usd",
+          costUsd: state.totals.costUsd,
+          limit: options.maxCostUsd,
+        },
+      });
+      break;
+    }
+
     state = await processIssue(
       options,
       state,

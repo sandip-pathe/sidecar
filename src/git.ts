@@ -42,6 +42,29 @@ export interface GitAttemptSnapshot {
   untrackedBefore: string[];
 }
 
+export interface GitCommitInfo {
+  sha: string;
+  authorName: string;
+  authorEmail: string;
+  committerName: string;
+  committerEmail: string;
+  subject: string;
+}
+
+export interface CommitGuardInput {
+  latestCommit: GitCommitInfo;
+  consecutiveSidecarCommits: number;
+  allowHumanHead?: boolean | undefined;
+  maxSidecarCommits?: number | undefined;
+}
+
+export class CommitGuardError extends Error {
+  public constructor(message: string) {
+    super(message);
+    this.name = "CommitGuardError";
+  }
+}
+
 interface GitResult {
   stdout: string;
   stderr: string;
@@ -120,9 +143,182 @@ export async function getCurrentBranch(repoPath: string): Promise<string> {
   return branch;
 }
 
+export async function assertNotDefaultBranch(
+  repoPath: string,
+  defaultBranch?: string | undefined,
+): Promise<void> {
+  const expected =
+    defaultBranch?.trim() ||
+    process.env.SIDECAR_DEFAULT_BRANCH?.trim() ||
+    "main";
+  const current = await getCurrentBranch(repoPath);
+
+  if (current === expected || current === `origin/${expected}`) {
+    throw new CommitGuardError(
+      `Refusing to push Sidecar changes to the default branch (${expected})`,
+    );
+  }
+}
+
 export async function getHeadCommit(repoPath: string): Promise<string> {
   const { stdout } = await runGit(repoPath, ["rev-parse", "HEAD"]);
   return stdout.trim();
+}
+
+const COMMIT_FIELD_SEPARATOR = "\u001f";
+
+function parseCommitLog(stdout: string): GitCommitInfo[] {
+  return stdout
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+    .map((line) => {
+      const [
+        sha,
+        authorName,
+        authorEmail,
+        committerName,
+        committerEmail,
+        subject,
+      ] = line.split(COMMIT_FIELD_SEPARATOR);
+
+      return {
+        sha: sha ?? "",
+        authorName: authorName ?? "",
+        authorEmail: authorEmail ?? "",
+        committerName: committerName ?? "",
+        committerEmail: committerEmail ?? "",
+        subject: subject ?? "",
+      };
+    })
+    .filter((commit) => commit.sha.length > 0);
+}
+
+export async function getCommitHistory(
+  repoPath: string,
+  limit = 20,
+): Promise<GitCommitInfo[]> {
+  const format = [
+    "%H",
+    "%an",
+    "%ae",
+    "%cn",
+    "%ce",
+    "%s",
+  ].join(COMMIT_FIELD_SEPARATOR);
+  const { stdout } = await runGit(repoPath, [
+    "log",
+    `--format=${format}`,
+    `-n`,
+    String(limit),
+  ]);
+
+  return parseCommitLog(stdout);
+}
+
+export async function getLatestCommitInfo(
+  repoPath: string,
+): Promise<GitCommitInfo> {
+  const history = await getCommitHistory(repoPath, 1);
+  const latest = history[0];
+
+  if (latest === undefined) {
+    throw new Error("No commits found on the current branch");
+  }
+
+  return latest;
+}
+
+export function isSidecarCommit(commit: GitCommitInfo): boolean {
+  const normalizedSubject = commit.subject.trim().toLowerCase();
+  const normalizedAuthorName = commit.authorName.trim().toLowerCase();
+  const normalizedAuthorEmail = commit.authorEmail.trim().toLowerCase();
+  const normalizedCommitterName = commit.committerName.trim().toLowerCase();
+  const normalizedCommitterEmail = commit.committerEmail.trim().toLowerCase();
+
+  return (
+    normalizedSubject.startsWith("sidecar:") ||
+    normalizedAuthorName.includes("sidecar") ||
+    normalizedAuthorEmail.includes("sidecar") ||
+    normalizedCommitterName.includes("sidecar") ||
+    normalizedCommitterEmail.includes("sidecar")
+  );
+}
+
+export async function countConsecutiveSidecarCommits(
+  repoPath: string,
+): Promise<number> {
+  const history = await getCommitHistory(repoPath, 20);
+  let count = 0;
+
+  for (const commit of history) {
+    if (!isSidecarCommit(commit)) {
+      break;
+    }
+    count += 1;
+  }
+
+  return count;
+}
+
+export function assertCanCreateSidecarCommit(input: CommitGuardInput): void {
+  const maxSidecarCommits = input.maxSidecarCommits ?? 2;
+  const latestIsSidecar = isSidecarCommit(input.latestCommit);
+
+  if (!latestIsSidecar && input.allowHumanHead !== true) {
+    throw new CommitGuardError(
+      `Latest commit is from a human (${input.latestCommit.authorName}); refusing automatic Sidecar commit`,
+    );
+  }
+
+  if (input.consecutiveSidecarCommits >= maxSidecarCommits) {
+    throw new CommitGuardError(
+      `Sidecar commit cap reached (${input.consecutiveSidecarCommits}/${maxSidecarCommits})`,
+    );
+  }
+}
+
+export function buildCommitArgs(
+  message: string,
+  sign: boolean,
+): string[] {
+  return sign
+    ? ["commit", "-S", "-m", message]
+    : ["commit", "-m", message];
+}
+
+export function buildPushArgs(
+  branch: string,
+  remote = "origin",
+): string[] {
+  return ["push", remote, `HEAD:${branch}`];
+}
+
+export async function isCommitSigningConfigured(
+  repoPath: string,
+): Promise<boolean> {
+  if (
+    /^(?:1|true|yes)$/i.test(process.env.SIDECAR_SIGN_COMMITS ?? "") ||
+    (process.env.SIDECAR_GPG_SIGNING_KEY ?? "").trim().length > 0
+  ) {
+    return true;
+  }
+
+  const gpgSign = await runGit(
+    repoPath,
+    ["config", "--get", "commit.gpgsign"],
+    true,
+  );
+  if (/^(?:1|true|yes)$/i.test(gpgSign.stdout.trim())) {
+    return true;
+  }
+
+  const signingKey = await runGit(
+    repoPath,
+    ["config", "--get", "user.signingkey"],
+    true,
+  );
+  return signingKey.stdout.trim().length > 0;
 }
 
 export async function branchExists(
@@ -188,10 +384,21 @@ export async function switchBranch(
 export async function commitAll(
   repoPath: string,
   message: string,
+  options: { sign?: boolean | undefined } = {},
 ): Promise<string> {
   await runGit(repoPath, ["add", "--all"]);
-  await runGit(repoPath, ["commit", "-m", message]);
+  const sign =
+    options.sign ?? (await isCommitSigningConfigured(repoPath));
+  await runGit(repoPath, buildCommitArgs(message, sign));
   return getHeadCommit(repoPath);
+}
+
+export async function pushBranchNormally(
+  repoPath: string,
+  branch: string,
+  remote = "origin",
+): Promise<void> {
+  await runGit(repoPath, buildPushArgs(branch, remote));
 }
 
 function countLines(text: string): number {

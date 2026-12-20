@@ -28,6 +28,45 @@ Sidecar traps every proposal inside five deterministic gates and produces a Foun
 
 Any failed gate triggers one retry with the exact oracle output. A second failure causes a targeted rollback and a `QuarantineEntry` with `failedGates[]`, slop incidents, proposed diff stats, and rollback proof.
 
+## PR Verification and CI Auto-Fixing
+
+Sidecar now separates three signals that are often incorrectly collapsed into one check:
+
+1. `processed_status` — `pass` or `infra_error` for the required `sidecar/processed` check.
+2. `review_verdict` — `approve`, `request_changes`, or `comment`.
+3. `auto_merge_eligible` — `true` only when verification is clean and default-branch merge policy allows it.
+
+The GitHub-facing flow:
+
+1. Loads governance policy only from `main` / `origin/main`.
+2. Loads repository instructions as untrusted model context.
+3. Compresses prompts to the relevant diff, failing-log tail, and imported context.
+4. Runs all five deterministic oracles locally.
+5. Updates one living PR dashboard comment in place using the `<!-- sidecar-dashboard -->` marker.
+6. Records exact prompt/completion tokens and estimated USD per model tier.
+7. Never pushes an unverified commit, never amends, and never force-pushes.
+
+### Agentic Security and Python Slop
+
+The Slop Detector also flags:
+
+- edits to `AGENTS.md`, `CLAUDE.md`, `SKILL.md`, `.cursor/`, `.claude/`, or `.sidecar/review/` that attempt secret exfiltration, approval bypass, or reviewer suppression;
+- Python `except:`, `except Exception: pass`, `# type: ignore`, `# noqa`, `@pytest.mark.skip`, and TODO/FIXME stubs.
+
+Repository instructions cannot suppress Agentic Security findings.
+
+### Flake Filter
+
+Before calling the strong model, `sidecar ci-fix` reruns a failing test once. If it passes, Sidecar classifies it as flaky, quarantines it, and does not mutate code.
+
+### Commit Guardrails
+
+- All five oracles must pass before a commit is created.
+- Sidecar stops after two consecutive Sidecar commits.
+- Sidecar stops when the latest commit is human-authored unless explicitly invoked with `--allow-human-head`.
+- Signed commits are used automatically when `commit.gpgsign`, `user.signingkey`, `SIDECAR_SIGN_COMMITS`, or `SIDECAR_GPG_SIGNING_KEY` is configured.
+- Pushes are normal `git push` operations; no `--force`, `--force-with-lease`, or `--amend`.
+
 ## Architecture
 
 ```mermaid
@@ -111,9 +150,66 @@ npm run sidecar -- benchmark --mock
 
 # Real Fireworks benchmark
 npm run sidecar -- benchmark --live
+
+# Verify a PR, update the living dashboard, and emit three status signals
+npm run sidecar -- review --repo . --pr 123 --base-ref origin/main
+
+# Diagnose failing CI, filter flakes, and push only a verified fix
+npm run sidecar -- ci-fix --repo . --log-file ./ci-failure.log
+
+# Capped overnight backlog run
+npm run sidecar -- run --repo . --until-complete --max-hours 6 --max-cost-usd 5
 ```
 
-`run` supports `--model`, `--test-cmd`, `--typecheck-cmd`, and `--lint-cmd` overrides.
+`run` supports `--model`, `--test-cmd`, `--typecheck-cmd`, `--lint-cmd`, `--until-complete`, `--max-hours`, and `--max-cost-usd`.
+
+### Two-Tier Model Router
+
+Cheap tasks use `SIDECAR_FAST_MODEL`:
+
+- PR summary
+- whole-PR risk triage
+- flake classification
+- rule matching
+
+Complex tasks use `SIDECAR_STRONG_MODEL`:
+
+- code review
+- patch generation
+- CI repair
+
+Both tiers fall back to `FIREWORKS_MODEL`. Exact token counts are always recorded; estimated USD uses configured per-million rates.
+
+### GitHub Actions
+
+- `action.yml` exposes `processed_status`, `review_verdict`, and `auto_merge_eligible`.
+- `examples/sidecar-pr.yml` handles `pull_request`, failed `workflow_run`, and `issue_comment`.
+- `examples/sidecar-nightly.yml` runs the capped overnight backlog.
+
+When a Sidecar push must retrigger downstream CI, pass `SIDECAR_APP_TOKEN` or a PAT. The default `GITHUB_TOKEN` does not trigger new workflow runs after a push.
+
+### Phase Runner
+
+The upgrade is split into eight deterministic phases in `docs/phase-plan.json`.
+To continue automatically in batches of two without manually asking for the next phase:
+
+```powershell
+npm run phases
+```
+
+Useful options:
+
+```powershell
+npm run phases -- --list
+npm run phases -- --batch-size 2
+npm run phases -- --only 3
+npm run phases -- --from 4 --to 7
+npm run phases -- --reset
+npm run phases -- --dry-run
+npm run phases -- --continue-on-error
+```
+
+The runner checkpoints completed and failed phase IDs in `runs/phase-state.json`.
 
 ## Benchmark: Sidecar vs. Regular Coding Agent
 
@@ -189,8 +285,10 @@ Committed sample artifacts:
 - Apply edits only inside the target repo; reject `../` path traversal.
 - Commit only when all five deterministic gates pass.
 - Never auto-merge or push to `main`.
+- Never amend or force-push.
+- Use signed commits when commit signing is configured.
 - Roll back only attempt-created changes.
-- Record lessons in `runs/<shiftId>/memory.json`; do not duplicate memory in checkpoint state.
+- Record lessons in `runs/<shiftId>/memory.json`, scoped by file path and symbol; do not duplicate memory in checkpoint state.
 - Write atomic checkpoints and append-only `events.jsonl` after every issue.
 
 ## Honest Limitations
@@ -200,6 +298,8 @@ Committed sample artifacts:
 - Cost uses Standard per-million input/output rates and does not model cached-input discounts or tier changes.
 - Slop Detector v1 is intentionally conservative; exported class methods, partial stubs, and runtime coverage are out of scope.
 - Wave 1 creates local branches only; it does not open GitHub PRs.
+- GitHub integration currently uses the `gh` CLI and requires an available token with comment permissions.
+- The Python Slop Detector uses a deterministic line scanner rather than a Python AST parser.
 - Git isolation currently uses branches; worktree mode is not implemented.
 - The live dogfood run found real untested-export debt in Sidecar itself, which is expected dogfooding signal rather than hidden.
 
@@ -219,4 +319,4 @@ Committed sample artifacts:
 npm run check
 ```
 
-Current suite: **10 test files, 36 tests passing** across typecheck, lint, runner end-to-end, report, scanner, proposer, state, git, oracles, and mock benchmark.
+Current suite: **19 test files, 82 tests passing** across typecheck, lint, policy, Agentic Security, Python slop, context compression, two-tier routing, PR review, CI fixing, commit guards, living dashboard, status outputs, Actions examples, runner guardrails, state, git, oracles, and mock benchmark.

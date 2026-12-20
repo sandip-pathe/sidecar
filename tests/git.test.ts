@@ -4,11 +4,17 @@ import { execa } from "execa";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   abortAttempt,
+  assertCanCreateSidecarCommit,
   branchExists,
+  buildCommitArgs,
+  buildPushArgs,
   createBranchIsolation,
   deleteAttemptBranch,
+  countConsecutiveSidecarCommits,
   getCurrentBranch,
+  getLatestCommitInfo,
   getDiffStats,
+  isSidecarCommit,
   rollbackAttempt,
 } from "../src/git.js";
 import { cleanupTempDir, createTempDir, writeRepoFile } from "./helpers.js";
@@ -20,10 +26,10 @@ async function createGitRepo(): Promise<string> {
   temporaryRepos.push(repoPath);
 
   await execa("git", ["init", "-b", "main"], { cwd: repoPath });
-  await execa("git", ["config", "user.email", "sidecar@example.com"], {
+  await execa("git", ["config", "user.email", "human@example.com"], {
     cwd: repoPath,
   });
-  await execa("git", ["config", "user.name", "Sidecar Test"], {
+  await execa("git", ["config", "user.name", "Human Test"], {
     cwd: repoPath,
   });
   await execa("git", ["config", "core.autocrlf", "false"], {
@@ -107,5 +113,68 @@ describe("git isolation and rollback", () => {
 
     await deleteAttemptBranch(repoPath, "sidecar/issue-2");
     expect(await branchExists(repoPath, "sidecar/issue-2")).toBe(false);
+  });
+
+  it("builds signed commit and non-forced push commands", () => {
+    expect(buildCommitArgs("sidecar: fix", true)).toEqual([
+      "commit",
+      "-S",
+      "-m",
+      "sidecar: fix",
+    ]);
+
+    const pushArgs = buildPushArgs("feature");
+
+    expect(pushArgs).toEqual(["push", "origin", "HEAD:feature"]);
+    expect(pushArgs).not.toContain("--force");
+    expect(pushArgs).not.toContain("--force-with-lease");
+    expect(pushArgs).not.toContain("--amend");
+  });
+
+  it("identifies Sidecar commits and enforces the two-commit cap", async () => {
+    const repoPath = await createGitRepo();
+
+    await execa(
+      "git",
+      ["commit", "--allow-empty", "-m", "sidecar: first fix"],
+      { cwd: repoPath },
+    );
+    await execa(
+      "git",
+      ["commit", "--allow-empty", "-m", "sidecar: second fix"],
+      { cwd: repoPath },
+    );
+
+    const latest = await getLatestCommitInfo(repoPath);
+    const consecutive = await countConsecutiveSidecarCommits(repoPath);
+
+    expect(isSidecarCommit(latest)).toBe(true);
+    expect(consecutive).toBe(2);
+    expect(() =>
+      assertCanCreateSidecarCommit({
+        latestCommit: latest,
+        consecutiveSidecarCommits: consecutive,
+      }),
+    ).toThrow("Sidecar commit cap reached (2/2)");
+  });
+
+  it("refuses to continue after a human commit unless explicitly allowed", async () => {
+    const repoPath = await createGitRepo();
+    const latest = await getLatestCommitInfo(repoPath);
+
+    expect(() =>
+      assertCanCreateSidecarCommit({
+        latestCommit: latest,
+        consecutiveSidecarCommits: 0,
+      }),
+    ).toThrow("Latest commit is from a human");
+
+    expect(() =>
+      assertCanCreateSidecarCommit({
+        latestCommit: latest,
+        consecutiveSidecarCommits: 0,
+        allowHumanHead: true,
+      }),
+    ).not.toThrow();
   });
 });

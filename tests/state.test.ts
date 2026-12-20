@@ -156,4 +156,61 @@ describe("state", () => {
     expect(reloaded[0]?.lesson).toBe("Use .js extension on ESM imports");
     expect("memory" in state).toBe(false);
   });
+
+  it("scopes recalled lessons by filePath and symbol", () => {
+    const runDir = createRunDir();
+    const memory = new FileShiftMemory(runDir);
+
+    memory.addLesson({
+      id: "file-symbol",
+      scope: "src/a.ts",
+      lesson: "Only apply to helper in src/a.ts",
+      hits: 0,
+      filePath: "src/a.ts",
+      symbol: "helper",
+    });
+    memory.addLesson({
+      id: "file-only",
+      scope: "src/b.ts",
+      lesson: "Apply to any symbol in src/b.ts",
+      hits: 0,
+      filePath: "src/b.ts",
+    });
+    memory.addLesson({
+      id: "other-file",
+      scope: "src/c.ts",
+      lesson: "Should not leak into src/a.ts",
+      hits: 0,
+      filePath: "src/c.ts",
+    });
+
+    const matchingIssue = {
+      id: "issue-a",
+      filePath: "src/a.ts",
+      line: 1,
+      category: "slop" as const,
+      ruleId: "todo_fixme_stub",
+      message: "TODO",
+      status: "pending" as const,
+      symbol: "helper",
+    };
+    const differentSymbolIssue = {
+      ...matchingIssue,
+      id: "issue-a-other",
+      symbol: "other",
+    };
+    const differentFileIssue = {
+      ...matchingIssue,
+      id: "issue-b",
+      filePath: "src/b.ts",
+    };
+
+    expect(memory.recall(matchingIssue).map((lesson) => lesson.id)).toEqual([
+      "file-symbol",
+    ]);
+    expect(memory.recall(differentSymbolIssue)).toHaveLength(0);
+    expect(memory.recall(differentFileIssue).map((lesson) => lesson.id)).toEqual(
+      ["file-only"],
+    );
+  });
 });

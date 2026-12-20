@@ -45,6 +45,7 @@ export const IssueItemSchema = z.object({
   message: z.string(),
   status: IssueStatusSchema,
   fingerprint: z.string().optional(),
+  symbol: z.string().optional(),
 });
 export type IssueItem = z.infer<typeof IssueItemSchema>;
 
@@ -60,6 +61,13 @@ export const SlopRuleIdSchema = z.enum([
   "focused_test",
   "todo_test",
   "untested_export",
+  "agentic_security",
+  "python_bare_except",
+  "python_silent_exception",
+  "python_type_ignore",
+  "python_noqa",
+  "python_skipped_test",
+  "python_todo_stub",
 ]);
 export type SlopRuleId = z.infer<typeof SlopRuleIdSchema>;
 
@@ -115,6 +123,7 @@ export type PatchProposal = z.infer<typeof PatchProposalSchema>;
 export const ProposerUsageSchema = z.object({
   promptTokens: z.number().int().nonnegative(),
   completionTokens: z.number().int().nonnegative(),
+  costUsd: z.number().nonnegative().optional(),
 });
 export type ProposerUsage = z.infer<typeof ProposerUsageSchema>;
 
@@ -173,6 +182,8 @@ export const MemoryLessonSchema = z.object({
   scope: z.string().min(1),
   lesson: z.string().min(1),
   hits: z.number().int().nonnegative(),
+  filePath: z.string().min(1).optional(),
+  symbol: z.string().min(1).optional(),
 });
 export type MemoryLesson = z.infer<typeof MemoryLessonSchema>;
 
@@ -220,3 +231,84 @@ export const ShiftStateSchema = z.object({
   totals: ShiftTotalsSchema,
 });
 export type ShiftState = z.infer<typeof ShiftStateSchema>;
+
+export const CompactLLMContextSchema = z.object({
+  diff: z.string(),
+  logTail: z.string(),
+  importedContext: z.string(),
+  truncated: z.boolean(),
+});
+export type CompactLLMContext = z.infer<typeof CompactLLMContextSchema>;
+
+export const ModelTierSchema = z.enum(["fast", "strong"]);
+export type ModelTier = z.infer<typeof ModelTierSchema>;
+
+export const ModelTaskSchema = z.enum([
+  "pr_summary",
+  "risk_triage",
+  "flake_classification",
+  "rule_matching",
+  "code_review",
+  "patch_generation",
+  "ci_fix",
+]);
+export type ModelTask = z.infer<typeof ModelTaskSchema>;
+
+export const ModelUsageRecordSchema = z.object({
+  task: ModelTaskSchema,
+  tier: ModelTierSchema,
+  modelId: z.string().min(1),
+  promptTokens: z.number().int().nonnegative(),
+  completionTokens: z.number().int().nonnegative(),
+  costUsd: z.number().nonnegative(),
+  latencyMs: z.number().nonnegative(),
+  timestamp: z.string().min(1),
+});
+export type ModelUsageRecord = z.infer<typeof ModelUsageRecordSchema>;
+
+export const CostLedgerSnapshotSchema = z.object({
+  records: z.array(ModelUsageRecordSchema),
+  promptTokens: z.number().int().nonnegative(),
+  completionTokens: z.number().int().nonnegative(),
+  costUsd: z.number().nonnegative(),
+});
+export type CostLedgerSnapshot = z.infer<typeof CostLedgerSnapshotSchema>;
+
+export const RiskLevelSchema = z.enum(["Low", "Medium", "High"]);
+export type RiskLevel = z.infer<typeof RiskLevelSchema>;
+
+export const RiskTriageSchema = z.object({
+  risk: RiskLevelSchema,
+  reasons: z.array(z.string().min(1)),
+});
+export type RiskTriage = z.infer<typeof RiskTriageSchema>;
+
+export const FlakeClassificationSchema = z.enum([
+  "flaky",
+  "real_failure",
+  "infra_error",
+]);
+export type FlakeClassification = z.infer<typeof FlakeClassificationSchema>;
+
+export const RuleMatchSchema = z.object({
+  findingFingerprint: z.string().min(1),
+  severity: z.enum(["blocker", "important", "minor"]),
+  rationale: z.string().min(1),
+});
+export type RuleMatch = z.infer<typeof RuleMatchSchema>;
+
+export const CodeReviewFindingSchema = z.object({
+  ruleId: z.string().min(1),
+  filePath: z.string().min(1),
+  line: z.number().int().positive(),
+  message: z.string().min(1),
+  severity: z.enum(["blocker", "important", "minor"]),
+});
+export type CodeReviewFinding = z.infer<typeof CodeReviewFindingSchema>;
+
+export const GitHubStatusOutputSchema = z.object({
+  processedStatus: z.enum(["pass", "infra_error"]),
+  reviewVerdict: z.enum(["approve", "request_changes", "comment"]),
+  autoMergeEligible: z.boolean(),
+});
+export type GitHubStatusOutput = z.infer<typeof GitHubStatusOutputSchema>;

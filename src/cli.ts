@@ -10,6 +10,10 @@ import {
 import { loadCheckpoint } from "./state.js";
 import { writeDualMorningReport } from "./report/index.js";
 import type { OracleResult } from "./types.js";
+import { runCiFixer } from "./ciFixer.js";
+import { runPrReview } from "./prReview.js";
+import { GhCommentClient } from "./github/comment.js";
+import { emitGitHubOutputs } from "./github/status.js";
 import { runBenchmark } from "../benchmarks/run.js";
 
 function loadLocalEnv(): void {
@@ -62,11 +66,34 @@ program
   .option("--typecheck-cmd <command>", "override typecheck command")
   .option("--lint-cmd <command>", "override lint command")
   .option("--runs-dir <path>", "runs directory", "runs")
+  .option("--until-complete", "process every pending issue until the queue is empty")
+  .option("--max-hours <n>", "stop before starting another issue after this many hours")
+  .option("--max-cost-usd <n>", "stop before starting another issue after spending this many USD")
   .action(async (options) => {
     const maxIssues = Number.parseInt(options.maxIssues, 10);
 
     if (!Number.isFinite(maxIssues) || maxIssues <= 0) {
       throw new Error("--max-issues must be a positive integer");
+    }
+
+    const maxHours =
+      options.maxHours === undefined
+        ? undefined
+        : Number.parseFloat(options.maxHours);
+    const maxCostUsd =
+      options.maxCostUsd === undefined
+        ? undefined
+        : Number.parseFloat(options.maxCostUsd);
+
+    if (maxHours !== undefined && (!Number.isFinite(maxHours) || maxHours <= 0)) {
+      throw new Error("--max-hours must be a positive number");
+    }
+
+    if (
+      maxCostUsd !== undefined &&
+      (!Number.isFinite(maxCostUsd) || maxCostUsd < 0)
+    ) {
+      throw new Error("--max-cost-usd must be a non-negative number");
     }
 
     const result = await runSidecarShift({
@@ -78,6 +105,9 @@ program
       testCommand: options.testCmd,
       typecheckCommand: options.typecheckCmd,
       lintCommand: options.lintCmd,
+      untilComplete: options.untilComplete === true,
+      maxHours,
+      maxCostUsd,
       onGateResult: printGateResult,
     });
 
@@ -98,6 +128,9 @@ program
   .option("--typecheck-cmd <command>", "override typecheck command")
   .option("--lint-cmd <command>", "override lint command")
   .option("--runs-dir <path>", "runs directory", "runs")
+  .option("--until-complete", "resume until every pending issue is complete")
+  .option("--max-hours <n>", "stop before starting another issue after this many hours")
+  .option("--max-cost-usd <n>", "stop before starting another issue after spending this many USD")
   .action(async (options) => {
     const runsDir = options.runsDir;
     const shiftId = options.shift;
@@ -113,6 +146,26 @@ program
       throw new Error("--max-issues must be a positive integer");
     }
 
+    const maxHours =
+      options.maxHours === undefined
+        ? undefined
+        : Number.parseFloat(options.maxHours);
+    const maxCostUsd =
+      options.maxCostUsd === undefined
+        ? undefined
+        : Number.parseFloat(options.maxCostUsd);
+
+    if (maxHours !== undefined && (!Number.isFinite(maxHours) || maxHours <= 0)) {
+      throw new Error("--max-hours must be a positive number");
+    }
+
+    if (
+      maxCostUsd !== undefined &&
+      (!Number.isFinite(maxCostUsd) || maxCostUsd < 0)
+    ) {
+      throw new Error("--max-cost-usd must be a non-negative number");
+    }
+
     const result = await resumeSidecarShift({
       repoPath: checkpoint.repoPath,
       runsDir,
@@ -122,6 +175,9 @@ program
       testCommand: options.testCmd,
       typecheckCommand: options.typecheckCmd,
       lintCommand: options.lintCmd,
+      untilComplete: options.untilComplete === true,
+      maxHours,
+      maxCostUsd,
       onGateResult: printGateResult,
     });
 
@@ -148,6 +204,131 @@ program
 
     const report = writeDualMorningReport(resolve(runsDir, shiftId), state);
     printCompletion(0, report.markdownPath, report.htmlPath);
+  });
+
+program
+  .command("review")
+  .description("Verify a pull request, update the living dashboard, and emit three status signals")
+  .option("--repo <path>", "target repository path", ".")
+  .option("--pr <number>", "pull request number")
+  .option("--repository <owner/name>", "GitHub repository in owner/name format")
+  .option("--base-ref <ref>", "base ref for the pull request diff", "origin/main")
+  .option("--default-branch <name>", "default branch used for governance policy", "main")
+  .option("--test-cmd <command>", "override test command")
+  .option("--typecheck-cmd <command>", "override typecheck command")
+  .option("--lint-cmd <command>", "override lint command")
+  .action(async (options) => {
+    const prNumber =
+      options.pr === undefined
+        ? undefined
+        : Number.parseInt(options.pr, 10);
+
+    if (prNumber !== undefined && (!Number.isFinite(prNumber) || prNumber <= 0)) {
+      throw new Error("--pr must be a positive integer");
+    }
+
+    const repository =
+      options.repository ?? process.env.GITHUB_REPOSITORY ?? undefined;
+    const commentClient =
+      prNumber !== undefined && repository !== undefined
+        ? new GhCommentClient({ repository })
+        : undefined;
+
+    const result = await runPrReview({
+      repoPath: resolve(options.repo),
+      baseRef: options.baseRef,
+      defaultBranch: options.defaultBranch,
+      prNumber,
+      repository,
+      commentClient,
+      testCommand: options.testCmd,
+      typecheckCommand: options.typecheckCmd,
+      lintCommand: options.lintCmd,
+    });
+
+    console.log(`Processed: ${result.processed ? "pass" : "infra_error"}`);
+    console.log(`Review verdict: ${result.statusOutputs.reviewVerdict}`);
+    console.log(
+      `Auto-merge eligible: ${result.statusOutputs.autoMergeEligible ? "true" : "false"}`,
+    );
+    console.log(`Summary: ${result.summary}`);
+
+    if (!result.processed) {
+      process.exitCode = 1;
+    }
+  });
+
+program
+  .command("ci-fix")
+  .description("Diagnose a failing CI run, filter flakes, propose a verified fix, and push it safely")
+  .option("--repo <path>", "target repository path", ".")
+  .option("--log-file <path>", "path to failing CI logs")
+  .option("--pr <number>", "pull request number for the living dashboard")
+  .option("--repository <owner/name>", "GitHub repository in owner/name format")
+  .option("--test-cmd <command>", "override test command")
+  .option("--typecheck-cmd <command>", "override typecheck command")
+  .option("--lint-cmd <command>", "override lint command")
+  .option("--allow-human-head", "allow Sidecar to run when the latest commit is human-authored")
+  .option("--max-sidecar-commits <count>", "maximum consecutive Sidecar commits", "2")
+  .option("--default-branch <name>", "default branch that Sidecar must never push to", "main")
+  .action(async (options) => {
+    const maxSidecarCommits = Number.parseInt(
+      options.maxSidecarCommits,
+      10,
+    );
+
+    if (
+      !Number.isFinite(maxSidecarCommits) ||
+      maxSidecarCommits <= 0
+    ) {
+      throw new Error("--max-sidecar-commits must be a positive integer");
+    }
+
+    const prNumber =
+      options.pr === undefined
+        ? undefined
+        : Number.parseInt(options.pr, 10);
+
+    if (prNumber !== undefined && (!Number.isFinite(prNumber) || prNumber <= 0)) {
+      throw new Error("--pr must be a positive integer");
+    }
+
+    const repository =
+      options.repository ?? process.env.GITHUB_REPOSITORY ?? undefined;
+    const commentClient =
+      prNumber !== undefined && repository !== undefined
+        ? new GhCommentClient({ repository })
+        : undefined;
+
+    const result = await runCiFixer({
+      repoPath: resolve(options.repo),
+      logFile: options.logFile,
+      testCommand: options.testCmd,
+      typecheckCommand: options.typecheckCmd,
+      lintCommand: options.lintCmd,
+      allowHumanHead: options.allowHumanHead === true,
+      maxSidecarCommits,
+      defaultBranch: options.defaultBranch,
+      prNumber,
+      repository,
+      commentClient,
+    });
+
+    console.log(`CI fix status: ${result.status}`);
+    console.log(`Reason: ${result.reason}`);
+    emitGitHubOutputs(result.statusOutputs);
+
+    if (result.commitSha !== undefined) {
+      console.log(`Commit: ${result.commitSha}`);
+    }
+
+    if (
+      result.status !== "fixed" &&
+      result.status !== "flaky" &&
+      result.status !== "no_failures"
+    ) {
+      process.exitCode = 1;
+    }
   });
 
 program

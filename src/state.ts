@@ -201,6 +201,24 @@ export class FileShiftMemory implements ShiftMemory {
       const filePath = issue.filePath.toLowerCase();
       const ruleId = issue.ruleId.toLowerCase();
       const category = issue.category.toLowerCase();
+      const lessonFilePath = lesson.filePath?.toLowerCase();
+      const issueSymbol = issue.symbol?.toLowerCase();
+      const lessonSymbol = lesson.symbol?.toLowerCase();
+
+      if (
+        lessonFilePath !== undefined &&
+        filePath !== lessonFilePath &&
+        !filePath.startsWith(`${lessonFilePath}/`)
+      ) {
+        return false;
+      }
+
+      if (
+        lessonSymbol !== undefined &&
+        (issueSymbol === undefined || issueSymbol !== lessonSymbol)
+      ) {
+        return false;
+      }
 
       return (
         scope === "*" ||

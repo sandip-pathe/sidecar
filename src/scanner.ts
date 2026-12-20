@@ -204,6 +204,7 @@ function groupSlopFindingsByFileAndRule(
       firstSnippet: string;
       count: number;
       fingerprint?: string | undefined;
+      symbol?: string | undefined;
     }
   >();
 
@@ -219,6 +220,7 @@ function groupSlopFindingsByFileAndRule(
         firstSnippet: finding.snippet,
         count: 1,
         fingerprint: finding.fingerprint,
+        symbol: finding.symbol,
       });
       continue;
     }
@@ -242,6 +244,7 @@ function groupSlopFindingsByFileAndRule(
     ...(group.fingerprint === undefined
       ? {}
       : { fingerprint: group.fingerprint }),
+    ...(group.symbol === undefined ? {} : { symbol: group.symbol }),
   }));
 }
 
@@ -257,6 +260,7 @@ function failingTestToIssue(testId: string): IssueItem {
     ruleId: "failing_test",
     message: testId,
     status: "pending",
+    symbol: testId,
   };
 }
 

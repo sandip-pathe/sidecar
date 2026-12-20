@@ -1,0 +1,87 @@
+{
+  "phases": [
+    {
+      "id": 0,
+      "name": "Shared contracts and compact context",
+      "description": "Verify the context compressor and shared type contracts.",
+      "run": ["npm", "run", "test", "--", "tests/context.test.ts"]
+    },
+    {
+      "id": 1,
+      "name": "Policy-from-main and Agentic Security",
+      "description": "Verify default-branch policy loading, instruction includes, and security slop rules.",
+      "run": [
+        "npm",
+        "run",
+        "test",
+        "--",
+        "tests/policy.test.ts",
+        "tests/slopDetector.test.ts"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Two-tier model router",
+      "description": "Verify fast/strong routing, fallback behavior, exact token usage, and cost tracking.",
+      "run": [
+        "npm",
+        "run",
+        "test",
+        "--",
+        "tests/router.test.ts",
+        "tests/proposer.fireworks.test.ts"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Verify-before-push CI fixer",
+      "description": "Verify flake filtering, commit guards, signed commits, and safe push behavior.",
+      "run": [
+        "npm",
+        "run",
+        "test",
+        "--",
+        "tests/ciFixer.test.ts",
+        "tests/git.test.ts"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Living PR dashboard and status signals",
+      "description": "Verify the dashboard marker, dismissal persistence, and three-signal output split.",
+      "run": [
+        "npm",
+        "run",
+        "test",
+        "--",
+        "tests/github.comment.test.ts",
+        "tests/github.status.test.ts"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Drop-in GitHub Actions",
+      "description": "Verify action.yml and example workflow triggers, outputs, and token documentation.",
+      "run": ["npm", "run", "test", "--", "tests/action.test.ts"]
+    },
+    {
+      "id": 6,
+      "name": "Overnight runner guardrails",
+      "description": "Verify until-complete, hour caps, cost caps, and scoped memory.",
+      "run": [
+        "npm",
+        "run",
+        "test",
+        "--",
+        "tests/runner.guardrails.test.ts",
+        "tests/state.test.ts"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Full deterministic gate",
+      "description": "Run typecheck, lint, and the complete test suite.",
+      "run": ["npm", "run", "check"]
+    }
+  ]
+}

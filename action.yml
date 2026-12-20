@@ -1,0 +1,117 @@
+name: Sidecar PR Verification
+description: Deterministic PR verification, living dashboard comment, and safe CI auto-fixing
+
+inputs:
+  command:
+    description: Sidecar command to run (review or ci-fix)
+    required: false
+    default: review
+  repo:
+    description: Repository path relative to the workspace
+    required: false
+    default: .
+  pr:
+    description: Pull request number
+    required: false
+    default: ""
+  repository:
+    description: GitHub repository in owner/name format
+    required: false
+    default: ${{ github.repository }}
+  base-ref:
+    description: Base ref for the pull request diff
+    required: false
+    default: origin/main
+  default-branch:
+    description: Default branch used for governance policy
+    required: false
+    default: main
+  log-file:
+    description: Path to failing CI logs for ci-fix
+    required: false
+    default: ""
+  token:
+    description: GitHub App token or PAT; use this instead of GITHUB_TOKEN when downstream CI must retrigger
+    required: false
+    default: ${{ github.token }}
+  test-cmd:
+    description: Override test command
+    required: false
+    default: ""
+  typecheck-cmd:
+    description: Override typecheck command
+    required: false
+    default: ""
+  lint-cmd:
+    description: Override lint command
+    required: false
+    default: ""
+  allow-human-head:
+    description: Allow ci-fix when the latest commit is human-authored
+    required: false
+    default: "false"
+  max-sidecar-commits:
+    description: Maximum consecutive Sidecar commits
+    required: false
+    default: "2"
+
+outputs:
+  processed_status:
+    description: pass or infra_error for the required sidecar/processed check
+    value: ${{ steps.review.outputs.processed_status || steps.ci_fix.outputs.processed_status }}
+  review_verdict:
+    description: approve, request_changes, or comment
+    value: ${{ steps.review.outputs.review_verdict || steps.ci_fix.outputs.review_verdict }}
+  auto_merge_eligible:
+    description: true only when clean and default-branch policy allows merge
+    value: ${{ steps.review.outputs.auto_merge_eligible || steps.ci_fix.outputs.auto_merge_eligible }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: 24
+
+    - name: Install dependencies
+      shell: bash
+      run: npm ci
+
+    - name: Run Sidecar review
+      id: review
+      if: ${{ inputs.command == 'review' }}
+      shell: bash
+      env:
+        SIDECAR_APP_TOKEN: ${{ inputs.token }}
+        GITHUB_REPOSITORY: ${{ inputs.repository }}
+      run: |
+        npm run sidecar -- review \
+          --repo "${{ inputs.repo }}" \
+          --base-ref "${{ inputs.base-ref }}" \
+          --default-branch "${{ inputs.default-branch }}" \
+          --repository "${{ inputs.repository }}" \
+          ${{ inputs.pr != '' && format('--pr {0}', inputs.pr) || '' }} \
+          ${{ inputs.test-cmd != '' && format('--test-cmd "{0}"', inputs.test-cmd) || '' }} \
+          ${{ inputs.typecheck-cmd != '' && format('--typecheck-cmd "{0}"', inputs.typecheck-cmd) || '' }} \
+          ${{ inputs.lint-cmd != '' && format('--lint-cmd "{0}"', inputs.lint-cmd) || '' }}
+
+    - name: Run Sidecar CI fix
+      id: ci_fix
+      if: ${{ inputs.command == 'ci-fix' }}
+      shell: bash
+      env:
+        SIDECAR_APP_TOKEN: ${{ inputs.token }}
+        GITHUB_REPOSITORY: ${{ inputs.repository }}
+      run: |
+        npm run sidecar -- ci-fix \
+          --repo "${{ inputs.repo }}" \
+          --default-branch "${{ inputs.default-branch }}" \
+          --repository "${{ inputs.repository }}" \
+          --max-sidecar-commits "${{ inputs.max-sidecar-commits }}" \
+          ${{ inputs.pr != '' && format('--pr {0}', inputs.pr) || '' }} \
+          ${{ inputs.log-file != '' && format('--log-file "{0}"', inputs.log-file) || '' }} \
+          ${{ inputs.test-cmd != '' && format('--test-cmd "{0}"', inputs.test-cmd) || '' }} \
+          ${{ inputs.typecheck-cmd != '' && format('--typecheck-cmd "{0}"', inputs.typecheck-cmd) || '' }} \
+          ${{ inputs.lint-cmd != '' && format('--lint-cmd "{0}"', inputs.lint-cmd) || '' }} \
+          ${{ inputs.allow-human-head == 'true' && '--allow-human-head' || '' }}

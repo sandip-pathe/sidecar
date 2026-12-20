@@ -1,0 +1,93 @@
+name: Sidecar PR verification
+
+on:
+  pull_request:
+  workflow_run:
+    types:
+      - completed
+  issue_comment:
+    types:
+      - created
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: read
+
+jobs:
+  review:
+    if: >
+      github.event_name == 'pull_request' ||
+      (
+        github.event_name == 'issue_comment' &&
+        (
+          startsWith(github.event.comment.body, '@sidecar review') ||
+          startsWith(github.event.comment.body, '@sidecar fix')
+        ) &&
+        !contains(github.event.comment.body, '@sidecar fix CI')
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out pull request
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.ref }}
+          fetch-depth: 0
+
+      - name: Resolve pull request head from comment
+        if: github.event_name == 'issue_comment'
+        env:
+          GH_TOKEN: ${{ secrets.SIDECAR_APP_TOKEN }}
+        run: gh pr checkout "${{ github.event.issue.number }}"
+
+      - name: Run Sidecar review
+        uses: ./action.yml
+        with:
+          command: review
+          repo: .
+          pr: ${{ github.event.pull_request.number || github.event.issue.number }}
+          repository: ${{ github.repository }}
+          base-ref: origin/main
+          default-branch: main
+          # Use a GitHub App token or PAT here when downstream CI must retrigger.
+          # The default GITHUB_TOKEN does not trigger new workflow runs after a push.
+          token: ${{ secrets.SIDECAR_APP_TOKEN }}
+
+  ci-fix:
+    if: >
+      (
+        github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'failure'
+      ) ||
+      (
+        github.event_name == 'issue_comment' &&
+        contains(github.event.comment.body, '@sidecar fix CI')
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out failing head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Download failed CI logs
+        env:
+          GH_TOKEN: ${{ secrets.SIDECAR_APP_TOKEN }}
+        run: |
+          gh run view "${{ github.event.workflow_run.id }}" --log-failed > ci-failure.log
+
+      - name: Run Sidecar CI fix
+        uses: ./action.yml
+        with:
+          command: ci-fix
+          repo: .
+          log-file: ci-failure.log
+          pr: ${{ github.event.workflow_run.pull_requests[0].number || github.event.issue.number }}
+          repository: ${{ github.repository }}
+          default-branch: main
+          max-sidecar-commits: "2"
+          # Use a GitHub App token or PAT here when downstream CI must retrigger.
+          # The default GITHUB_TOKEN does not trigger new workflow runs after a push.
+          token: ${{ secrets.SIDECAR_APP_TOKEN }}

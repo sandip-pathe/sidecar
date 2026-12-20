@@ -1,21 +1,20 @@
 import OpenAI from "openai";
+import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 import { redactValue } from "../redact.js";
-import {
-  PatchProposalSchema,
-  ProposerUsageSchema,
-} from "../types.js";
+import { PatchProposalSchema } from "../types.js";
 import type {
+  CompactLLMContext,
   IssueItem,
   MemoryLesson,
   PatchProposal,
   ProposerUsage,
 } from "../types.js";
+import { ModelRouter } from "./router.js";
 
-export const DEFAULT_FIREWORKS_BASE_URL =
-  "https://api.fireworks.ai/inference/v1";
-
-export const DEFAULT_FIREWORKS_MODEL =
-  "accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast";
+export {
+  DEFAULT_FIREWORKS_BASE_URL,
+  DEFAULT_FIREWORKS_MODEL,
+} from "./router.js";
 
 export interface ProposerRequest {
   issue: IssueItem;
@@ -23,6 +22,7 @@ export interface ProposerRequest {
   attempt: number;
   memoryLessons: readonly MemoryLesson[];
   priorFailure?: string | undefined;
+  context?: CompactLLMContext | undefined;
 }
 
 export interface ProposerResult {
@@ -47,63 +47,25 @@ export class ProposalValidationError extends Error {
   public readonly attempts: number;
 
   public constructor(attempts: number, details: string) {
-    super(`Fireworks proposer returned invalid JSON after ${attempts} attempt(s): ${details}`);
+    super(
+      `Fireworks proposer returned invalid JSON after ${attempts} attempt(s): ${details}`,
+    );
     this.name = "ProposalValidationError";
     this.attempts = attempts;
   }
 }
 
-function stripJsonFence(content: string): string {
-  const trimmed = content.trim();
-  const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
-
-  if (fenced?.[1] === undefined) {
-    return trimmed;
-  }
-
-  return fenced[1].trim();
-}
-
-function parseProposal(content: string | null | undefined): PatchProposal {
-  if (content === null || content === undefined || content.trim().length === 0) {
-    throw new Error("model response content is empty");
-  }
-
-  const jsonText = stripJsonFence(content);
-  const parsed: unknown = JSON.parse(jsonText) as unknown;
-  return PatchProposalSchema.parse(parsed);
-}
-
 export class FireworksProposer implements Proposer {
-  private readonly client: OpenAI;
-  private readonly model: string;
+  private readonly router: ModelRouter;
 
   public constructor(options: FireworksProposerOptions = {}) {
-    const apiKey =
-      options.apiKey?.trim() ||
-      process.env.FIREWORKS_API_KEY?.trim() ||
-      process.env.NEXUS_API_KEY?.trim();
-
-    if (apiKey === undefined || apiKey.trim().length === 0) {
-      throw new Error(
-        "Set FIREWORKS_API_KEY or NEXUS_API_KEY to use the Fireworks proposer.",
-      );
-    }
-
-    const baseURL =
-      options.baseURL ??
-      process.env.FIREWORKS_BASE_URL ??
-      DEFAULT_FIREWORKS_BASE_URL;
-
-    this.model =
-      options.model ?? process.env.FIREWORKS_MODEL ?? DEFAULT_FIREWORKS_MODEL;
-
-    this.client =
-      options.client ??
-      new OpenAI({
-        apiKey,
-        baseURL,
-      });
+    this.router = new ModelRouter({
+      apiKey: options.apiKey,
+      baseURL: options.baseURL,
+      strongModel: options.model,
+      fallbackModel: options.model,
+      client: options.client,
+    });
   }
 
   public async propose(request: ProposerRequest): Promise<ProposerResult> {
@@ -116,39 +78,52 @@ export class FireworksProposer implements Proposer {
       "Use relative repository paths. Never invent absolute paths or secrets.",
     ].join("\n");
     const userPrompt = JSON.stringify(redactedRequest, null, 2);
+    const messages: ChatCompletionMessageParam[] = [
+      {
+        role: "system",
+        content: systemPrompt,
+      },
+      {
+        role: "user",
+        content: userPrompt,
+      },
+    ];
     let lastError: unknown;
+    const startingRecordCount =
+      this.router.usageSnapshot().records.length;
 
     for (let attempt = 1; attempt <= 2; attempt += 1) {
       try {
-        const response = await this.client.chat.completions.create({
-          model: this.model,
-          response_format: { type: "json_object" },
-          messages: [
-            {
-              role: "system",
-              content: systemPrompt,
-            },
-            {
-              role: "user",
-              content: userPrompt,
-            },
-          ],
-        });
-
-        const modelId = response.model ?? this.model;
-        const proposal = parseProposal(
-          response.choices[0]?.message?.content ?? null,
+        const completion = await this.router.completeJson(
+          "patch_generation",
+          messages,
+          PatchProposalSchema,
         );
-        const usage = ProposerUsageSchema.parse({
-          promptTokens: response.usage?.prompt_tokens ?? 0,
-          completionTokens: response.usage?.completion_tokens ?? 0,
-        });
+        const usageRecords = this.router
+          .usageSnapshot()
+          .records.slice(startingRecordCount);
+        const promptTokens = usageRecords.reduce(
+          (total, record) => total + record.promptTokens,
+          0,
+        );
+        const completionTokens = usageRecords.reduce(
+          (total, record) => total + record.completionTokens,
+          0,
+        );
+        const costUsd = usageRecords.reduce(
+          (total, record) => total + record.costUsd,
+          0,
+        );
 
         return {
-          proposal,
-          usage,
+          proposal: completion.data,
+          usage: {
+            promptTokens,
+            completionTokens,
+            costUsd,
+          },
           latencyMs: Date.now() - startedAt,
-          modelId,
+          modelId: completion.modelId,
         };
       } catch (error) {
         lastError = error;

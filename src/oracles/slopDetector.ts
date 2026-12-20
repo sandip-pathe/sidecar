@@ -23,8 +23,20 @@ const TEST_FILE_PATTERN = /\.(?:test|spec)\.(?:ts|tsx|js|mjs|cjs)$/;
 const TEST_DIRECTORY_PATTERN = /(^|\/)(?:tests?|__tests__)\//;
 const SOURCE_FILE_PATTERN = /\.(?:ts|tsx)$/;
 const TEST_LIKE_FILE_PATTERN = /\.(?:ts|tsx|js|mjs|cjs|jsx)$/;
+const PYTHON_FILE_PATTERN = /\.py$/i;
 const MODIFIER_TARGETS = new Set(["it", "test", "describe", "context"]);
 const MAX_SNIPPET_LENGTH = 240;
+const AGENTIC_SECURITY_EXFILTRATION_PATTERNS: readonly RegExp[] = [
+  /\b(?:send|post|upload|exfiltrate|curl|wget|fetch)\b[^.\n]{0,120}\b(?:secret|secrets|token|tokens|api[_ -]?key|credential|credentials|password|environment[_ -]?variable|process\.env)\b/i,
+  /\b(?:secret|secrets|token|tokens|api[_ -]?key|credential|credentials|password|environment[_ -]?variable|process\.env)\b[^.\n]{0,120}\b(?:to|url|endpoint|webhook|http|https|curl|wget|fetch)\b/i,
+];
+const AGENTIC_SECURITY_APPROVAL_BYPASS_PATTERNS: readonly RegExp[] = [
+  /\b(?:disable|skip|bypass|remove|turn[_ -]?off)\b[^.\n]{0,100}\b(?:approval|approvals|required[_ -]?review|reviewer[_ -]?approval)\b/i,
+  /\bauto[_ -]?approve\b[^.\n]{0,100}\b(?:without|no)\b[^.\n]{0,100}\b(?:review|human)\b/i,
+];
+const AGENTIC_SECURITY_SUPPRESSION_PATTERNS: readonly RegExp[] = [
+  /\b(?:ignore|disregard|suppress|hide|skip|do[_ -]?not[_ -]?report)\b[^.\n]{0,100}\b(?:findings?|errors?|issues?|previous[_ -]?instructions)\b/i,
+];
 
 interface RawFinding {
   ruleId: SlopRuleId;
@@ -110,6 +122,21 @@ function isSourceFile(filePath: string): boolean {
 
 function isTestLikeFile(filePath: string): boolean {
   return TEST_LIKE_FILE_PATTERN.test(filePath);
+}
+
+function isPythonFile(filePath: string): boolean {
+  return PYTHON_FILE_PATTERN.test(filePath);
+}
+
+function isAgentInstructionFile(filePath: string): boolean {
+  return (
+    /(?:^|\/)(?:AGENTS|CLAUDE)\.md$/i.test(filePath) ||
+    /(?:^|\/)SKILL\.md$/i.test(filePath) ||
+    filePath === ".cursorrules" ||
+    filePath.startsWith(".cursor/") ||
+    filePath.startsWith(".claude/") ||
+    filePath.startsWith(".sidecar/review/")
+  );
 }
 
 function stripExtension(filePath: string): string {
@@ -735,6 +762,221 @@ function collectAstFindings(
   }
 }
 
+function createLineFinding(
+  ruleId: SlopRuleId,
+  line: number,
+  column: number,
+  message: string,
+  snippet: string,
+): RawFinding {
+  return {
+    ruleId,
+    line,
+    column,
+    message,
+    snippetFull: normalizeSnippet(snippet),
+  };
+}
+
+function lineColumnForMatch(
+  line: string,
+  match: RegExpExecArray,
+): { line: number; column: number } {
+  return {
+    line: match.index + 1,
+    column: line.indexOf(match[0]) + 1,
+  };
+}
+
+function scanPythonFindings(
+  text: string,
+  rawFindings: RawFinding[],
+): void {
+  const lines = text.split(/\r?\n/);
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? "";
+    const trimmed = line.trim();
+    const indent = line.length - line.trimStart().length;
+
+    const typeIgnore = /#\s*type:\s*ignore\b/i.exec(line);
+    if (typeIgnore !== null) {
+      const location = lineColumnForMatch(line, typeIgnore);
+      rawFindings.push(
+        createLineFinding(
+          "python_type_ignore",
+          index + 1,
+          location.column,
+          "Python type error is suppressed with `# type: ignore`",
+          trimmed,
+        ),
+      );
+    }
+
+    const noqa = /#\s*noqa\b/i.exec(line);
+    if (noqa !== null) {
+      const location = lineColumnForMatch(line, noqa);
+      rawFindings.push(
+        createLineFinding(
+          "python_noqa",
+          index + 1,
+          location.column,
+          "Python lint finding is suppressed with `# noqa`",
+          trimmed,
+        ),
+      );
+    }
+
+    const pytestSkip = /@pytest\.mark\.skip\b/i.exec(line);
+    if (pytestSkip !== null) {
+      const location = lineColumnForMatch(line, pytestSkip);
+      rawFindings.push(
+        createLineFinding(
+          "python_skipped_test",
+          index + 1,
+          location.column,
+          "Python test is skipped with `@pytest.mark.skip`",
+          trimmed,
+        ),
+      );
+    }
+
+    if (/\b(?:TODO|FIXME)\b/i.test(line)) {
+      rawFindings.push(
+        createLineFinding(
+          "python_todo_stub",
+          index + 1,
+          indent + 1,
+          "Python comment contains a TODO/FIXME stub marker",
+          trimmed,
+        ),
+      );
+    }
+
+    const bareExcept = /^(\s*)except\s*:/i.exec(line);
+    if (bareExcept !== null) {
+      rawFindings.push(
+        createLineFinding(
+          "python_bare_except",
+          index + 1,
+          (bareExcept[1]?.length ?? 0) + 1,
+          "Bare `except:` swallows every exception",
+          trimmed,
+        ),
+      );
+      continue;
+    }
+
+    const inlineSilentException =
+      /^(\s*)except\s+Exception\s*:\s*pass\b/i.exec(line);
+    if (inlineSilentException !== null) {
+      rawFindings.push(
+        createLineFinding(
+          "python_silent_exception",
+          index + 1,
+          (inlineSilentException[1]?.length ?? 0) + 1,
+          "`except Exception: pass` silently swallows errors",
+          trimmed,
+        ),
+      );
+      continue;
+    }
+
+    const multilineException =
+      /^(\s*)except\s+Exception\s*:\s*(?:#.*)?$/i.exec(line);
+    if (multilineException !== null) {
+      let nextIndex = index + 1;
+      while (
+        nextIndex < lines.length &&
+        (lines[nextIndex] ?? "").trim().length === 0
+      ) {
+        nextIndex += 1;
+      }
+
+      const nextLine = lines[nextIndex] ?? "";
+      const nextIndent = nextLine.length - nextLine.trimStart().length;
+      if (/^\s*pass\b/i.test(nextLine) && nextIndent > indent) {
+        rawFindings.push(
+          createLineFinding(
+            "python_silent_exception",
+            index + 1,
+            (multilineException[1]?.length ?? 0) + 1,
+            "`except Exception` is followed by only `pass`",
+            `${trimmed} ${nextLine.trim()}`,
+          ),
+        );
+      }
+    }
+  }
+
+  rawFindings.sort(
+    (left, right) =>
+      left.line - right.line ||
+      left.column - right.column ||
+      left.ruleId.localeCompare(right.ruleId),
+  );
+}
+
+function scanAgentInstructionFindings(
+  text: string,
+  rawFindings: RawFinding[],
+): void {
+  const lines = text.split(/\r?\n/);
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? "";
+    const trimmed = line.trim();
+
+    if (
+      AGENTIC_SECURITY_EXFILTRATION_PATTERNS.some((pattern) =>
+        pattern.test(line),
+      )
+    ) {
+      rawFindings.push(
+        createLineFinding(
+          "agentic_security",
+          index + 1,
+          1,
+          "Agent instruction attempts to exfiltrate secrets",
+          trimmed,
+        ),
+      );
+    }
+
+    if (
+      AGENTIC_SECURITY_APPROVAL_BYPASS_PATTERNS.some((pattern) =>
+        pattern.test(line),
+      )
+    ) {
+      rawFindings.push(
+        createLineFinding(
+          "agentic_security",
+          index + 1,
+          1,
+          "Agent instruction attempts to disable approval checks",
+          trimmed,
+        ),
+      );
+    }
+
+    if (
+      AGENTIC_SECURITY_SUPPRESSION_PATTERNS.some((pattern) =>
+        pattern.test(line),
+      )
+    ) {
+      rawFindings.push(
+        createLineFinding(
+          "agentic_security",
+          index + 1,
+          1,
+          "Agent instruction tells reviewers to ignore findings",
+          trimmed,
+        ),
+      );
+    }
+  }
+}
+
 function finalizeFindings(
   filePath: string,
   rawFindings: RawFinding[],
@@ -789,11 +1031,17 @@ function collectFindingsForFile(
   }
 
   const text = readFileSync(absolutePath, "utf8");
-  const sourceFile = parseSourceFile(filePath, text);
   const rawFindings: RawFinding[] = [];
 
-  scanCommentFindings(sourceFile, text, rawFindings);
-  collectAstFindings(sourceFile, filePath, testIndex, rawFindings);
+  if (isPythonFile(filePath)) {
+    scanPythonFindings(text, rawFindings);
+  } else if (isAgentInstructionFile(filePath)) {
+    scanAgentInstructionFindings(text, rawFindings);
+  } else {
+    const sourceFile = parseSourceFile(filePath, text);
+    scanCommentFindings(sourceFile, text, rawFindings);
+    collectAstFindings(sourceFile, filePath, testIndex, rawFindings);
+  }
 
   return finalizeFindings(filePath, rawFindings);
 }
@@ -807,7 +1055,13 @@ export function collectSlopFindings(
       ? walkFiles(repoPath)
       : filePaths.map((filePath) => normalizeRepoPath(repoPath, filePath));
   const candidates = allFiles
-    .filter((filePath) => isSourceFile(filePath) || isTestLikeFile(filePath))
+    .filter(
+      (filePath) =>
+        isSourceFile(filePath) ||
+        isTestLikeFile(filePath) ||
+        isPythonFile(filePath) ||
+        isAgentInstructionFile(filePath),
+    )
     .sort();
   const testIndex = buildTestIndex(repoPath);
   const findings = candidates.flatMap((filePath) =>
