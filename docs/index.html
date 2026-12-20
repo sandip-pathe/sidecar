@@ -1273,29 +1273,32 @@
       }
       .copy-btn {
         width: 100%;
-        min-height: 24px;
-        padding: 0;
-        border: 0;
-        background: transparent;
-        color: var(--dim);
-        font-size: 11px;
-        font-weight: 500;
-        letter-spacing: 0.05em;
+        min-height: 48px;
+        padding: 0 14px;
+        border: var(--border);
+        background: var(--white);
+        color: var(--ink);
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
         text-transform: uppercase;
-        justify-content: flex-start;
-        gap: 6px;
+        justify-content: center;
+        gap: 8px;
+        box-shadow: 4px 4px 0 var(--ink);
         cursor: pointer;
         text-decoration: none;
       }
       .copy-btn:hover {
-        background: transparent;
+        background: var(--lime);
         color: var(--ink);
-        text-decoration: underline;
-        text-underline-offset: 3px;
       }
       .copy-btn.copied {
-        background: transparent;
-        color: var(--blue);
+        background: var(--lime);
+        color: var(--ink);
+      }
+      .copy-btn:active {
+        transform: translate(1px, 1px);
+        box-shadow: 3px 3px 0 var(--ink);
       }
       .copy-btn .copy-state {
         display: inline-flex;
@@ -1360,26 +1363,7 @@
                   <span class="copy-state" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
                 </button>
               </div>
-              <div class="cmd-stack" aria-label="Install and verify commands">
-                <button type="button" class="cmd" data-copy-text="npx sidecar init">
-                  <span class="prompt" aria-hidden="true">$</span>
-                  <strong>npx sidecar init</strong>
-                  <span class="label">zero-config onboarding</span>
-                  <span class="copy-state" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
-                </button>
-                <button type="button" class="cmd" data-copy-text="npx sidecar verify --json">
-                  <span class="prompt" aria-hidden="true">$</span>
-                  <strong>npx sidecar verify --json</strong>
-                  <span class="label">5 oracles &middot; strict exit codes</span>
-                  <span class="copy-state" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
-                </button>
-                <button type="button" class="cmd" data-copy-text="npx sidecar run --repo .">
-                  <span class="prompt" aria-hidden="true">$</span>
-                  <strong>npx sidecar run --repo .</strong>
-                  <span class="label">full harness</span>
-                  <span class="copy-state" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
-                </button>
-              </div>
+
               <p class="hero-note">
                 Works on local TypeScript/JavaScript repos. Bring your own
                 Fireworks or Nexus key.
