@@ -16,6 +16,7 @@
     "test:watch": "vitest",
     "phases": "tsx scripts/run-phases.ts",
     "bench": "tsx benchmarks/run.ts",
+    "bench:mira": "tsx benchmarks/mira.ts",
     "check": "npm run typecheck && npm run lint && npm run test"
   },
   "keywords": [
