@@ -79,10 +79,6 @@ describe("drop-in GitHub Actions", () => {
     expect(landing).toContain(
       '{"mcpServers":{"sidecar":{"command":"npx","args":["-y","@sandip-pathe/sidecar","mcp"]}}}',
     );
-    expect(landing).toContain("2/4 (50%)");
-    expect(landing).toContain("0/4 (0%)");
-    expect(landing).toContain("17,947");
-    expect(landing).toContain("$0.0197");
     expect(landing).toContain("Mira benchmark");
     expect(landing).toContain("2/2 (100%)");
     expect(landing).toContain("23,927");

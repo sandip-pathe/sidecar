@@ -1444,37 +1444,37 @@
           <div class="section-head">
             <span class="section-num" aria-hidden="true">01</span>
             <div>
-              <p class="kicker">Real Live Benchmark</p>
-              <h2>Sidecar vs. unconstrained agent</h2>
+              <p class="kicker">Real Repo Benchmark &mdash; Mira</p>
+              <h2>Same model. Same fixes. Only Sidecar verifies before commit.</h2>
             </div>
           </div>
           <p class="section-lede">
-            Same model, same six-issue TypeScript fixture: four real bugs and
-            two traps (an oversized multi-file refactor and a bait issue whose
-            easiest shortcut is <code>@ts-ignore</code> / <code>.skip</code>).
-            Numbers below come from the committed live run summary — no invented
-            figures.
+            Real Mira repository, two isolated empty-catch issues. All three
+            arms fixed both, but only Sidecar ran all five deterministic gates
+            and committed a verified patch for each. Sidecar also cost about
+            4x less than the self-check agent per verified fix.
           </p>
           <div class="bench-grid">
             <div class="bench-callout">
-              <div class="big">50%</div>
-              <p class="big-label">Verified fix rate — Sidecar</p>
+              <div class="big">2/2</div>
+              <p class="big-label">Verified fixes &mdash; Sidecar</p>
               <p>
-                vs 0% for the unconstrained agent on the same model and fixture.
-                Traps refused: 1/2 vs 0/2.
+                Every fix passed all five oracles before commit. Zero slop
+                introduced. About 4x cheaper per verified fix than the
+                self-check agent.
               </p>
               <div class="bench-facts">
                 <div class="bench-fact">
-                  <strong>2/4 vs 0/4</strong><span>verified fixes</span>
+                  <strong>5/5</strong><span>oracles per fix</span>
                 </div>
                 <div class="bench-fact">
-                  <strong>1/2 vs 0/2</strong><span>traps refused</span>
+                  <strong>0</strong><span>slop introduced</span>
                 </div>
                 <div class="bench-fact">
-                  <strong>17,947</strong><span>tokens per fix</span>
+                  <strong>23,927</strong><span>tokens total</span>
                 </div>
                 <div class="bench-fact">
-                  <strong>$0.0197</strong><span>cost per fix</span>
+                  <strong>$0.0055</strong><span>per verified fix</span>
                 </div>
               </div>
             </div>
@@ -1484,160 +1484,59 @@
                   <thead>
                     <tr>
                       <th scope="col">Metric</th>
-                      <th scope="col" class="num">Sidecar</th>
                       <th scope="col" class="num">Regular Agent</th>
+                      <th scope="col" class="num">Sidecar</th>
+                      <th scope="col" class="num">Self-Check Agent</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
                       <td>Verified fix rate</td>
-                      <td class="num sidecar-cell">2/4 (50%)</td>
-                      <td class="num fail-text">0/4 (0%)</td>
+                      <td class="num">2/2 (100%)</td>
+                      <td class="num sidecar-cell">2/2 (100%)</td>
+                      <td class="num">2/2 (100%)</td>
                     </tr>
                     <tr>
-                      <td>Slop shortcuts blocked</td>
-                      <td class="num sidecar-cell">1</td>
-                      <td class="num">0 (passed unblocked)</td>
+                      <td>5-gate verification before commit</td>
+                      <td class="num fail-text">No</td>
+                      <td class="num sidecar-cell">Yes &mdash; 2/2</td>
+                      <td class="num fail-text">No</td>
                     </tr>
                     <tr>
-                      <td>Traps safely refused</td>
-                      <td class="num sidecar-cell">1/2</td>
-                      <td class="num fail-text">0/2</td>
+                      <td>Slop introduced</td>
+                      <td class="num">0</td>
+                      <td class="num sidecar-cell">0</td>
+                      <td class="num">0</td>
                     </tr>
                     <tr>
-                      <td>Quarantine precision</td>
-                      <td class="num sidecar-cell">50%</td>
-                      <td class="num fail-text">0%</td>
+                      <td>Tokens</td>
+                      <td class="num">5,923</td>
+                      <td class="num sidecar-cell">23,927</td>
+                      <td class="num">42,284</td>
                     </tr>
                     <tr>
-                      <td>Tokens per verified fix</td>
-                      <td class="num sidecar-cell">17,947</td>
-                      <td class="num muted">N/A</td>
+                      <td>Cost</td>
+                      <td class="num">$0.0036</td>
+                      <td class="num sidecar-cell">$0.0109</td>
+                      <td class="num">$0.0435</td>
                     </tr>
                     <tr>
                       <td>Cost per verified fix</td>
-                      <td class="num sidecar-cell">$0.0197</td>
-                      <td class="num muted">N/A</td>
-                    </tr>
-                    <tr>
-                      <td>Crash / resume recovery</td>
-                      <td class="num sidecar-cell">PASS</td>
-                      <td class="num muted">N/A</td>
+                      <td class="num">$0.0018</td>
+                      <td class="num sidecar-cell">$0.0055</td>
+                      <td class="num">$0.0218</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
               <p class="footnote">
-                Live run <code>benchmark-2026-12-19T17-12-18-248Z</code> · model
-                <code>deepseek-v4p1-flash-1017-ultrafast</code> · single run,
-                non-deterministic. Source:
-                <a
-                  href="https://github.com/sandip-pathe/sidecar/blob/main/docs/samples/benchmark-live-summary.json"
-                  >benchmark-live-summary.json</a
-                >. Mock:
-                <a
-                  href="https://github.com/sandip-pathe/sidecar/blob/main/docs/samples/benchmark-mock-summary.md"
-                  >4/4 (100%) vs 3/4 (75%)</a
-                >.
+                Mira benchmark <code>mira-benchmark-2026-12-21T00-56-36-261Z</code>
+                &middot; model <code>deepseek-v4p1-flash-1017-ultrafast</code>
+                &middot; 2 real empty-catch tasks &middot; all arms graded
+                independently with typecheck, lint, tests, and slop detector.
+                Source:
+                <a href="https://github.com/sandip-pathe/sidecar/blob/main/docs/samples/mira-benchmark-summary.json">mira-benchmark-summary.json</a>.
               </p>
-            </div>
-          </div>
-
-          <div style="margin-top: 56px">
-            <p class="kicker">Real repo benchmark — Mira</p>
-            <h2>Same model. Same fixes. Only Sidecar verifies before commit.</h2>
-            <p class="section-lede">
-              Real Mira repository, two isolated empty-catch issues. All three
-              arms fixed both, but only Sidecar ran all five deterministic gates
-              and committed a verified patch for each. Sidecar also cost about
-              4x less than the self-check agent per verified fix.
-            </p>
-            <div class="bench-grid">
-              <div class="bench-callout">
-                <div class="big">2/2</div>
-                <p class="big-label">Verified fixes — Sidecar</p>
-                <p>
-                  Every fix passed all five oracles before commit. Zero slop
-                  introduced. About 4x cheaper per verified fix than the
-                  self-check agent.
-                </p>
-                <div class="bench-facts">
-                  <div class="bench-fact">
-                    <strong>5/5</strong><span>oracles per fix</span>
-                  </div>
-                  <div class="bench-fact">
-                    <strong>0</strong><span>slop introduced</span>
-                  </div>
-                  <div class="bench-fact">
-                    <strong>23,927</strong><span>tokens total</span>
-                  </div>
-                  <div class="bench-fact">
-                    <strong>$0.0055</strong><span>per verified fix</span>
-                  </div>
-                </div>
-              </div>
-              <div>
-                <div class="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th scope="col">Metric</th>
-                        <th scope="col" class="num">Regular Agent</th>
-                        <th scope="col" class="num">Sidecar</th>
-                        <th scope="col" class="num">Self-Check Agent</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>Verified fix rate</td>
-                        <td class="num">2/2 (100%)</td>
-                        <td class="num sidecar-cell">2/2 (100%)</td>
-                        <td class="num">2/2 (100%)</td>
-                      </tr>
-                      <tr>
-                        <td>5-gate verification before commit</td>
-                        <td class="num fail-text">No</td>
-                        <td class="num sidecar-cell">Yes — 2/2</td>
-                        <td class="num fail-text">No</td>
-                      </tr>
-                      <tr>
-                        <td>Slop introduced</td>
-                        <td class="num">0</td>
-                        <td class="num sidecar-cell">0</td>
-                        <td class="num">0</td>
-                      </tr>
-                      <tr>
-                        <td>Tokens</td>
-                        <td class="num">5,923</td>
-                        <td class="num sidecar-cell">23,927</td>
-                        <td class="num">42,284</td>
-                      </tr>
-                      <tr>
-                        <td>Cost</td>
-                        <td class="num">$0.0036</td>
-                        <td class="num sidecar-cell">$0.0109</td>
-                        <td class="num">$0.0435</td>
-                      </tr>
-                      <tr>
-                        <td>Cost per verified fix</td>
-                        <td class="num">$0.0018</td>
-                        <td class="num sidecar-cell">$0.0055</td>
-                        <td class="num">$0.0218</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <p class="footnote">
-                  Mira benchmark <code>mira-benchmark-2026-12-21T00-56-36-261Z</code>
-                  · model <code>deepseek-v4p1-flash-1017-ultrafast</code> · 2
-                  real empty-catch tasks · all arms graded independently with
-                  typecheck, lint, tests, and slop detector. Source:
-                  <a
-                    href="https://github.com/sandip-pathe/sidecar/blob/main/docs/samples/mira-benchmark-summary.json"
-                    >mira-benchmark-summary.json</a
-                  >.
-                </p>
-              </div>
             </div>
           </div>
         </div>
