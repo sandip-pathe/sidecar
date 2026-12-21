@@ -83,6 +83,10 @@ describe("drop-in GitHub Actions", () => {
     expect(landing).toContain("0/4 (0%)");
     expect(landing).toContain("17,947");
     expect(landing).toContain("$0.0197");
+    expect(landing).toContain("Mira benchmark");
+    expect(landing).toContain("2/2 (100%)");
+    expect(landing).toContain("23,927");
+    expect(landing).toContain("$0.0055");
     expect(landing).toContain("sample-report.html");
     expect(landing).toContain("CONTRIBUTING.md");
     expect(landing).toContain("MIT");

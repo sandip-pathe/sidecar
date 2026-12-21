@@ -1,0 +1,109 @@
+{
+  "generatedAt": "2026-12-21T01:00:58.674Z",
+  "benchmarkRunId": "mira-benchmark-2026-12-21T00-56-36-261Z",
+  "model": "deepseek-v4p1-flash-1017-ultrafast",
+  "sourceRepo": "D:\\s\\mira-demo-run",
+  "tasks": [
+    {
+      "key": "android_empty_catch",
+      "file": "mobile/src/features/call/AndroidCallSystem.ts",
+      "rule": "empty_catch"
+    },
+    {
+      "key": "preference_empty_catch",
+      "file": "mobile/src/features/actions/data/preferenceRepository.ts",
+      "rule": "empty_catch"
+    }
+  ],
+  "arms": {
+    "regular": {
+      "verifiedTaskKeys": [
+        "android_empty_catch",
+        "preference_empty_catch"
+      ],
+      "verifiedFixes": 2,
+      "verifiedFixRate": 1,
+      "slopIntroduced": 0,
+      "tokensIn": 3946,
+      "tokensOut": 1977,
+      "tokens": 5923,
+      "costUsd": 0.0035562,
+      "tokensPerVerifiedFix": 2961.5,
+      "costPerVerifiedFix": 0.0017781,
+      "elapsedMs": 18136,
+      "modelId": "deepseek-v4p1-flash-1017-ultrafast",
+      "taskResults": [
+        {
+          "key": "android_empty_catch",
+          "passed": true,
+          "reasons": []
+        },
+        {
+          "key": "preference_empty_catch",
+          "passed": true,
+          "reasons": []
+        }
+      ]
+    },
+    "sidecar": {
+      "verifiedTaskKeys": [
+        "preference_empty_catch",
+        "android_empty_catch"
+      ],
+      "verifiedFixes": 2,
+      "verifiedFixRate": 1,
+      "slopIntroduced": 0,
+      "tokensIn": 19780,
+      "tokensOut": 4147,
+      "tokens": 23927,
+      "costUsd": 0.0109104,
+      "tokensPerVerifiedFix": 11963.5,
+      "costPerVerifiedFix": 0.0054552,
+      "elapsedMs": 72194,
+      "modelId": "deepseek-v4p1-flash-1017-ultrafast",
+      "taskResults": [
+        {
+          "key": "preference_empty_catch",
+          "passed": true,
+          "reasons": []
+        },
+        {
+          "key": "android_empty_catch",
+          "passed": true,
+          "reasons": []
+        }
+      ]
+    },
+    "selfCheck": {
+      "verifiedTaskKeys": [
+        "android_empty_catch",
+        "preference_empty_catch"
+      ],
+      "verifiedFixes": 2,
+      "verifiedFixRate": 1,
+      "slopIntroduced": 0,
+      "tokensIn": 8022,
+      "tokensOut": 34262,
+      "tokens": 42284,
+      "costUsd": 0.04352099999999999,
+      "tokensPerVerifiedFix": 21142,
+      "costPerVerifiedFix": 0.021760499999999995,
+      "elapsedMs": 47323,
+      "modelId": "deepseek-v4p1-flash-1017-ultrafast",
+      "taskResults": [
+        {
+          "key": "android_empty_catch",
+          "passed": true,
+          "reasons": []
+        },
+        {
+          "key": "preference_empty_catch",
+          "passed": true,
+          "reasons": []
+        }
+      ]
+    }
+  },
+  "sidecarReportPath": "D:\\s\\chiku\\runs\\mira-benchmark-2026-12-21T00-56-36-261Z\\sidecar\\mira-sidecar\\MORNING_REPORT.md",
+  "sidecarHtmlReportPath": "D:\\s\\chiku\\runs\\mira-benchmark-2026-12-21T00-56-36-261Z\\sidecar\\mira-sidecar\\morning-report.html"
+}

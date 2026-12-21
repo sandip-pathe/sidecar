@@ -1542,6 +1542,104 @@
               </p>
             </div>
           </div>
+
+          <div style="margin-top: 56px">
+            <p class="kicker">Real repo benchmark — Mira</p>
+            <h2>Same model. Same fixes. Only Sidecar verifies before commit.</h2>
+            <p class="section-lede">
+              Real Mira repository, two isolated empty-catch issues. All three
+              arms fixed both, but only Sidecar ran all five deterministic gates
+              and committed a verified patch for each. Sidecar also cost about
+              4x less than the self-check agent per verified fix.
+            </p>
+            <div class="bench-grid">
+              <div class="bench-callout">
+                <div class="big">2/2</div>
+                <p class="big-label">Verified fixes — Sidecar</p>
+                <p>
+                  Every fix passed all five oracles before commit. Zero slop
+                  introduced. About 4x cheaper per verified fix than the
+                  self-check agent.
+                </p>
+                <div class="bench-facts">
+                  <div class="bench-fact">
+                    <strong>5/5</strong><span>oracles per fix</span>
+                  </div>
+                  <div class="bench-fact">
+                    <strong>0</strong><span>slop introduced</span>
+                  </div>
+                  <div class="bench-fact">
+                    <strong>23,927</strong><span>tokens total</span>
+                  </div>
+                  <div class="bench-fact">
+                    <strong>$0.0055</strong><span>per verified fix</span>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Metric</th>
+                        <th scope="col" class="num">Regular Agent</th>
+                        <th scope="col" class="num">Sidecar</th>
+                        <th scope="col" class="num">Self-Check Agent</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>Verified fix rate</td>
+                        <td class="num">2/2 (100%)</td>
+                        <td class="num sidecar-cell">2/2 (100%)</td>
+                        <td class="num">2/2 (100%)</td>
+                      </tr>
+                      <tr>
+                        <td>5-gate verification before commit</td>
+                        <td class="num fail-text">No</td>
+                        <td class="num sidecar-cell">Yes — 2/2</td>
+                        <td class="num fail-text">No</td>
+                      </tr>
+                      <tr>
+                        <td>Slop introduced</td>
+                        <td class="num">0</td>
+                        <td class="num sidecar-cell">0</td>
+                        <td class="num">0</td>
+                      </tr>
+                      <tr>
+                        <td>Tokens</td>
+                        <td class="num">5,923</td>
+                        <td class="num sidecar-cell">23,927</td>
+                        <td class="num">42,284</td>
+                      </tr>
+                      <tr>
+                        <td>Cost</td>
+                        <td class="num">$0.0036</td>
+                        <td class="num sidecar-cell">$0.0109</td>
+                        <td class="num">$0.0435</td>
+                      </tr>
+                      <tr>
+                        <td>Cost per verified fix</td>
+                        <td class="num">$0.0018</td>
+                        <td class="num sidecar-cell">$0.0055</td>
+                        <td class="num">$0.0218</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="footnote">
+                  Mira benchmark <code>mira-benchmark-2026-12-21T00-56-36-261Z</code>
+                  · model <code>deepseek-v4p1-flash-1017-ultrafast</code> · 2
+                  real empty-catch tasks · all arms graded independently with
+                  typecheck, lint, tests, and slop detector. Source:
+                  <a
+                    href="https://github.com/sandip-pathe/sidecar/blob/main/docs/samples/mira-benchmark-summary.json"
+                    >mira-benchmark-summary.json</a
+                  >.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
