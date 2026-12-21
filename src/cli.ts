@@ -34,7 +34,7 @@ const program = new Command();
 program
   .name("sidecar")
   .description("AI proposes; deterministic oracles decide.")
-  .version("0.1.2");
+  .version("0.1.3");
 
 function printGateResult(issueId: string, result: OracleResult): void {
   const mark = result.passed ? chalk.green("✔") : chalk.red("✘");
@@ -58,6 +58,10 @@ function printCompletion(
   console.log(`HTML report: ${htmlPath}`);
 }
 
+function collectOption(value: string, previous: string[]): string[] {
+  return [...previous, value];
+}
+
 program
   .command("run")
   .description("Scan a repo, propose fixes, verify them, and write reports")
@@ -72,6 +76,9 @@ program
   .option("--until-complete", "process every pending issue until the queue is empty")
   .option("--max-hours <n>", "stop before starting another issue after this many hours")
   .option("--max-cost-usd <n>", "stop before starting another issue after spending this many USD")
+  .option("--file <path>", "only process issues in this repo-relative path (repeatable)", collectOption, [])
+  .option("--rule <ruleId>", "only process issues with this rule id (repeatable)", collectOption, [])
+  .option("--issue-id <id>", "only process these issue ids (repeatable)", collectOption, [])
   .option("--json", "emit machine-readable JSON")
   .action(async (options) => {
     const maxIssues = Number.parseInt(options.maxIssues, 10);
@@ -113,6 +120,9 @@ program
       untilComplete: options.untilComplete === true,
       maxHours,
       maxCostUsd,
+      fileFilters: options.file,
+      ruleFilters: options.rule,
+      issueIdFilters: options.issueId,
       onGateResult: jsonOutput ? undefined : printGateResult,
     });
 
@@ -156,6 +166,9 @@ program
   .option("--until-complete", "resume until every pending issue is complete")
   .option("--max-hours <n>", "stop before starting another issue after this many hours")
   .option("--max-cost-usd <n>", "stop before starting another issue after spending this many USD")
+  .option("--file <path>", "only process issues in this repo-relative path (repeatable)", collectOption, [])
+  .option("--rule <ruleId>", "only process issues with this rule id (repeatable)", collectOption, [])
+  .option("--issue-id <id>", "only process these issue ids (repeatable)", collectOption, [])
   .action(async (options) => {
     const runsDir = options.runsDir;
     const shiftId = options.shift;
@@ -203,6 +216,9 @@ program
       untilComplete: options.untilComplete === true,
       maxHours,
       maxCostUsd,
+      fileFilters: options.file,
+      ruleFilters: options.rule,
+      issueIdFilters: options.issueId,
       onGateResult: printGateResult,
     });
 

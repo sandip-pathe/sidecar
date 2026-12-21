@@ -4,12 +4,13 @@ import { execa } from "execa";
 import { afterEach, describe, expect, it } from "vitest";
 import { branchExists, getCurrentBranch } from "../src/git.js";
 import {
+  filterIssuesForRun,
   resumeSidecarShift,
   runSidecarShift,
 } from "../src/runner.js";
 import type { Proposer, ProposerRequest, ProposerResult } from "../src/proposer/fireworks.js";
 import { readEvents } from "../src/state.js";
-import type { PatchProposal } from "../src/types.js";
+import type { IssueItem, PatchProposal } from "../src/types.js";
 import { cleanupTempDir, createTempDir, writeRepoFile } from "./helpers.js";
 
 const temporaryDirs: string[] = [];
@@ -290,4 +291,54 @@ describe("runner end-to-end", () => {
     },
     30_000,
   );
+
+  it("filters issues by file, rule, and issue id", () => {
+    const issues: IssueItem[] = [
+      {
+        id: "slop-a",
+        filePath: "mobile/src/a.ts",
+        line: 1,
+        category: "slop",
+        ruleId: "empty_catch",
+        message: "empty catch",
+        status: "pending",
+      },
+      {
+        id: "slop-b",
+        filePath: "mobile/src/nested/b.ts",
+        line: 2,
+        category: "slop",
+        ruleId: "placeholder_return",
+        message: "placeholder",
+        status: "pending",
+      },
+    ];
+
+    expect(
+      filterIssuesForRun(issues, {
+        fileFilters: ["mobile/src/a.ts"],
+      }).map((issue) => issue.id),
+    ).toEqual(["slop-a"]);
+    expect(
+      filterIssuesForRun(issues, {
+        fileFilters: ["mobile/src/nested"],
+      }).map((issue) => issue.id),
+    ).toEqual(["slop-b"]);
+    expect(
+      filterIssuesForRun(issues, {
+        ruleFilters: ["EMPTY_CATCH"],
+      }).map((issue) => issue.id),
+    ).toEqual(["slop-a"]);
+    expect(
+      filterIssuesForRun(issues, {
+        issueIdFilters: ["slop-b"],
+      }).map((issue) => issue.id),
+    ).toEqual(["slop-b"]);
+    expect(
+      filterIssuesForRun(issues, {
+        fileFilters: ["mobile/src/a.ts"],
+        ruleFilters: ["placeholder_return"],
+      }),
+    ).toEqual([]);
+  });
 });

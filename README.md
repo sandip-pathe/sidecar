@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-22c55e?style=for-the-badge&logo=opensourceinitiative&logoColor=white"></a>
-  <img alt="Tests Passing" src="https://img.shields.io/badge/tests-105%20passing-22c55e?style=for-the-badge&logo=vitest&logoColor=white">
+  <img alt="Tests Passing" src="https://img.shields.io/badge/tests-106%20passing-22c55e?style=for-the-badge&logo=vitest&logoColor=white">
   <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-339933?style=for-the-badge&logo=node.js&logoColor=white">
   <img alt="TypeScript + Python" src="https://img.shields.io/badge/TypeScript%20%2B%20Python-3178c6?style=for-the-badge&logo=typescript&logoColor=white">
 </p>
@@ -313,4 +313,4 @@ Good first contributions: add a new AST slop rule, add a Python scanner pattern,
 npm run check
 ```
 
-Current suite: **23 test files, 105 tests passing** across typecheck, lint, policy, Agentic Security, Python slop, context compression, two-tier routing, PR review, CI fixing, CRLF-safe patching, log decoding, commit guards, living dashboard, status outputs, GitHub Actions examples, runner guardrails, state, git, oracles, `sidecar init`, `sidecar verify` exit codes, MCP stdio handlers, and benchmarks.
+Current suite: **23 test files, 106 tests passing** across typecheck, lint, policy, Agentic Security, Python slop, context compression, two-tier routing, PR review, CI fixing, CRLF-safe patching, log decoding, commit guards, living dashboard, status outputs, GitHub Actions examples, runner guardrails, state, git, oracles, `sidecar init`, `sidecar verify` exit codes, MCP stdio handlers, and benchmarks.

@@ -1,6 +1,6 @@
 {
   "name": "@sandip-pathe/sidecar",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "AI proposes, deterministic oracles decide.",
   "type": "module",
   "bin": {

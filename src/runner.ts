@@ -65,6 +65,9 @@ export interface RunnerOptions {
   untilComplete?: boolean | undefined;
   maxHours?: number | undefined;
   maxCostUsd?: number | undefined;
+  fileFilters?: readonly string[] | undefined;
+  ruleFilters?: readonly string[] | undefined;
+  issueIdFilters?: readonly string[] | undefined;
   onGateResult?:
     | ((issueId: string, result: OracleResult) => void)
     | undefined;
@@ -89,6 +92,63 @@ const EMPTY_DIFF_STATS: DiffStats = {
 function envInteger(name: string, fallback: number): number {
   const parsed = Number.parseInt(process.env[name] ?? "", 10);
   return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function normalizeFilterPath(value: string): string {
+  return value.replace(/\\/g, "/").replace(/^\.\//, "").trim();
+}
+
+export function filterIssuesForRun(
+  issues: readonly IssueItem[],
+  options: Pick<
+    RunnerOptions,
+    "fileFilters" | "ruleFilters" | "issueIdFilters"
+  >,
+): IssueItem[] {
+  const files = (options.fileFilters ?? [])
+    .map(normalizeFilterPath)
+    .filter((value) => value.length > 0);
+  const rules = (options.ruleFilters ?? [])
+    .map((value) => value.trim().toLowerCase())
+    .filter((value) => value.length > 0);
+  const issueIds = (options.issueIdFilters ?? [])
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0);
+
+  if (files.length === 0 && rules.length === 0 && issueIds.length === 0) {
+    return [...issues];
+  }
+
+  return issues.filter((issue) => {
+    if (files.length > 0) {
+      const filePath = normalizeFilterPath(issue.filePath);
+      const matchesFile = files.some(
+        (filter) =>
+          filePath === filter ||
+          filePath.startsWith(`${filter.replace(/\/$/, "")}/`),
+      );
+
+      if (!matchesFile) {
+        return false;
+      }
+    }
+
+    if (
+      rules.length > 0 &&
+      !rules.includes(issue.ruleId.toLowerCase())
+    ) {
+      return false;
+    }
+
+    if (
+      issueIds.length > 0 &&
+      !issueIds.includes(issue.id)
+    ) {
+      return false;
+    }
+
+    return true;
+  });
 }
 
 
@@ -602,10 +662,11 @@ export async function runSidecarShift(
   const pendingIssues = state.issues.filter(
     (issue) => issue.status === "pending" || issue.status === "in_progress",
   );
+  const filteredPendingIssues = filterIssuesForRun(pendingIssues, options);
   const issuesToProcess =
     options.untilComplete === true
-      ? pendingIssues
-      : pendingIssues.slice(0, maxIssues);
+      ? filteredPendingIssues
+      : filteredPendingIssues.slice(0, maxIssues);
   let processedCount = 0;
   const startedAt = Date.now();
 
@@ -697,10 +758,11 @@ export async function resumeSidecarShift(
         : issue,
     )
     .filter((issue) => issue.status === "pending");
+  const filteredPendingIssues = filterIssuesForRun(pendingIssues, options);
   const issuesToProcess =
     options.untilComplete === true
-      ? pendingIssues
-      : pendingIssues.slice(0, maxIssues);
+      ? filteredPendingIssues
+      : filteredPendingIssues.slice(0, maxIssues);
   let processedCount = 0;
   const startedAt = Date.now();
 
