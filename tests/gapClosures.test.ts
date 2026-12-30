@@ -9,7 +9,12 @@ import {
   orderIssuesByBudget,
   resolveReserveUsd,
 } from "../src/budget.js";
-import { costUsdLabel, costUsdNote } from "../src/cost.js";
+import {
+  costUsdLabel,
+  costUsdNote,
+  usageCostUsd,
+  usdRateConfigured,
+} from "../src/cost.js";
 import {
   evaluateBlastRadius,
   isGeneratedPath,
@@ -36,6 +41,8 @@ const envKeys = [
   "SIDECAR_FAST_MODEL",
   "SIDECAR_STRONG_MODEL",
   "SIDECAR_KNOWN_MODELS",
+  "FIREWORKS_INPUT_USD_PER_MILLION",
+  "FIREWORKS_OUTPUT_USD_PER_MILLION",
 ] as const;
 const savedEnv = Object.fromEntries(
   envKeys.map((key) => [key, process.env[key]]),
@@ -225,6 +232,21 @@ describe("honest cost labels", () => {
     expect(costUsdLabel(0, false)).toContain("USD rate not configured");
     expect(costUsdLabel(0, true)).toContain("estimated USD");
     expect(costUsdNote(1.5, false)).toContain("estimated USD");
+  });
+
+  it("reports configured USD rates from env and prices usage", () => {
+    delete process.env.FIREWORKS_INPUT_USD_PER_MILLION;
+    delete process.env.FIREWORKS_OUTPUT_USD_PER_MILLION;
+    expect(usdRateConfigured()).toBe(false);
+    expect(usageCostUsd({ promptTokens: 1_000_000, completionTokens: 0 })).toBe(0);
+
+    process.env.FIREWORKS_INPUT_USD_PER_MILLION = "1.5";
+    expect(usdRateConfigured()).toBe(false);
+    process.env.FIREWORKS_OUTPUT_USD_PER_MILLION = "2.5";
+    expect(usdRateConfigured()).toBe(true);
+    expect(
+      usageCostUsd({ promptTokens: 1_000_000, completionTokens: 2_000_000 }),
+    ).toBeCloseTo(6.5);
   });
 });
 
