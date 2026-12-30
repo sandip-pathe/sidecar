@@ -7,6 +7,7 @@ import {
   evaluateBudgetStop,
   isProviderQuotaError,
   orderIssuesByBudget,
+  remainingBudgetFraction,
   resolveReserveUsd,
 } from "../src/budget.js";
 import { costUsdLabel, costUsdNote } from "../src/cost.js";
@@ -163,6 +164,56 @@ describe("budget semantics", () => {
     expect(isProviderQuotaError({ status: 402 })).toBe(true);
     expect(isProviderQuotaError(new Error("insufficient credits"))).toBe(true);
     expect(isProviderQuotaError(new Error("unrelated failure"))).toBe(false);
+  });
+
+  it("returns the smallest remaining fraction across limits", () => {
+    expect(
+      remainingBudgetFraction({
+        elapsedHours: 1,
+        costUsd: 0,
+        limits: {},
+      }),
+    ).toBe(1);
+    expect(
+      remainingBudgetFraction({
+        elapsedHours: 1,
+        costUsd: 0,
+        limits: { maxHours: 4 },
+      }),
+    ).toBeCloseTo(0.75);
+    expect(
+      remainingBudgetFraction({
+        elapsedHours: 0,
+        costUsd: 4,
+        limits: { maxCostUsd: 10, workerMode: "api" },
+      }),
+    ).toBeCloseTo(0.6);
+    expect(
+      remainingBudgetFraction({
+        elapsedHours: 0,
+        costUsd: 999,
+        limits: { maxCostUsd: 10, workerMode: "tirion" },
+      }),
+    ).toBe(1);
+    expect(
+      remainingBudgetFraction({
+        elapsedHours: 2,
+        costUsd: 1,
+        limits: {
+          maxHours: 4,
+          maxCostUsd: 10,
+          reserveUsd: 0.5,
+          workerMode: "api",
+        },
+      }),
+    ).toBeCloseTo(0.5);
+    expect(
+      remainingBudgetFraction({
+        elapsedHours: 0,
+        costUsd: 0,
+        limits: { maxHours: 0, maxCostUsd: 0 },
+      }),
+    ).toBe(1);
   });
 
   it("orders cheaper categories first only when the budget is tight", () => {
