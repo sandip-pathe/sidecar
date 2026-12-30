@@ -6,6 +6,7 @@ import {
   loadInstructionFiles,
   parsePolicyDirectives,
   policyAllowsAutoMerge,
+  renderUntrustedInstructions,
 } from "../src/policy.js";
 import type { GovernancePolicyBundle, GitFileReader } from "../src/policy.js";
 import { cleanupTempDir, createTempDir, writeRepoFile } from "./helpers.js";
@@ -113,6 +114,33 @@ describe("policy loading", () => {
 
     expect(paths).toEqual(["AGENTS.md", "docs/a.md", "docs/b.md"]);
     expect(bundle.untrusted).toBe(true);
+  });
+
+  it("renders untrusted instructions with file markers and trims content", () => {
+    const rendered = renderUntrustedInstructions({
+      files: [
+        {
+          path: "AGENTS.md",
+          content: "  Follow repo rules.  \n",
+          includes: [],
+          missingIncludes: [],
+        },
+        {
+          path: ".cursor/rules/style.md",
+          content: "Use tabs.\n",
+          includes: [],
+          missingIncludes: [],
+        },
+      ],
+      untrusted: true,
+    });
+
+    expect(rendered).toBe(
+      "<!-- untrusted repository instruction: AGENTS.md -->\nFollow repo rules.\n\n<!-- untrusted repository instruction: .cursor/rules/style.md -->\nUse tabs.",
+    );
+    expect(renderUntrustedInstructions({ files: [], untrusted: true })).toBe(
+      "",
+    );
   });
 
   it("rejects include paths that escape the repository", () => {
