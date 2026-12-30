@@ -15,6 +15,7 @@ import {
   getLatestCommitInfo,
   getDiffStats,
   isSidecarCommit,
+  isSidecarRuntimePath,
   rollbackAttempt,
 } from "../src/git.js";
 import { cleanupTempDir, createTempDir, writeRepoFile } from "./helpers.js";
@@ -194,6 +195,22 @@ describe("git isolation and rollback", () => {
     expect(pushArgs).not.toContain("--force");
     expect(pushArgs).not.toContain("--force-with-lease");
     expect(pushArgs).not.toContain("--amend");
+  });
+
+  it("identifies Sidecar runtime paths with normalized separators", () => {
+    expect(isSidecarRuntimePath("runs/overnight-1/state.json")).toBe(true);
+    expect(isSidecarRuntimePath(".sidecar/state/crash-run.json")).toBe(true);
+    expect(isSidecarRuntimePath(".sidecar/memory/notes.json")).toBe(true);
+    expect(isSidecarRuntimePath(".sidecar/logs/run.log")).toBe(true);
+
+    expect(isSidecarRuntimePath("runs\\overnight-1.log")).toBe(true);
+    expect(isSidecarRuntimePath(".\\.sidecar\\logs\\run.log")).toBe(true);
+    expect(isSidecarRuntimePath("./runs/report.md")).toBe(true);
+
+    expect(isSidecarRuntimePath("src/git.ts")).toBe(false);
+    expect(isSidecarRuntimePath("docs/runs-guide.md")).toBe(false);
+    expect(isSidecarRuntimePath(".sidecar/config.json")).toBe(false);
+    expect(isSidecarRuntimePath("runstate/overnight.log")).toBe(false);
   });
 
   it("identifies Sidecar commits and enforces the two-commit cap", async () => {
