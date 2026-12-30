@@ -1,5 +1,7 @@
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  normalizeDiagnosticPath,
   parseEslintDiagnostics,
   parseTypeScriptDiagnostics,
   scanRepository,
@@ -70,6 +72,21 @@ describe("scanner", () => {
         message: "'unused' is assigned a value but never used",
       },
     ]);
+  });
+
+  it("normalizes absolute and relative diagnostic paths to repo-relative POSIX paths", () => {
+    const repoPath = createRepo({});
+
+    expect(normalizeDiagnosticPath(repoPath, join(repoPath, "src", "a.ts"))).toBe(
+      "src/a.ts",
+    );
+    expect(normalizeDiagnosticPath(repoPath, "./src\\nested\\b.ts")).toBe(
+      "src/nested/b.ts",
+    );
+    expect(normalizeDiagnosticPath(repoPath, "src/c.ts")).toBe("src/c.ts");
+    expect(
+      normalizeDiagnosticPath(repoPath, join(repoPath, "..", "outside", "d.ts")),
+    ).toBe("../outside/d.ts");
   });
 
   it("groups slop findings by file and rule and respects maxIssues", async () => {
