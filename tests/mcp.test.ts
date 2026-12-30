@@ -2,6 +2,7 @@ import { PassThrough } from "node:stream";
 import { execa } from "execa";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  callMcpTool,
   handleMcpMessage,
   MCP_TOOLS,
   startMcpServer,
@@ -191,6 +192,35 @@ describe("Sidecar MCP server", () => {
     expect(payload.verified).toBe(true);
     expect(payload.exitCode).toBe(0);
     expect(payload.oracles).toHaveLength(5);
+  });
+
+  it("calls tools directly and reports unknown tools as errors", async () => {
+    const repoPath = createTempDir("sidecar-mcp-direct-");
+    temporaryDirs.push(repoPath);
+    writeRepoFile(
+      repoPath,
+      "src/a.ts",
+      "// @ts-ignore\nexport const a = 1;\n",
+    );
+
+    const scan = await callMcpTool(
+      "sidecar_scan_slop",
+      { repoPath, paths: ["src/a.ts"] },
+      repoPath,
+    );
+    const payload = scan.structuredContent as {
+      count: number;
+      findings: Array<{ ruleId: string }>;
+    };
+
+    expect(payload.count).toBeGreaterThanOrEqual(1);
+    expect(payload.findings.map((finding) => finding.ruleId)).toContain(
+      "ts_ignore",
+    );
+
+    const unknown = await callMcpTool("sidecar_missing", {}, repoPath);
+
+    expect(unknown.isError).toBe(true);
   });
 
   it("serves newline-delimited JSON-RPC over stdio streams", async () => {
