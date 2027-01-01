@@ -19,6 +19,37 @@ const fixtures = [
 `,
     message: "rethrow with context",
   },
+  {
+    ruleId: "any_cast",
+    path: "src/normalize.ts",
+    clean: `function normalize(value: unknown): unknown {
+  return value;
+}
+`,
+    bad: `function normalize(value: unknown): unknown {
+  return value as any;
+}
+`,
+    message: "narrow the value or use a precise type",
+  },
+  {
+    ruleId: "ts_ignore",
+    path: "src/retry.ts",
+    clean: "const retryCount: number = 3;\n",
+    bad: `// @ts-ignore
+const retryCount: number = "three";
+`,
+    message: "correct the type or narrow the value",
+  },
+  {
+    ruleId: "skipped_test",
+    path: "tests/parser.test.ts",
+    clean: `it("parses valid input", () => { expect(true).toBe(true); });
+`,
+    bad: `it.skip("parses valid input", () => { expect(true).toBe(true); });
+`,
+    message: "fix the failure and keep the test enabled",
+  },
 ];
 
 const temporaryRepos: string[] = [];
