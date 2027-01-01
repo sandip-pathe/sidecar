@@ -583,7 +583,7 @@ function scanCommentFindings(
             sourceFile,
             position,
             "ts_nocheck",
-            "@ts-nocheck disables typechecking for the file",
+            "@ts-nocheck disables typechecking for the file; fix the type errors instead of suppressing them.",
             snippet,
           ),
         );
@@ -595,7 +595,7 @@ function scanCommentFindings(
             sourceFile,
             position,
             "ts_expect_error",
-            "@ts-expect-error suppresses a type error instead of fixing it",
+            "@ts-expect-error suppresses a type error; correct the type or narrow the value instead.",
             snippet,
           ),
         );
@@ -607,7 +607,7 @@ function scanCommentFindings(
             sourceFile,
             position,
             "ts_ignore",
-            "@ts-ignore suppresses a type error instead of fixing it",
+            "@ts-ignore suppresses a type error; correct the type or narrow the value instead.",
             snippet,
           ),
         );
@@ -619,7 +619,7 @@ function scanCommentFindings(
             sourceFile,
             position,
             "todo_fixme_stub",
-            "Comment contains a TODO/FIXME stub marker",
+            "Comment contains a TODO/FIXME stub marker; implement the behavior or remove the unfinished placeholder.",
             snippet,
           ),
         );
@@ -645,7 +645,7 @@ function collectAstFindings(
           sourceFile,
           node,
           "empty_catch",
-          "Empty catch block swallows errors without handling",
+          "Empty catch block swallows errors without handling; rethrow with context or handle the error explicitly.",
           node.getText(sourceFile),
         ),
       );
@@ -660,7 +660,7 @@ function collectAstFindings(
           sourceFile,
           node,
           "any_cast",
-          "Type assertion to any (`as any`)",
+          "Type assertion to any (`as any`) bypasses type checking; narrow the value or use a precise type.",
           node.getText(sourceFile),
         ),
       );
@@ -675,7 +675,7 @@ function collectAstFindings(
           sourceFile,
           node,
           "any_cast",
-          "Angle-bracket type assertion to any (`<any>`)",
+          "Angle-bracket assertion to any (`<any>`) bypasses type checking; narrow the value or use a precise type.",
           node.getText(sourceFile),
         ),
       );
@@ -696,7 +696,7 @@ function collectAstFindings(
               sourceFile,
               node,
               "placeholder_return",
-              `Function "${name}" looks like a hardcoded mock/placeholder`,
+              `Function "${name}" returns hardcoded mock/placeholder data; implement its real behavior.`,
               node.getText(sourceFile),
               name === "<anonymous>" ? undefined : name,
             ),
@@ -714,7 +714,7 @@ function collectAstFindings(
             sourceFile,
             node,
             "skipped_test",
-            "Test is skipped with .skip",
+            "Test is skipped with .skip; fix the failure and keep the test enabled.",
             node.getText(sourceFile),
           ),
         );
@@ -724,7 +724,7 @@ function collectAstFindings(
             sourceFile,
             node,
             "focused_test",
-            "Test is focused with .only",
+            "Test is focused with .only; remove it so the full test suite runs.",
             node.getText(sourceFile),
           ),
         );
@@ -734,7 +734,7 @@ function collectAstFindings(
             sourceFile,
             node,
             "todo_test",
-            "Test is a .todo placeholder",
+            "Test is a .todo placeholder; add the assertion or remove the unfinished test.",
             node.getText(sourceFile),
           ),
         );
@@ -754,7 +754,7 @@ function collectAstFindings(
             sourceFile,
             exported.node,
             "untested_export",
-            `Exported function "${exported.name}" has no static test reference`,
+            `Exported function "${exported.name}" has no static test reference; import and exercise it in a test.`,
             exported.node.getText(sourceFile),
             exported.name,
           ),
