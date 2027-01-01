@@ -4,12 +4,27 @@
 
 # Sidecar
 
-**AI proposes. Deterministic oracles decide.**
+Turn repeated PR review comments into tested, zero-token repo checks.
 
-Sidecar is the open-source, local-first alternative to hosted AI code-review bots. Run a three-agent crew on your own machine after your coding session: it only commits a fix after real lint, typecheck, tests, and slop gates prove it — otherwise it rolls back and tells you exactly why.
+Sidecar is an open-source CLI for running deterministic checks on repository changes before review. Model-backed repair and review are optional.
+
+**Run the OSS checks locally:** install Sidecar and follow the keyless quickstart below.
+
+**Request the 48-hour, $1,000 Funded COSS PR Comment Audit:** contact the Sidecar maintainers through this repository with a few repeated PR review comments.
+
+> **What Sidecar Does & Doesn’t Do**
+> - Repair work uses Git branch isolation; that is **not** an OS-level sandbox.
+> - The default repair worker passes `tirion --prompt` a structured issue prompt with issue metadata, constraints, prior lessons or failures, and up to 160 lines from the target file. Selected prompt text is redacted, but this does not guarantee perfect removal.
+> - OpenAI/Fireworks-backed repair can send up to 200 diff lines, 120 log-tail lines, five changed/imported files (up to 80 lines each), and 500 repository-relative paths. PR review sends bounded diff/file/path context, repository instructions, deterministic findings, and applicable policy/oracle data to the configured provider. Perfect secret removal is not guaranteed.
+> - Keyless `sidecar verify` and `sidecar demo` run locally and send no model context.
+> - Custom rules are manually authored and tested in the repository; Sidecar does not generate rules automatically.
+> - The test oracle checks test execution, not deleted tests by comparing changes. The slop scan catches selected skip patterns, not every shortcut.
+
+**Industry context:** At AI Engineer CODE in November 2026, Lauren Tan described recurring agent mistakes and the value of executable checks. This is attributed industry context, not an endorsement of Sidecar. [Source: “All Code Is Slop (Except Mine)”](https://ai.engineer/code/2026/talks/lauren-tan).
 
 <p>
   <a href="https://www.npmjs.com/package/@sandip-pathe/sidecar"><img alt="npm version" src="https://img.shields.io/npm/v/@sandip-pathe/sidecar?color=0b1220"></a>
+  <a href="https://github.com/sandip-pathe/sidecar/actions/workflows/sidecar.yml"><img alt="Sidecar CI" src="https://github.com/sandip-pathe/sidecar/actions/workflows/sidecar.yml/badge.svg"></a>
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-22c55e">
   <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-339933">
   <img alt="Tests" src="https://img.shields.io/badge/tests-227%20passing-22c55e">
@@ -17,10 +32,8 @@ Sidecar is the open-source, local-first alternative to hosted AI code-review bot
 </p>
 
 <p align="center">
-  <img src="docs/assets/demo.gif" alt="Terminal demo: sidecar night queues issues, runs the worker, passes all five oracles, and commits a verified fix on a sidecar branch" width="760">
+  <img src="docs/assets/sidecar-demo.gif" alt="15-second terminal demo of Sidecar catching a deterministic rule violation" width="760">
 </p>
-
-> Abridged from a real `sidecar night` run on a temp repo: Scout queued 2 issues, Tirion fixed one, Gatekeeper ran all five oracles, and the commit landed on `sidecar/...` while `main` stayed untouched.
 
 **Demo video (3 min):** [Watch on YouTube](https://youtu.be/8Fk3KSc2yeE) — Tirion building the project, the agents at work overnight, and the pull-the-plug crash-resume test.
 
