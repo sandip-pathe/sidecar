@@ -39,25 +39,20 @@ Sidecar is an open-source CLI for running deterministic checks on repository cha
 
 ## Quickstart
 
-Requirements: Node 22+ and git. Live shifts also need a headless worker — the `tirion` CLI on `PATH` (or `TIRION_BIN`) plus a Fireworks or Nexus key. `sidecar verify` needs no model key.
+Requirements: Node 22+ and git. The demo and deterministic verification need no model key.
 
 ```bash
-# 1. Onboarding: nightly window, budget, reserve, worker -> .sidecar/config/shift.md
-npx -y @sandip-pathe/sidecar init --repo .
+# 1. Install Sidecar
+npm install --global @sandip-pathe/sidecar
 
-# 2. Run tonight's bounded shift after your session
-npx -y @sandip-pathe/sidecar night --repo .
+# 2. See a deterministic catch in the bundled demo
+sidecar demo
 
-# 3. Open the morning report
-npx -y @sandip-pathe/sidecar report --open
+# 3. Verify the current repository diff
+sidecar verify --repo . --json
 ```
 
-Verify any diff before you push (deterministic, no API key):
-
-```bash
-npx -y @sandip-pathe/sidecar verify --repo . --json
-# exit 0 = verified · 1 = blocked by an oracle · 2 = infra error
-```
+`verify` exits `0` when the oracles pass, `1` when a rule blocks the diff, and `2` for a configuration or runtime error.
 
 ## Common workflows
 
