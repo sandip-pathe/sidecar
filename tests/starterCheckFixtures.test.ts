@@ -50,6 +50,30 @@ const retryCount: number = "three";
 `,
     message: "fix the failure and keep the test enabled",
   },
+  {
+    ruleId: "todo_fixme_stub",
+    path: "src/retry.ts",
+    clean: `function retryOnce(attempt: number): number {
+  if (attempt < 0) throw new Error("Invalid attempt");
+  return attempt + 1;
+}
+`,
+    bad: `// TODO: implement retry behavior
+function retryOnce(attempt: number): number { return attempt + 1; }
+`,
+    message: "implement the behavior or remove the unfinished placeholder",
+  },
+  {
+    ruleId: "placeholder_return",
+    path: "src/user.ts",
+    clean: `function loadUser(id: string): { id: string; active: boolean } {
+  return { id, active: true };
+}
+`,
+    bad: `function loadUser(): Record<string, never> { return {}; }
+`,
+    message: "implement its real behavior",
+  },
 ];
 
 const temporaryRepos: string[] = [];
