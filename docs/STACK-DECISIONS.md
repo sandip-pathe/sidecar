@@ -13,7 +13,7 @@
 | Package manager | npm | npm `11.13.0`; lockfile committed locally |
 | Language | TypeScript 5, strict | `typescript@5.9.3`; `strict: true` plus stricter flags |
 | Direct TS execution | `tsx` | `tsx@4.23.16` |
-| LLM client | Official OpenAI SDK against Fireworks' OpenAI-compatible endpoint | `openai@7.79.0` |
+| LLM client | Official OpenAI SDK; `gpt-6-luna` default, optional explicit Fireworks endpoint | `openai@7.79.0` |
 | Schema validation | Zod | `zod@4.6.7` |
 | Subprocesses | `execa` | `execa@10.2.1` |
 | CLI | `commander` | `commander@15.1.0` |
@@ -58,16 +58,16 @@ Scanning is an internal step of `run`; it is not a separate top-level command in
 
 `.env.example` defines:
 
-* `FIREWORKS_API_KEY`
-* `FIREWORKS_BASE_URL=https://api.fireworks.ai/inference/v1`
-* `FIREWORKS_MODEL=accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast`
+* `OPENAI_API_KEY` for the default `gpt-6-luna` model
+* Optional `OPENAI_BASE_URL` for a compatible endpoint
+* `FIREWORKS_API_KEY`, `FIREWORKS_BASE_URL`, and `FIREWORKS_MODEL` for the explicit alternate provider
 * `SIDECAR_MAX_FILES_CHANGED=2`
 * `SIDECAR_MAX_LINES_CHANGED=60`
 * `SIDECAR_MAX_RETRIES=2`
 * `SIDECAR_COMMAND_TIMEOUT_MS=120000`
 * Optional per-million USD rates for cost estimates
 
-`.env` is gitignored. The local `.env` currently contains `NEXUS_API_KEY`; Fireworks variables still need to be filled in before live inference. No secret values are copied into docs or reports.
+`.env` is gitignored. Keyless `verify` and `demo` need no model credentials. Model-backed repair/review uses OpenAI Luna by default or explicitly configured Fireworks; no local secret values belong in docs or reports.
 
 ## 6. npm Scripts
 
@@ -91,7 +91,6 @@ Scanning is an internal step of `run`; it is not a separate top-level command in
 * ESLint: `10.17.0`
 * Vitest: `5.1.2`
 * `tsx`: `4.23.16`
-* Nexus CLI: present at `C:\Users\HP\.local\bin\nexus.cmd`
 * VS Code CLI: present
 * GitHub CLI: present
 * npm audit: 0 vulnerabilities at install time

@@ -60,7 +60,7 @@
 | E-01 | Original one-line install omitted `eslint`, `@eslint/js`, `typescript-eslint`, and `globals` even though ESLint is an oracle. | Installed ESLint 10 + `typescript-eslint` 8 + `@eslint/js` + `globals`; flat config added at `eslint.config.js`. |
 | E-02 | Latest npm `typescript` is 6.x, while the locked stack says TypeScript 5. | Pinned `typescript@5.9.3`; strict config at `tsconfig.json`. |
 | E-03 | `@types/node` latest is 26.x, while the runtime is Node 24.16.0. | Pinned `@types/node@^24`; package engine is `>=22`. |
-| E-04 | `.env` originally contained `NEXUS_API_KEY` but no Fireworks variables. | Added Fireworks base URL/model defaults and an empty `FIREWORKS_API_KEY` placeholder to local `.env` and `.env.example`; `.env` is gitignored. The API key must be supplied before live inference. |
+| E-04 | Model credentials were treated as mandatory for all commands. | Keyless `verify` and `demo` run locally. Model-backed repair/review default to `gpt-6-luna` through the existing OpenAI SDK and `OPENAI_API_KEY`; Fireworks remains an explicit alternate when both its key and model are set. |
 | E-05 | No frontend build, Docker, Postgres, LangGraph, or native SQLite should be introduced. | Explicitly skipped; state uses atomic JSON + append-only JSONL; report uses self-contained HTML. |
 
 ## Recommended Order Before Coding
