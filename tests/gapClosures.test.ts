@@ -15,7 +15,9 @@ import {
   isGeneratedPath,
 } from "../src/oracles/blastRadius.js";
 import {
+  estimateModelCostUsd,
   ModelConfigError,
+  validateModelId,
   validateStartupModelConfig,
 } from "../src/proposer/router.js";
 import {
@@ -32,8 +34,16 @@ import { cleanupTempDir, createTempDir } from "./helpers.js";
 
 const temporaryDirs: string[] = [];
 const envKeys = [
+  "FIREWORKS_API_KEY",
+  "FIREWORKS_BASE_URL",
+  "FIREWORKS_INPUT_USD_PER_MILLION",
   "FIREWORKS_MODEL",
+  "FIREWORKS_OUTPUT_USD_PER_MILLION",
+  "OPENAI_API_KEY",
+  "OPENAI_BASE_URL",
+  "SIDECAR_FAST_INPUT_USD_PER_MILLION",
   "SIDECAR_FAST_MODEL",
+  "SIDECAR_FAST_OUTPUT_USD_PER_MILLION",
   "SIDECAR_STRONG_MODEL",
   "SIDECAR_KNOWN_MODELS",
 ] as const;
@@ -256,9 +266,11 @@ describe("startup model validation", () => {
     for (const key of envKeys) {
       delete process.env[key];
     }
-    expect(validateStartupModelConfig().strong.modelId).toContain(
-      "accounts/fireworks/",
-    );
+    expect(validateStartupModelConfig().strong.modelId).toBe("gpt-6-luna");
+    expect(validateModelId("gpt-6-luna", "strong tasks")).toBe("gpt-6-luna");
+    process.env.SIDECAR_FAST_INPUT_USD_PER_MILLION = "0.1";
+    process.env.SIDECAR_FAST_OUTPUT_USD_PER_MILLION = "0.2";
+    expect(estimateModelCostUsd(10, 20, "fast")).toBeCloseTo(0.000005, 12);
 
     expect(() =>
       validateStartupModelConfig({ fallbackModel: "unknown" }),
@@ -267,6 +279,7 @@ describe("startup model validation", () => {
       validateStartupModelConfig({ fallbackModel: "bad model id" }),
     ).toThrow(/Invalid model ID/);
 
+    process.env.FIREWORKS_API_KEY = "fw-test-key";
     process.env.FIREWORKS_MODEL = "accounts/fireworks/models/allowed";
     process.env.SIDECAR_KNOWN_MODELS = "accounts/fireworks/models/other";
     expect(() => validateStartupModelConfig()).toThrow(/Unknown model ID/);

@@ -17,6 +17,8 @@ export const DEFAULT_FIREWORKS_BASE_URL =
 export const DEFAULT_FIREWORKS_MODEL =
   "accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast";
 
+export const DEFAULT_OPENAI_MODEL = "gpt-6-luna";
+
 export const FAST_MODEL_TASKS: ReadonlySet<ModelTask> = new Set([
   "pr_summary",
   "risk_triage",
@@ -141,10 +143,16 @@ export function resolveModelForTask(
   > = {},
 ): ModelRoute {
   const tier: ModelTier = FAST_MODEL_TASKS.has(task) ? "fast" : "strong";
+  const fireworksModel = process.env.FIREWORKS_MODEL?.trim();
+  const fireworksExplicitlyConfigured =
+    Boolean(process.env.FIREWORKS_API_KEY?.trim()) &&
+    Boolean(fireworksModel) &&
+    !process.env.OPENAI_API_KEY?.trim();
   const fallbackModel =
     options.fallbackModel?.trim() ||
-    process.env.FIREWORKS_MODEL?.trim() ||
-    DEFAULT_FIREWORKS_MODEL;
+    (fireworksExplicitlyConfigured
+      ? fireworksModel || DEFAULT_OPENAI_MODEL
+      : DEFAULT_OPENAI_MODEL);
 
   const modelId =
     tier === "fast"
@@ -172,13 +180,13 @@ export function validateModelId(modelId: string, label: string): string {
 
   if (trimmed.length === 0) {
     throw new ModelConfigError(
-      `Missing model ID for ${label}. Set FIREWORKS_MODEL (or SIDECAR_FAST_MODEL / SIDECAR_STRONG_MODEL) or pass --model before running.`,
+      `Missing model ID for ${label}. Set SIDECAR_FAST_MODEL / SIDECAR_STRONG_MODEL or pass --model before running.`,
     );
   }
 
   if (/\s/.test(trimmed) || PLACEHOLDER_MODEL_IDS.has(trimmed.toLowerCase())) {
     throw new ModelConfigError(
-      `Invalid model ID for ${label}: ${JSON.stringify(trimmed)}. Provide a real Fireworks model ID.`,
+      `Invalid model ID for ${label}: ${JSON.stringify(trimmed)}. Provide a model ID supported by the configured provider.`,
     );
   }
 
