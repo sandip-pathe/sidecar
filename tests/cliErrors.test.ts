@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { getCliErrorHints, writeVerboseDiagnostic } from "../src/cliDiagnostics.js";
+import {
+  getCliErrorHints,
+  getVerifyOracleHints,
+  redactCliDiagnostic,
+  writeVerboseDiagnostic,
+} from "../src/cliDiagnostics.js";
 import { cleanupTempDir, createTempDir } from "./helpers.js";
 
 describe("CLI verbose diagnostics", () => {
@@ -30,5 +35,15 @@ describe("CLI verbose diagnostics", () => {
     expect(getCliErrorHints(new Error("FIREWORKS_API_KEY is required"), "run").join(" ")).toContain("FIREWORKS_API_KEY");
     expect(getCliErrorHints(new Error("Request timed out"), "review").join(" ")).toContain("Check network");
     expect(getCliErrorHints(new Error("Unsupported language"), "verify").join(" ")).toContain("--test-cmd");
+  });
+
+  it("redacts error text and gives verify-specific runner guidance", () => {
+    expect(redactCliDiagnostic("OPENAI_API_KEY=private sk-demo-secret")).not.toContain("private");
+    const hints = getVerifyOracleHints([
+      { gate: "tests", status: "skipped_no_runner" },
+      { gate: "typecheck", status: "timeout" },
+    ]).join(" ");
+    expect(hints).toContain("--test-cmd");
+    expect(hints).toContain("--timeout-ms 300000");
   });
 });

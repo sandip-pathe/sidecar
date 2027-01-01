@@ -1,5 +1,6 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
+import { redactSecrets } from "./redact.js";
 
 const SAFE_ERROR_CLASSES = new Set([
   "AbortError", "AggregateError", "CommanderError", "Error", "EvalError",
@@ -58,6 +59,32 @@ export function getCliErrorHints(error: unknown, command: string): string[] {
   }
   if (/unsupported (?:language|toolchain|runtime)|no (?:test|lint|typecheck) script found|no .*runner|no .*script found|spawn .*ENOENT|command not found/i.test(detail)) {
     hints.push('No default runner was detected. Add the needed package.json scripts or pass `sidecar verify --repo . --test-cmd "<test command>" --typecheck-cmd "<typecheck command>" --lint-cmd "<lint command>"`.');
+  }
+  return hints;
+}
+
+export function redactCliDiagnostic(message: string): string {
+  return redactSecrets(message)
+    .replace(/\b([A-Z0-9_]*(?:API[_-]?KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL)[A-Z0-9_]*)\s*[:=]\s*("[^"]*"|'[^']*'|[^\s,;]+)/gi, "$1=[REDACTED]")
+    .replace(/[\r\n]+/g, " ");
+}
+
+export function getVerifyOracleHints(
+  oracles: readonly { gate: string; status: string }[],
+): string[] {
+  const flags: Record<string, string> = {
+    tests: "--test-cmd",
+    typecheck: "--typecheck-cmd",
+    lint: "--lint-cmd",
+  };
+  const hints: string[] = [];
+  for (const oracle of oracles) {
+    const flag = flags[oracle.gate];
+    if (oracle.status === "skipped_no_runner" && flag !== undefined) {
+      hints.push(`No ${oracle.gate} runner was detected. Add its package.json script or pass \`${flag} "<command>"\`; see \`sidecar verify --help\`.`);
+    } else if (oracle.status === "timeout") {
+      hints.push("An oracle timed out. Check its command or network, then retry with `sidecar verify --repo . --timeout-ms 300000`.");
+    }
   }
   return hints;
 }
