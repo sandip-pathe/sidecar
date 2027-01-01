@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { writeVerboseDiagnostic } from "../src/cliDiagnostics.js";
+import { getCliErrorHints, writeVerboseDiagnostic } from "../src/cliDiagnostics.js";
 import { cleanupTempDir, createTempDir } from "./helpers.js";
 
 describe("CLI verbose diagnostics", () => {
@@ -18,5 +18,11 @@ describe("CLI verbose diagnostics", () => {
     } finally {
       cleanupTempDir(cwd);
     }
+  });
+
+  it("suggests Git setup or cleanup only when the command needs it", () => {
+    expect(getCliErrorHints(new Error("not a git repository"), "verify").join(" ")).toContain("git -C <path> init");
+    expect(getCliErrorHints(new Error("dirty working tree"), "run").join(" ")).toContain("git stash push");
+    expect(getCliErrorHints(new Error("dirty working tree"), "verify")).toEqual([]);
   });
 });
