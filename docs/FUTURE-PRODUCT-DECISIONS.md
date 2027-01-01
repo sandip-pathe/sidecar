@@ -21,7 +21,7 @@ Even with a trigger, when is it *safe* to start? Options: explicit `sidecar nigh
 
 ## Worker key modes
 
-Today the worker uses the host Tirion subscription or `FIREWORKS_API_KEY`/`NEXUS_API_KEY`. Parked modes:
+Today the default worker uses the host Tirion subscription. Optional model-backed repair/review uses `OPENAI_API_KEY` for gpt-6-luna, or an explicitly configured `FIREWORKS_API_KEY` and `FIREWORKS_MODEL`. Parked modes:
 
 - **Our key** — Sidecar ships metered credits.
 - **BYOK** — current default, user's own provider key.
