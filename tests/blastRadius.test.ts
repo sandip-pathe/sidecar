@@ -105,10 +105,15 @@ describe("blastRadius", () => {
     expect(evaluation.reasons.join(" ")).toContain("Protected paths touched");
   });
 
-  it("allows only the two reviewed Sidecar workflows by default", () => {
+  it("allows only reviewed Sidecar workflows and the tracked env template", () => {
     expect(isProtectedPath(".github/workflows/sidecar.yml")).toBe(false);
     expect(isProtectedPath(".github/workflows/sidecar-pr.yml")).toBe(false);
     expect(isProtectedPath(".github/workflows/ci.yml")).toBe(true);
+    expect(isProtectedPath(".env.example")).toBe(false);
+    expect(isProtectedPath(".env")).toBe(true);
+    expect(isProtectedPath(".env.local")).toBe(true);
+    expect(isProtectedPath(".env.production")).toBe(true);
+    expect(isProtectedPath(".env.example", [".env*"])).toBe(true);
     expect(
       isProtectedPath(".github/workflows/sidecar.yml", [".github/workflows/**"]),
     ).toBe(true);
