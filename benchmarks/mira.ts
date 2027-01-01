@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, relative, resolve } from "node:path";
 import { execa } from "execa";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 import { applyPatchEdits } from "../src/patch.js";
@@ -176,10 +176,12 @@ class MiraAgentProposer implements Proposer {
     let proposal = completion.data;
 
     if (this.selfCheck) {
+      let patchApplicationError: string | undefined;
       try {
         applyPatchEdits(request.repoPath, completion.data.edits);
-      } catch {
-        // Keep going; the final grading will report any failed edit.
+      } catch (error) {
+        patchApplicationError =
+          error instanceof Error ? error.message : String(error);
       }
       const updatedContent = readFileSync(
         join(request.repoPath, request.issue.filePath),
@@ -200,6 +202,7 @@ class MiraAgentProposer implements Proposer {
             issue: request.issue,
             filePath: request.issue.filePath,
             updatedFileContent: updatedContent,
+            patchApplicationError: patchApplicationError ?? null,
           }),
         },
       ];
@@ -560,9 +563,13 @@ function renderMarkdown(summary: MiraBenchmarkSummary): string {
 export async function runMiraBenchmark(
   options: RunMiraBenchmarkOptions = {},
 ): Promise<MiraBenchmarkResult> {
-  const sourceRepo = resolve(
-    options.sourceRepo ?? "D:\\s\\mira-demo-run",
-  );
+  const requestedSourceRepo = options.sourceRepo?.trim();
+  if (!requestedSourceRepo) {
+    throw new Error(
+      'Missing Mira source repository. Run `npm run bench:mira -- --source "<git-repo-path>"`.',
+    );
+  }
+  const sourceRepo = resolve(requestedSourceRepo);
   const runsDir = resolve(options.runsDir ?? "runs");
   const benchmarkRunId = `mira-benchmark-${new Date()
     .toISOString()
@@ -622,15 +629,15 @@ export async function runMiraBenchmark(
       generatedAt: new Date().toISOString(),
       benchmarkRunId,
       model,
-      sourceRepo,
+      sourceRepo: basename(sourceRepo),
       tasks: MIRA_TASKS,
       arms: {
         regular,
         sidecar: sidecar.metrics,
         selfCheck,
       },
-      sidecarReportPath: sidecar.reportPath,
-      sidecarHtmlReportPath: sidecar.htmlReportPath,
+      sidecarReportPath: relative(process.cwd(), sidecar.reportPath),
+      sidecarHtmlReportPath: relative(process.cwd(), sidecar.htmlReportPath),
     };
     const markdown = renderMarkdown(summary);
     const jsonPath = join(runDir, "summary.json");
