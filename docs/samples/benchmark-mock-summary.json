@@ -57,6 +57,6 @@
     "modelId": "mock-model",
     "elapsedMs": 2959
   },
-  "sidecarReportPath": "D:\\s\\chiku\\runs\\benchmark-2026-12-19T17-15-13-092Z\\sidecar\\sidecar-run\\MORNING_REPORT.md",
-  "sidecarHtmlReportPath": "D:\\s\\chiku\\runs\\benchmark-2026-12-19T17-15-13-092Z\\sidecar\\sidecar-run\\morning-report.html"
+  "sidecarReportPath": "runs/benchmark-2026-12-19T17-15-13-092Z/sidecar/sidecar-run/MORNING_REPORT.md",
+  "sidecarHtmlReportPath": "runs/benchmark-2026-12-19T17-15-13-092Z/sidecar/sidecar-run/morning-report.html"
 }
