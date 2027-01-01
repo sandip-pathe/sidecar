@@ -47,8 +47,9 @@ describe("drop-in GitHub Actions", () => {
     expect(workflow).toContain("processed_status");
     expect(workflow).toContain("review_verdict");
     expect(workflow).toContain("auto_merge_eligible");
+    expect(workflow).toContain("OPENAI_API_KEY");
+    expect(workflow).toContain("OPENAI_BASE_URL");
     expect(workflow).toContain("FIREWORKS_API_KEY");
-    expect(workflow).toContain("NEXUS_API_KEY");
     expect(workflow).toContain("GITHUB_STEP_SUMMARY");
   });
 
