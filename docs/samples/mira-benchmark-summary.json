@@ -2,7 +2,7 @@
   "generatedAt": "2026-12-21T01:00:58.674Z",
   "benchmarkRunId": "mira-benchmark-2026-12-21T00-56-36-261Z",
   "model": "deepseek-v4p1-flash-1017-ultrafast",
-  "sourceRepo": "D:\\s\\mira-demo-run",
+  "sourceRepo": "mira-demo-run",
   "tasks": [
     {
       "key": "android_empty_catch",
@@ -104,6 +104,6 @@
       ]
     }
   },
-  "sidecarReportPath": "D:\\s\\chiku\\runs\\mira-benchmark-2026-12-21T00-56-36-261Z\\sidecar\\mira-sidecar\\MORNING_REPORT.md",
-  "sidecarHtmlReportPath": "D:\\s\\chiku\\runs\\mira-benchmark-2026-12-21T00-56-36-261Z\\sidecar\\mira-sidecar\\morning-report.html"
+  "sidecarReportPath": "runs/mira-benchmark-2026-12-21T00-56-36-261Z/sidecar/mira-sidecar/MORNING_REPORT.md",
+  "sidecarHtmlReportPath": "runs/mira-benchmark-2026-12-21T00-56-36-261Z/sidecar/mira-sidecar/morning-report.html"
 }
