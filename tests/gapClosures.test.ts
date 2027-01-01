@@ -271,6 +271,15 @@ describe("startup model validation", () => {
     process.env.SIDECAR_FAST_INPUT_USD_PER_MILLION = "0.1";
     process.env.SIDECAR_FAST_OUTPUT_USD_PER_MILLION = "0.2";
     expect(estimateModelCostUsd(10, 20, "fast")).toBeCloseTo(0.000005, 12);
+    delete process.env.SIDECAR_FAST_INPUT_USD_PER_MILLION;
+    delete process.env.SIDECAR_FAST_OUTPUT_USD_PER_MILLION;
+    process.env.OPENAI_API_KEY = "openai-test-key";
+    process.env.FIREWORKS_API_KEY = "fw-test-key";
+    process.env.FIREWORKS_INPUT_USD_PER_MILLION = "0.3";
+    process.env.FIREWORKS_OUTPUT_USD_PER_MILLION = "1.2";
+    expect(estimateModelCostUsd(1_000_000, 1_000_000, "fast")).toBe(0);
+    delete process.env.OPENAI_API_KEY;
+    expect(estimateModelCostUsd(1_000_000, 1_000_000, "fast")).toBe(1.5);
 
     expect(() =>
       validateStartupModelConfig({ fallbackModel: "unknown" }),
