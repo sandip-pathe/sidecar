@@ -419,7 +419,7 @@ export function createCIFixContext(
   const proposer =
     options.proposer ??
     new FireworksProposer({
-      model: process.env.SIDECAR_STRONG_MODEL ?? process.env.FIREWORKS_MODEL,
+      model: process.env.SIDECAR_STRONG_MODEL,
     });
 
   return {
