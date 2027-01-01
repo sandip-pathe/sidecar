@@ -148,6 +148,25 @@ describe("blastRadius", () => {
     }
   });
 
+  it("allows only the reviewed demo GIF binary", () => {
+    const allowed = evaluateBlastRadius(
+      stats([{ path: "docs/assets/sidecar-demo.gif", linesAdded: 0, binary: true }]),
+    );
+    expect(allowed.passed).toBe(true);
+
+    const rejected = evaluateBlastRadius(
+      stats([
+        { path: "docs/assets/sidecar-demo.gif", linesAdded: 0, binary: true },
+        { path: "docs/assets/other.gif", linesAdded: 0, binary: true },
+      ]),
+    );
+    expect(rejected.passed).toBe(false);
+    expect(rejected.reasons.join(" ")).toContain(
+      "Binary files changed: docs/assets/other.gif",
+    );
+    expect(rejected.reasons.join(" ")).not.toContain("sidecar-demo.gif");
+  });
+
   it("allows normal source paths and supports custom limits", () => {
     const evaluation = evaluateBlastRadius(
       stats([
