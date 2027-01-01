@@ -86,36 +86,30 @@ export function parse(input) {
 }
 ```
 
-## How it works
+## How verification works
 
-```mermaid
-flowchart LR
-  Scout["Scout<br/>local scanners"] --> Queue["Prioritized queue"]
-  Queue --> Mechanic["Mechanic<br/>sidecar/issue-id + headless worker"]
-  Mechanic --> Gatekeeper["Gatekeeper<br/>5 deterministic oracles"]
-  Gatekeeper -->|pass| Commit["Commit on sidecar/issue-id"]
-  Gatekeeper -->|fail| Quarantine["Rollback + quarantine evidence"]
-  Commit --> Report["Morning report + optional webhook"]
-  Quarantine --> Report
-```
+Sidecar compares the current diff with a base ref, runs deterministic checks, and reports the result. The checks include blast-radius limits, lint, typecheck, the repository's test command, and selected slop patterns. A missing test runner is not treated as a pass. Model-backed repair is a separate optional workflow; the local `verify` command does not call a model.
 
-1. **Scout** runs local lint/typecheck/failing-test/slop scanners, deduplicates findings, and persists a prioritized queue.
-2. **Mechanic** checks out `sidecar/<issue-id>`, builds a structured issue/file/constraint prompt, and runs the headless coding worker (`tirion --prompt` by default) with a scrubbed environment and timeout.
-3. **Gatekeeper** runs `blast_radius`, `lint`, `typecheck`, `tests` (with a one-shot flake rerun filter), and `slop_detector`. A clean patch is committed on its isolated branch; any failure is rolled back and quarantined with exact evidence. `main` is never touched.
+The repair workflow uses isolated Git branches to contain proposed changes, then runs the checks before keeping a fix. Branch isolation helps protect the main branch; it is not an OS-level sandbox.
 
-The same five oracles also power `sidecar verify`, `review`, and `ci-fix` on any PR or failing CI log.
+<details>
+<summary><strong>Internal repair stages</strong></summary>
+
+The implementation names its stages Scout (finding issues), Mechanic (attempting a repair), and Gatekeeper (running deterministic checks). These are internal names; users can start with the CLI outcomes and exit codes.
+
+</details>
 
 ## How Sidecar compares
 
 | | Unconstrained coding agent | Hosted AI review bots | **Sidecar** |
 | --- | --- | --- | --- |
-| Runs real tests before commit | Sometimes | No — comments only | **Always** |
+| Runs repository tests when a test command is available | Sometimes | No — comments only | **Yes** |
 | Deterministic AST slop gates | No | Varies | **5 gates** |
 | Catches `@ts-ignore`, `as any`, empty `catch {}`, `.skip` | No | Varies | **Yes** |
 | Catches Python `except: pass`, `.skip`, `# noqa` | No | Varies | **Yes** |
 | Flags `AGENTS.md` / `CLAUDE.md` tampering | No | No | **Agentic Security rules** |
 | Rollback proof on failure | No | No | **Targeted rollback + quarantine** |
-| Code leaves your machine | Depends on agent | Yes, to the vendor | **No — local-first** |
+| Model context leaves your machine | Depends on agent | Yes, to the vendor | **Only for configured model-backed calls; verify/demo stay local** |
 | Overnight bounded crew | No | No | **Yes, with budget and time caps** |
 | Open source | No | No | **MIT** |
 
