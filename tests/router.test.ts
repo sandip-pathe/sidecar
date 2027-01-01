@@ -46,11 +46,31 @@ function completionResponse(
 }
 
 describe("two-tier model router", () => {
-  const previousEnv = { ...process.env };
+  const envKeys = [
+    "OPENAI_API_KEY",
+    "OPENAI_BASE_URL",
+    "FIREWORKS_API_KEY",
+    "FIREWORKS_BASE_URL",
+    "FIREWORKS_MODEL",
+    "FIREWORKS_INPUT_USD_PER_MILLION",
+    "FIREWORKS_OUTPUT_USD_PER_MILLION",
+    "SIDECAR_FAST_MODEL",
+    "SIDECAR_STRONG_MODEL",
+    "SIDECAR_FAST_INPUT_USD_PER_MILLION",
+    "SIDECAR_FAST_OUTPUT_USD_PER_MILLION",
+  ] as const;
+  const previousEnv = Object.fromEntries(
+    envKeys.map((key) => [key, process.env[key]]),
+  ) as Record<(typeof envKeys)[number], string | undefined>;
 
   afterEach(() => {
-    for (const [key, value] of Object.entries(previousEnv)) {
-      process.env[key] = value;
+    for (const key of envKeys) {
+      const value = previousEnv[key];
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
     }
   });
 
@@ -88,6 +108,8 @@ describe("two-tier model router", () => {
   it("falls back to FIREWORKS_MODEL when a tier-specific model is not configured", () => {
     delete process.env.SIDECAR_FAST_MODEL;
     delete process.env.SIDECAR_STRONG_MODEL;
+    delete process.env.OPENAI_API_KEY;
+    process.env.FIREWORKS_API_KEY = "fw-test-key";
     process.env.FIREWORKS_MODEL = "fallback-model";
 
     expect(resolveModelForTask("pr_summary").modelId).toBe("fallback-model");
