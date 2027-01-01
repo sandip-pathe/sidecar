@@ -25,12 +25,6 @@ export interface DoctorOptions {
 }
 
 const MIN_NODE_MAJOR = 22;
-const MODEL_KEY_NAMES = [
-  "FIREWORKS_API_KEY",
-  "NEXUS_API_KEY",
-  "OPENAI_API_KEY",
-] as const;
-
 function isSet(value: string | undefined): boolean {
   return value !== undefined && value.trim().length > 0;
 }
@@ -80,19 +74,23 @@ export function runDoctor(options: DoctorOptions): DoctorResult {
         },
   );
 
-  const configuredKeys = MODEL_KEY_NAMES.filter((name) => isSet(env[name]));
+  const openAiKeySet = isSet(env.OPENAI_API_KEY);
+  const fireworksConfigured =
+    isSet(env.FIREWORKS_API_KEY) && isSet(env.FIREWORKS_MODEL);
   checks.push(
-    configuredKeys.length > 0
+    openAiKeySet || fireworksConfigured
       ? {
           name: "keys",
           status: "pass",
-          detail: `${configuredKeys.join(", ")} set`,
+          detail: openAiKeySet
+            ? "OPENAI_API_KEY set"
+            : "FIREWORKS_API_KEY and FIREWORKS_MODEL set",
         }
       : {
           name: "keys",
-          status: "fail",
+          status: "warn",
           detail:
-            "no model key set (set FIREWORKS_API_KEY or NEXUS_API_KEY in .env)",
+            "Model-backed features are optional; add OPENAI_API_KEY for gpt-6-luna, or both FIREWORKS_API_KEY and FIREWORKS_MODEL for the explicit Fireworks provider. Keyless verification and demo still work.",
         },
   );
 
