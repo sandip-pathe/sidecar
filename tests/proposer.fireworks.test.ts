@@ -139,10 +139,10 @@ describe("FireworksProposer", () => {
   });
 
   it("counts exact tokens and cost across validation retries", async () => {
-    const previousInputRate = process.env.FIREWORKS_INPUT_USD_PER_MILLION;
-    const previousOutputRate = process.env.FIREWORKS_OUTPUT_USD_PER_MILLION;
-    process.env.FIREWORKS_INPUT_USD_PER_MILLION = "0.30";
-    process.env.FIREWORKS_OUTPUT_USD_PER_MILLION = "1.20";
+    const previousInputRate = process.env.SIDECAR_STRONG_INPUT_USD_PER_MILLION;
+    const previousOutputRate = process.env.SIDECAR_STRONG_OUTPUT_USD_PER_MILLION;
+    process.env.SIDECAR_STRONG_INPUT_USD_PER_MILLION = "0.30";
+    process.env.SIDECAR_STRONG_OUTPUT_USD_PER_MILLION = "1.20";
 
     const { fetch, calls } = createFetchSpy([
       "not json",
@@ -180,15 +180,15 @@ describe("FireworksProposer", () => {
       });
     } finally {
       if (previousInputRate === undefined) {
-        delete process.env.FIREWORKS_INPUT_USD_PER_MILLION;
+        delete process.env.SIDECAR_STRONG_INPUT_USD_PER_MILLION;
       } else {
-        process.env.FIREWORKS_INPUT_USD_PER_MILLION = previousInputRate;
+        process.env.SIDECAR_STRONG_INPUT_USD_PER_MILLION = previousInputRate;
       }
 
       if (previousOutputRate === undefined) {
-        delete process.env.FIREWORKS_OUTPUT_USD_PER_MILLION;
+        delete process.env.SIDECAR_STRONG_OUTPUT_USD_PER_MILLION;
       } else {
-        process.env.FIREWORKS_OUTPUT_USD_PER_MILLION = previousOutputRate;
+        process.env.SIDECAR_STRONG_OUTPUT_USD_PER_MILLION = previousOutputRate;
       }
     }
 
