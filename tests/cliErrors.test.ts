@@ -25,4 +25,10 @@ describe("CLI verbose diagnostics", () => {
     expect(getCliErrorHints(new Error("dirty working tree"), "run").join(" ")).toContain("git stash push");
     expect(getCliErrorHints(new Error("dirty working tree"), "verify")).toEqual([]);
   });
+
+  it("suggests key, timeout, and unsupported-runner remedies", () => {
+    expect(getCliErrorHints(new Error("FIREWORKS_API_KEY is required"), "run").join(" ")).toContain("FIREWORKS_API_KEY");
+    expect(getCliErrorHints(new Error("Request timed out"), "review").join(" ")).toContain("Check network");
+    expect(getCliErrorHints(new Error("Unsupported language"), "verify").join(" ")).toContain("--test-cmd");
+  });
 });
