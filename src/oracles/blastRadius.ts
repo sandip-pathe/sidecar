@@ -28,6 +28,9 @@ const REPO_MAINTAINED_PATHS = new Set([
   ".github/workflows/sidecar-pr.yml",
 ]);
 
+// Keep the reviewed README demo GIF as the only permitted binary change.
+const ALLOWED_BINARY_PATHS = new Set(["docs/assets/sidecar-demo.gif"]);
+
 export const DEFAULT_GENERATED_PATTERNS: readonly string[] = [
   "dist/**",
   "build/**",
@@ -150,6 +153,9 @@ export function evaluateBlastRadius(
   const binaryFiles = stats.files
     .filter((file) => file.binary)
     .map((file) => normalizePath(file.path));
+  const blockedBinaryFiles = binaryFiles.filter(
+    (filePath) => !ALLOWED_BINARY_PATHS.has(filePath),
+  );
   const generatedFiles = normalizedPaths.filter((filePath) =>
     isGeneratedPath(filePath),
   );
@@ -171,8 +177,8 @@ export function evaluateBlastRadius(
     reasons.push(`Protected paths touched: ${protectedFiles.join(", ")}`);
   }
 
-  if (binaryFiles.length > 0) {
-    reasons.push(`Binary files changed: ${binaryFiles.join(", ")}`);
+  if (blockedBinaryFiles.length > 0) {
+    reasons.push(`Binary files changed: ${blockedBinaryFiles.join(", ")}`);
   }
 
   if (generatedFiles.length > 0) {
