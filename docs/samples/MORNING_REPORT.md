@@ -1,7 +1,7 @@
 # Sidecar Morning Report
 
 **Shift:** `sidecar-mxuo5v67-y7oxt5`
-**Repo:** `D:\s\chiku`
+**Repo:** `example-repo`
 **Model:** `deepseek-v4p1-flash-1017-ultrafast`
 
 ## Needs You
