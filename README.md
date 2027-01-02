@@ -27,7 +27,7 @@ Sidecar is an open-source CLI for running deterministic checks on repository cha
   <a href="https://github.com/sandip-pathe/sidecar/actions/workflows/sidecar.yml"><img alt="Sidecar CI" src="https://github.com/sandip-pathe/sidecar/actions/workflows/sidecar.yml/badge.svg"></a>
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-22c55e">
   <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-339933">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-227%20passing-22c55e">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-251%20passing-22c55e">
   <a href="https://sandip-pathe.github.io/sidecar-night-shift-hackathon/"><img alt="Landing page" src="https://img.shields.io/badge/landing-page-38bdf8"></a>
 </p>
 
@@ -107,7 +107,7 @@ The implementation names its stages Scout (finding issues), Mechanic (attempting
 | Deterministic AST slop gates | No | Varies | **5 gates** |
 | Catches `@ts-ignore`, `as any`, empty `catch {}`, `.skip` | No | Varies | **Yes** |
 | Catches Python `except: pass`, `.skip`, `# noqa` | No | Varies | **Yes** |
-| Flags `AGENTS.md` / `CLAUDE.md` tampering | No | No | **Agentic Security rules** |
+| Flags selected secret-exfiltration, approval-bypass, and finding-suppression patterns in agent instructions | No | No | **Targeted Agentic Security rules** |
 | Rollback proof on failure | No | No | **Targeted rollback + quarantine** |
 | Model context leaves your machine | Depends on agent | Yes, to the vendor | **Only for configured model-backed calls; verify/demo stay local** |
 | Overnight bounded crew | No | No | **Yes, with budget and time caps** |

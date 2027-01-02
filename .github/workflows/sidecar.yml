@@ -27,4 +27,4 @@ jobs:
       - name: Run keyless Sidecar verification
         env:
           SIDECAR_BASE_BRANCH: ${{ github.event.pull_request.base.ref || github.event.repository.default_branch }}
-        run: npx -y @sandip-pathe/sidecar verify --repo . --base-ref "origin/${SIDECAR_BASE_BRANCH}" --json --timeout-ms 300000
+        run: npm run sidecar -- verify --repo . --base-ref "origin/${SIDECAR_BASE_BRANCH}" --json --timeout-ms 300000
