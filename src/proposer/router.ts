@@ -120,6 +120,10 @@ function rateFor(
     return tierRate;
   }
 
+  if (!fireworksProviderConfigured()) {
+    return null;
+  }
+
   const fallbackRate = Number.parseFloat(
     process.env[`FIREWORKS_${kind}_USD_PER_MILLION`] ?? "",
   );
