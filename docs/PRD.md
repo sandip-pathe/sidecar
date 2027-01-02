@@ -280,4 +280,3 @@ export interface ShiftState {
 
 * \[ \] `slopDetector.test.ts` proves every slop rule, baseline exemption, and deterministic ordering; Morning Report shows all three Founder Truth sections with oracle evidence.
 * \[ \] `ProposerAdapter` interface cleanly separates Fireworks inference so after Stage 1 submission you can drop in **Tirion (`tirion --prompt`) + Omega (`@future-agi/omega-*`)** and kick off the mandatory 6-hour overnight run for MakeDevDays Nightshift.
-
