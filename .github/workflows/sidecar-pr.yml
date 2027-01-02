@@ -54,7 +54,7 @@ jobs:
 
       - name: Run Sidecar review
         id: sidecar
-        uses: ./action.yml
+        uses: ./
         env:
           FIREWORKS_API_KEY: ${{ secrets.FIREWORKS_API_KEY }}
           NEXUS_API_KEY: ${{ secrets.NEXUS_API_KEY }}
@@ -116,7 +116,7 @@ jobs:
         run: gh pr checkout "${{ github.event.issue.number }}"
 
       - name: Run Sidecar CI fix
-        uses: ./action.yml
+        uses: ./
         env:
           FIREWORKS_API_KEY: ${{ secrets.FIREWORKS_API_KEY }}
           NEXUS_API_KEY: ${{ secrets.NEXUS_API_KEY }}
