@@ -16,41 +16,24 @@ describe("drop-in GitHub Actions", () => {
     expect(action).not.toContain("sidecar_verified:");
   });
 
-  it("supports pull_request, failed workflow_run, and issue_comment triggers", () => {
-    const workflow = readRepoFile("examples/sidecar-pr.yml");
+  it("keeps the generated verification workflow keyless and read-only", () => {
+    const workflow = readRepoFile(".github/workflows/sidecar.yml");
 
     expect(workflow).toContain("pull_request:");
-    expect(workflow).toContain("workflow_run:");
-    expect(workflow).toContain("issue_comment:");
-    expect(workflow).toContain("conclusion == 'failure'");
-    expect(workflow).toContain("@sidecar fix CI");
-    expect(workflow).toContain("SIDECAR_APP_TOKEN");
-    expect(workflow).toContain(
-      "The default GITHUB_TOKEN does not trigger new workflow runs after a push",
-    );
+    expect(workflow).toContain("contents: read");
+    expect(workflow).toContain("Run keyless Sidecar verification");
+    expect(workflow).toContain("npm run sidecar -- verify");
+    expect(workflow).not.toContain("OPENAI_API_KEY");
+    expect(workflow).not.toContain("FIREWORKS_API_KEY");
   });
 
-  it("caps the overnight runner at six hours with until-complete", () => {
-    const workflow = readRepoFile("examples/sidecar-nightly.yml");
+  it("supports the keyless verify command and keeps model-backed commands explicit", () => {
+    const action = readRepoFile("action.yml");
 
-    expect(workflow).toContain("--until-complete");
-    expect(workflow).toContain("--max-hours 6");
-    expect(workflow).toContain("--max-cost-usd");
-    expect(workflow).toContain("timeout-minutes: 360");
-  });
-
-  it("wires the live PR workflow to action.yml and publishes all three signals", () => {
-    const workflow = readRepoFile(".github/workflows/sidecar-pr.yml");
-
-    expect(workflow).toContain("pull_request:");
-    expect(workflow).toContain("uses: ./action.yml");
-    expect(workflow).toContain("processed_status");
-    expect(workflow).toContain("review_verdict");
-    expect(workflow).toContain("auto_merge_eligible");
-    expect(workflow).toContain("OPENAI_API_KEY");
-    expect(workflow).toContain("OPENAI_BASE_URL");
-    expect(workflow).toContain("FIREWORKS_API_KEY");
-    expect(workflow).toContain("GITHUB_STEP_SUMMARY");
+    expect(action).toContain("verify \\");
+    expect(action).toContain("inputs.command == 'verify'");
+    expect(action).toContain("inputs.command == 'review'");
+    expect(action).toContain("inputs.command == 'ci-fix'");
   });
 
   it("keeps action.yml portable on Ubuntu runners", () => {

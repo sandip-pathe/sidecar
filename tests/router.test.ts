@@ -122,6 +122,8 @@ describe("two-tier model router", () => {
   });
 
   it("estimates USD cost from tier-specific and fallback per-million rates", () => {
+    delete process.env.OPENAI_API_KEY;
+    process.env.FIREWORKS_API_KEY = "fw-test-key";
     delete process.env.SIDECAR_FAST_INPUT_USD_PER_MILLION;
     delete process.env.SIDECAR_FAST_OUTPUT_USD_PER_MILLION;
     delete process.env.FIREWORKS_INPUT_USD_PER_MILLION;

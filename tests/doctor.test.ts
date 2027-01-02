@@ -1,5 +1,3 @@
-import { rmSync } from "node:fs";
-import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { runDoctor, type DoctorCheck } from "../src/doctor.js";
 import { runInit } from "../src/init.js";
@@ -130,8 +128,7 @@ describe("runDoctor", () => {
   it("warns (but stays ok) when gh, tirion, webhook, or shift.md are missing", () => {
     const repoPath = tempRepo("sidecar-doctor-warn-");
     runInit({ repoPath });
-    // Remove the default shift.md written by init to exercise the warn path.
-    rmSync(join(repoPath, ".sidecar/config/shift.md"), { force: true });
+    // No shift.md is created unless the user opts in to night runs.
 
     const result = runDoctor({
       repoPath,

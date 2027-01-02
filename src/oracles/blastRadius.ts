@@ -25,7 +25,6 @@ export const DEFAULT_PROTECTED_PATTERNS: readonly string[] = [
 const REPO_MAINTAINED_PATHS = new Set([
   ".env.example",
   ".github/workflows/sidecar.yml",
-  ".github/workflows/sidecar-pr.yml",
 ]);
 
 // Keep the reviewed README demo GIF as the only permitted binary change.

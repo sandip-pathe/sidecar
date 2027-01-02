@@ -119,7 +119,7 @@ export function runDoctor(options: DoctorOptions): DoctorResult {
       ? {
           name: "shift",
           status: "warn",
-          detail: "no .sidecar/config/shift.md (run `sidecar init` to set window/budget)",
+          detail: "optional night runs are not configured (run `sidecar init --night` to opt in); keyless verify and demo still work",
         }
       : {
           name: "shift",

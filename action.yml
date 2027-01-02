@@ -1,9 +1,9 @@
 name: Sidecar PR Verification
-description: Deterministic PR verification, living dashboard comment, and safe CI auto-fixing
+description: Keyless deterministic verification with optional model-backed PR review and CI repair
 
 inputs:
   command:
-    description: Sidecar command to run (review or ci-fix)
+    description: Sidecar command to run (verify, review, or ci-fix)
     required: false
     default: review
   repo:
@@ -77,6 +77,17 @@ runs:
     - name: Install Sidecar dependencies
       shell: bash
       run: npm ci --prefix "${{ github.action_path }}"
+
+    - name: Run Sidecar verification
+      id: verify
+      if: ${{ inputs.command == 'verify' }}
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      run: |
+        "${{ github.action_path }}/node_modules/.bin/tsx" "${{ github.action_path }}/src/cli.ts" verify \
+          --repo "$GITHUB_WORKSPACE/${{ inputs.repo }}" \
+          --base-ref "${{ inputs.base-ref }}" \
+          --json
 
     - name: Run Sidecar review
       id: review

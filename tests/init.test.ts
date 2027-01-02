@@ -40,7 +40,7 @@ describe("sidecar init", () => {
         ".sidecar/config/approve.md",
         ".sidecar/config/merge.md",
         ".sidecar/config/risk.md",
-        ".github/workflows/sidecar-pr.yml",
+        ".github/workflows/sidecar.yml",
       ]),
     );
     expect(result.agentsUpdated).toBe(true);
@@ -59,9 +59,16 @@ describe("sidecar init", () => {
       "utf8",
     );
     expect(mergePolicy).toContain("auto-merge: disabled");
-    expect(existsSync(join(repoPath, ".github/workflows/sidecar-pr.yml"))).toBe(
+    expect(existsSync(join(repoPath, ".github/workflows/sidecar.yml"))).toBe(
       true,
     );
+    const workflow = readFileSync(
+      join(repoPath, ".github/workflows/sidecar.yml"),
+      "utf8",
+    );
+    expect(workflow).toContain("command: verify");
+    expect(workflow).toContain("contents: read");
+    expect(workflow).not.toContain("OPENAI_API_KEY");
   });
 
   it("creates AGENTS.md when absent and is idempotent on rerun", () => {
@@ -93,7 +100,7 @@ describe("sidecar init", () => {
     writeRepoFile(repoPath, ".sidecar/config/merge.md", "custom merge\n");
     writeRepoFile(
       repoPath,
-      ".github/workflows/sidecar-pr.yml",
+      ".github/workflows/sidecar.yml",
       "custom workflow\n",
     );
 
@@ -103,10 +110,10 @@ describe("sidecar init", () => {
       "custom merge\n",
     );
     expect(
-      readFileSync(join(repoPath, ".github/workflows/sidecar-pr.yml"), "utf8"),
+      readFileSync(join(repoPath, ".github/workflows/sidecar.yml"), "utf8"),
     ).toBe("custom workflow\n");
     expect(result.skipped).toContain(".sidecar/config/merge.md");
-    expect(result.skipped).toContain(".github/workflows/sidecar-pr.yml");
+    expect(result.skipped).toContain(".github/workflows/sidecar.yml");
   });
 
   it("writes .sidecar/config/shift.md with defaults and keeps saved answers", () => {
