@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import chalk from "chalk";
-import { Command } from "commander";
+import { Command, CommanderError } from "commander";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
@@ -26,6 +26,11 @@ import { emitGitHubOutputs } from "./github/status.js";
 import { runBenchmark } from "../benchmarks/run.js";
 import { runVerify } from "./verify.js";
 import { runSidecarDemo } from "./demo.js";
+import {
+  getCliErrorHints,
+  redactCliDiagnostic,
+  writeVerboseDiagnostic,
+} from "./cliDiagnostics.js";
 import { runInitWizard } from "./onboarding.js";
 import { runDoctor } from "./doctor.js";
 import { resolveNightPlan, type NightPlan } from "./shiftConfig.js";
@@ -47,7 +52,36 @@ const program = new Command();
 program
   .name("sidecar")
   .description("AI proposes; deterministic oracles decide.")
-  .version("0.1.3");
+  .version("0.1.3")
+  .option(
+    "--verbose",
+    "write redacted CLI error details to .sidecar/logs/sidecar.log",
+  );
+program.exitOverride();
+
+function verboseRequested(): boolean {
+  return program.opts().verbose === true || process.argv.includes("--verbose");
+}
+
+function diagnosticCommandName(): string {
+  return process.argv.slice(2).find((argument) =>
+    program.commands.some((command) => command.name() === argument),
+  ) ?? "root";
+}
+
+function reportVerboseDiagnostic(error: unknown, exitStatus: number): void {
+  if (!verboseRequested()) return;
+  const written = writeVerboseDiagnostic(
+    error,
+    diagnosticCommandName(),
+    exitStatus,
+    process.cwd(),
+    true,
+  );
+  console.error(chalk.dim(written
+    ? "Verbose diagnostics: .sidecar/logs/sidecar.log"
+    : "Could not write verbose diagnostics to .sidecar/logs/sidecar.log."));
+}
 
 function printGateResult(issueId: string, result: OracleResult): void {
   const mark = result.passed ? chalk.green("✔") : chalk.red("✘");
@@ -1189,7 +1223,18 @@ program
   });
 
 program.parseAsync(process.argv).catch((error: unknown) => {
+  if (error instanceof CommanderError && error.exitCode === 0) {
+    process.exitCode = 0;
+    return;
+  }
+  const command = diagnosticCommandName();
   const message = error instanceof Error ? error.message : String(error);
-  console.error(chalk.red(`Sidecar error: ${message}`));
-  process.exitCode = 1;
+  const helpCommand = command === "root" ? "sidecar --help" : `sidecar ${command} --help`;
+  console.error(chalk.red(`Sidecar error: ${redactCliDiagnostic(message)}`));
+  console.error(chalk.dim(`Run \`${helpCommand}\` or \`sidecar doctor --repo .\` to troubleshoot.`));
+  for (const hint of getCliErrorHints(error, command)) {
+    console.error(chalk.dim(`Hint: ${hint}`));
+  }
+  reportVerboseDiagnostic(error, 2);
+  process.exitCode = 2;
 });
