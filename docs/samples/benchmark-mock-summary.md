@@ -14,6 +14,6 @@
 | Cost per verified fix | $0.0002 | $0.0002 |
 | Crash/resume recovery | PASS | N/A |
 
-**Sidecar report:** D:\s\chiku\runs\benchmark-2026-12-19T17-15-13-092Z\sidecar\sidecar-run\MORNING_REPORT.md
-**Sidecar HTML report:** D:\s\chiku\runs\benchmark-2026-12-19T17-15-13-092Z\sidecar\sidecar-run\morning-report.html
+**Sidecar report:** `runs/benchmark-2026-12-19T17-15-13-092Z/sidecar/sidecar-run/MORNING_REPORT.md`
+**Sidecar HTML report:** `runs/benchmark-2026-12-19T17-15-13-092Z/sidecar/sidecar-run/morning-report.html`
 
