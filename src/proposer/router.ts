@@ -276,7 +276,7 @@ export class ModelRouter {
 
     if (options.client === undefined && !apiKey) {
       throw new Error(
-        "Set FIREWORKS_API_KEY or NEXUS_API_KEY to use the Fireworks proposer.",
+        "Set OPENAI_API_KEY to use model-backed repair/review (PowerShell: $env:OPENAI_API_KEY = '<your-key>'). `sidecar verify` and `sidecar demo` need no key. For explicit Fireworks, set FIREWORKS_API_KEY and FIREWORKS_MODEL.",
       );
     }
 
