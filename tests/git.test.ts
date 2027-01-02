@@ -15,6 +15,7 @@ import {
   getLatestCommitInfo,
   getDiffStats,
   isSidecarCommit,
+  isSidecarRuntimePath,
   rollbackAttempt,
 } from "../src/git.js";
 import { cleanupTempDir, createTempDir, writeRepoFile } from "./helpers.js";
@@ -56,6 +57,71 @@ describe("git isolation and rollback", () => {
     await expect(createBranchIsolation(repoPath, "issue-dirty")).rejects.toThrow(
       "dirty working tree",
     );
+  });
+
+  it("ignores Sidecar runtime artifacts when checking cleanliness", async () => {
+    const repoPath = await createGitRepo();
+    writeRepoFile(
+      repoPath,
+      "runs/overnight-1/state.json",
+      "{}\n",
+    );
+    writeRepoFile(repoPath, "runs/sidecar-2026-12-22.log", "log\n");
+    writeRepoFile(repoPath, ".sidecar/state/crash-run.json", "{}\n");
+    writeRepoFile(repoPath, ".sidecar/logs/run.log", "log\n");
+
+    const snapshot = await createBranchIsolation(repoPath, "issue-runtime");
+
+    expect(snapshot.branch).toBe("sidecar/issue-runtime");
+    expect(await getCurrentBranch(repoPath)).toBe("sidecar/issue-runtime");
+  });
+
+  it("does not commit Sidecar runtime artifacts into a fix branch", async () => {
+    const repoPath = await createGitRepo();
+    const snapshot = await createBranchIsolation(repoPath, "issue-clean-commit");
+    writeRepoFile(repoPath, "runs/overnight-1/state.json", "{}\n");
+    writeRepoFile(repoPath, "src/a.ts", "export const a = 2;\n");
+
+    const { commitAll } = await import("../src/git.js");
+    await commitAll(repoPath, "fix: change a");
+    const committed = await execa(
+      "git",
+      ["show", "--name-only", "--pretty=format:", "HEAD"],
+      { cwd: repoPath },
+    );
+
+    expect(committed.stdout).toContain("src/a.ts");
+    expect(committed.stdout).not.toContain("runs/");
+    expect(snapshot.baseCommit).not.toBe("");
+  });
+
+  it("keeps tracked runs files when committing a fix and switches back to main", async () => {
+    const repoPath = await createGitRepo();
+    writeRepoFile(repoPath, "runs/.gitkeep", "");
+    writeRepoFile(repoPath, "runs/README.md", "# Runs\n");
+    await execa("git", ["add", "runs"], { cwd: repoPath });
+    await execa("git", ["commit", "-m", "track runs docs"], {
+      cwd: repoPath,
+    });
+    const snapshot = await createBranchIsolation(repoPath, "issue-runs-docs");
+    writeRepoFile(repoPath, "runs/sidecar-2026-12-22.log", "log\n");
+    writeRepoFile(repoPath, "src/a.ts", "export const a = 2;\n");
+
+    const { commitAll, switchBranch } = await import("../src/git.js");
+    await commitAll(repoPath, "fix: change a");
+    const committed = await execa(
+      "git",
+      ["show", "--name-only", "--pretty=format:", "HEAD"],
+      { cwd: repoPath },
+    );
+
+    expect(committed.stdout).toContain("src/a.ts");
+    expect(committed.stdout).not.toContain("runs/");
+    expect(existsSync(join(repoPath, "runs/.gitkeep"))).toBe(true);
+    expect(existsSync(join(repoPath, "runs/README.md"))).toBe(true);
+
+    await switchBranch(repoPath, snapshot.baseBranch);
+    expect(await getCurrentBranch(repoPath)).toBe("main");
   });
 
   it("isolates on sidecar/<issue-id>, reports diff stats, and safely rolls back", async () => {
@@ -129,6 +195,22 @@ describe("git isolation and rollback", () => {
     expect(pushArgs).not.toContain("--force");
     expect(pushArgs).not.toContain("--force-with-lease");
     expect(pushArgs).not.toContain("--amend");
+  });
+
+  it("identifies Sidecar runtime paths with normalized separators", () => {
+    expect(isSidecarRuntimePath("runs/overnight-1/state.json")).toBe(true);
+    expect(isSidecarRuntimePath(".sidecar/state/crash-run.json")).toBe(true);
+    expect(isSidecarRuntimePath(".sidecar/memory/notes.json")).toBe(true);
+    expect(isSidecarRuntimePath(".sidecar/logs/run.log")).toBe(true);
+
+    expect(isSidecarRuntimePath("runs\\overnight-1.log")).toBe(true);
+    expect(isSidecarRuntimePath(".\\.sidecar\\logs\\run.log")).toBe(true);
+    expect(isSidecarRuntimePath("./runs/report.md")).toBe(true);
+
+    expect(isSidecarRuntimePath("src/git.ts")).toBe(false);
+    expect(isSidecarRuntimePath("docs/runs-guide.md")).toBe(false);
+    expect(isSidecarRuntimePath(".sidecar/config.json")).toBe(false);
+    expect(isSidecarRuntimePath("runstate/overnight.log")).toBe(false);
   });
 
   it("identifies Sidecar commits and enforces the two-commit cap", async () => {

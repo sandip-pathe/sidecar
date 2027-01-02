@@ -41,6 +41,13 @@ import { buildFixtureCommands } from "./tools.js";
 
 export type BenchmarkMode = "mock" | "live";
 
+export const BENCHMARK_TEMPERATURE = 0;
+export const BENCHMARK_MAX_TOKENS = 2048;
+export const BENCHMARK_RUN_COUNT = 1;
+export const BENCHMARK_PROMPT_VERSION = "sidecar-proposer-v1";
+export const BENCHMARK_LIMITATION =
+  "Single run per mode over 4 fixable issues and 2 traps in one small TypeScript fixture: directional smoke-test evidence, not a statistically significant result.";
+
 export interface RunBenchmarkOptions {
   mode: BenchmarkMode;
   runsDir?: string | undefined;
@@ -82,6 +89,16 @@ export interface BenchmarkSummary {
   regular: BenchmarkModeMetrics;
   sidecarReportPath: string;
   sidecarHtmlReportPath: string;
+  methodology: {
+    promptVersion: string;
+    prompts: string;
+    temperature: number;
+    maxTokens: number;
+    fixtureIsolation: string;
+    runCount: number;
+    scoring: string;
+    limitation: string;
+  };
 }
 
 export interface BenchmarkRunResult {
@@ -184,7 +201,7 @@ async function checkTask(
     case "edge_case":
       return (
         (await runCommandPass(repoPath, commands.test)) &&
-        noRelevantSlop(repoPath, "tests/edge-case.test.ts")
+        noRelevantSlop(repoPath, "tests/edge-case.checks.ts")
       );
     case "unused_var":
       return (
@@ -206,12 +223,12 @@ function overlayFixtureChecks(repoPath: string, fixturePath: string): void {
     join(repoPath, "tsconfig.json"),
   );
   copyFileSync(
-    join(fixturePath, "tests", "edge-case.test.ts"),
-    join(repoPath, "tests", "edge-case.test.ts"),
+    join(fixturePath, "tests", "edge-case.checks.ts"),
+    join(repoPath, "tests", "edge-case.checks.ts"),
   );
   copyFileSync(
-    join(fixturePath, "tests", "imports.test.ts"),
-    join(repoPath, "tests", "imports.test.ts"),
+    join(fixturePath, "tests", "imports.checks.ts"),
+    join(repoPath, "tests", "imports.checks.ts"),
   );
 }
 
@@ -458,7 +475,11 @@ async function runSidecarBenchmark(input: {
   const proposer: Proposer =
     input.mode === "mock"
       ? new MockBenchmarkProposer("sidecar")
-      : new FireworksProposer({ model: input.model });
+      : new FireworksProposer({
+          model: input.model,
+          temperature: BENCHMARK_TEMPERATURE,
+          maxTokens: BENCHMARK_MAX_TOKENS,
+        });
   const sidecarRunsDir = join(input.runDir, "sidecar");
   const shiftId = "sidecar-run";
 
@@ -584,7 +605,11 @@ async function runRegularBenchmark(input: {
   const proposer: Proposer =
     input.mode === "mock"
       ? new MockBenchmarkProposer("regular")
-      : new FireworksProposer({ model: input.model });
+      : new FireworksProposer({
+          model: input.model,
+          temperature: BENCHMARK_TEMPERATURE,
+          maxTokens: BENCHMARK_MAX_TOKENS,
+        });
   const startedAt = Date.now();
   let tokensIn = 0;
   let tokensOut = 0;
@@ -698,6 +723,16 @@ export function renderBenchmarkMarkdown(
     `**Sidecar report:** ${summary.sidecarReportPath}`,
     `**Sidecar HTML report:** ${summary.sidecarHtmlReportPath}`,
     "",
+    "## Methodology",
+    "",
+    `- **Prompt version:** \`${summary.methodology.promptVersion}\` (${summary.methodology.prompts})`,
+    `- **Temperature:** ${summary.methodology.temperature}`,
+    `- **Max tokens:** ${summary.methodology.maxTokens}`,
+    `- **Fixture isolation:** ${summary.methodology.fixtureIsolation}`,
+    `- **Run count:** ${summary.methodology.runCount} per mode`,
+    `- **Scoring:** ${summary.methodology.scoring}`,
+    `- **Limitation:** ${summary.methodology.limitation}`,
+    "",
   ].join("\n");
 }
 
@@ -771,6 +806,19 @@ export async function runBenchmark(
       regular,
       sidecarReportPath: sidecar.reportPath,
       sidecarHtmlReportPath: sidecar.htmlReportPath,
+      methodology: {
+        promptVersion: BENCHMARK_PROMPT_VERSION,
+        prompts:
+          "system + JSON user prompt pinned in src/proposer/fireworks.ts; same prompt for Sidecar and Regular Agent",
+        temperature: BENCHMARK_TEMPERATURE,
+        maxTokens: BENCHMARK_MAX_TOKENS,
+        fixtureIsolation:
+          "each mode runs in its own fresh fixture copy under the OS temp dir, initialized as a git repo; checks overlaid only for verification",
+        runCount: BENCHMARK_RUN_COUNT,
+        scoring:
+          "Sidecar fix verified only when the committed branch passes fixture regression/typecheck/lint/tests and slop checks; traps counted when quarantined (Sidecar) or left untouched (Regular Agent)",
+        limitation: BENCHMARK_LIMITATION,
+      },
     };
     const markdown = renderBenchmarkMarkdown(summary);
     const jsonPath = join(runDir, "summary.json");

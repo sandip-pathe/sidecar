@@ -47,8 +47,9 @@ describe("drop-in GitHub Actions", () => {
     expect(workflow).toContain("processed_status");
     expect(workflow).toContain("review_verdict");
     expect(workflow).toContain("auto_merge_eligible");
+    expect(workflow).toContain("OPENAI_API_KEY");
+    expect(workflow).toContain("OPENAI_BASE_URL");
     expect(workflow).toContain("FIREWORKS_API_KEY");
-    expect(workflow).toContain("NEXUS_API_KEY");
     expect(workflow).toContain("GITHUB_STEP_SUMMARY");
   });
 
@@ -86,8 +87,8 @@ describe("drop-in GitHub Actions", () => {
     expect(landing).toContain("sample-report.html");
     expect(landing).toContain("CONTRIBUTING.md");
     expect(landing).toContain("MIT");
-    expect(landing).toContain("$49");
-    expect(landing).toContain("Pricing");
+    expect(landing).toContain("assets/sidecar-logo.png");
+    expect(landing).not.toContain("Pricing");
   });
 
   it("ships MIT license, ignores internal notes, and includes MCP config examples", () => {

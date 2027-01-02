@@ -15,7 +15,15 @@ coverage/
 # Runtime state (keep one sample shift when available)
 runs/*
 !runs/.gitkeep
+!runs/README.md
 !runs/sample-*/
+!runs/sidecar-*.log
+!runs/sidecar-*.jsonl
+
+# Sidecar crash-safe runtime state and Omega memory
+.sidecar/state/
+.sidecar/memory/
+.sidecar/logs/
 
 # OS / editor noise
 .DS_Store
@@ -24,3 +32,6 @@ Thumbs.db
 
 # Internal notes
 docs/Gitar REA.md
+
+# Local Tirion tooling schema
+.tirion-schema.json

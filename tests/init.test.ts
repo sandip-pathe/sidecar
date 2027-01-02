@@ -1,7 +1,17 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { runInit, SIDECAR_AGENTS_MARKER } from "../src/init.js";
+import {
+  MCP_CONFIG_TARGETS,
+  SIDECAR_AGENTS_MARKER,
+  SIDECAR_HOOK_MARKER,
+  detectMcpAgent,
+  runInit,
+} from "../src/init.js";
+import {
+  SHIFT_CONFIG_RELATIVE_PATH,
+  readShiftConfig,
+} from "../src/shiftConfig.js";
 import { cleanupTempDir, createTempDir, writeRepoFile } from "./helpers.js";
 
 const temporaryDirs: string[] = [];
@@ -97,5 +107,235 @@ describe("sidecar init", () => {
     ).toBe("custom workflow\n");
     expect(result.skipped).toContain(".sidecar/config/merge.md");
     expect(result.skipped).toContain(".github/workflows/sidecar-pr.yml");
+  });
+
+  it("writes .sidecar/config/shift.md with defaults and keeps saved answers", () => {
+    const repoPath = createTempDir("sidecar-init-shift-");
+    temporaryDirs.push(repoPath);
+
+    const first = runInit({
+      repoPath,
+      shiftConfig: {
+        maxWindowHours: 4,
+        maxBudgetUsd: 3,
+        reserveUsd: 0.25,
+        worker: "api",
+        sonar: true,
+      },
+    });
+
+    expect(first.shiftConfigWritten).toBe(true);
+    expect(first.created).toContain(SHIFT_CONFIG_RELATIVE_PATH);
+    expect(readShiftConfig(repoPath)).toEqual(first.shiftConfig);
+
+    const second = runInit({ repoPath });
+
+    expect(second.shiftConfigWritten).toBe(false);
+    expect(second.skipped).toContain(SHIFT_CONFIG_RELATIVE_PATH);
+    expect(readShiftConfig(repoPath)?.maxWindowHours).toBe(4);
+    expect(readShiftConfig(repoPath)?.worker).toBe("api");
+  });
+});
+
+describe("sidecar init --hook", () => {
+  it("installs .git/hooks/pre-push that runs sidecar verify and is idempotent", () => {
+    const repoPath = createTempDir("sidecar-init-hook-");
+    temporaryDirs.push(repoPath);
+    writeRepoFile(repoPath, ".git/HEAD", "ref: refs/heads/main\n");
+
+    const first = runInit({ repoPath, hook: true });
+
+    expect(first.hookPath).toBe(".git/hooks/pre-push");
+    expect(first.hookInstalled).toBe(true);
+    expect(first.created).toContain(".git/hooks/pre-push");
+    const hook = readFileSync(join(repoPath, ".git/hooks/pre-push"), "utf8");
+    expect(hook).toContain(SIDECAR_HOOK_MARKER);
+    expect(hook).toContain("sidecar verify --repo . --json");
+    expect(hook.startsWith("#!/bin/sh")).toBe(true);
+
+    const second = runInit({ repoPath, hook: true });
+
+    expect(second.skipped).toContain(".git/hooks/pre-push");
+    expect(second.hookInstalled).toBe(true);
+    expect(readFileSync(join(repoPath, ".git/hooks/pre-push"), "utf8")).toBe(
+      hook,
+    );
+  });
+
+  it("never overwrites a user's own pre-push hook and reports it as not installed", () => {
+    const repoPath = createTempDir("sidecar-init-hook-custom-");
+    temporaryDirs.push(repoPath);
+    writeRepoFile(repoPath, ".git/HEAD", "ref: refs/heads/main\n");
+    writeRepoFile(
+      repoPath,
+      ".git/hooks/pre-push",
+      "#!/bin/sh\necho my own checks\n",
+    );
+
+    const result = runInit({ repoPath, hook: true });
+
+    expect(result.hookPath).toBe(".git/hooks/pre-push");
+    expect(result.hookInstalled).toBe(false);
+    expect(result.skipped).toContain(".git/hooks/pre-push");
+    expect(readFileSync(join(repoPath, ".git/hooks/pre-push"), "utf8")).toBe(
+      "#!/bin/sh\necho my own checks\n",
+    );
+  });
+
+  it("adds Sidecar runtime entries to .gitignore without removing existing lines", () => {
+    const repoPath = createTempDir("sidecar-init-gitignore-");
+    temporaryDirs.push(repoPath);
+    writeRepoFile(repoPath, ".gitignore", "node_modules/\n.env\n");
+
+    const first = runInit({ repoPath });
+
+    expect(first.gitignoreUpdated).toBe(true);
+    expect(first.created).not.toContain(".gitignore");
+    const gitignore = readFileSync(join(repoPath, ".gitignore"), "utf8");
+    expect(gitignore).toContain("node_modules/");
+    expect(gitignore).toContain("\nruns/\n");
+    expect(gitignore).toContain(".sidecar/state/");
+    expect(gitignore).toContain(".sidecar/memory/");
+    expect(gitignore).toContain(".sidecar/logs/");
+
+    const second = runInit({ repoPath });
+
+    expect(second.gitignoreUpdated).toBe(false);
+    expect(readFileSync(join(repoPath, ".gitignore"), "utf8")).toBe(gitignore);
+  });
+
+  it("creates .gitignore when the repo has none", () => {
+    const repoPath = createTempDir("sidecar-init-gitignore-new-");
+    temporaryDirs.push(repoPath);
+
+    const result = runInit({ repoPath });
+
+    expect(result.created).toContain(".gitignore");
+    const gitignore = readFileSync(join(repoPath, ".gitignore"), "utf8");
+    expect(gitignore).toContain("runs/");
+    expect(gitignore).toContain(".sidecar/state/");
+  });
+
+  it("does nothing when the repo has no .git directory", () => {
+    const repoPath = createTempDir("sidecar-init-hook-nogit-");
+    temporaryDirs.push(repoPath);
+
+    const result = runInit({ repoPath, hook: true });
+
+    expect(result.hookPath).toBeNull();
+    expect(result.hookInstalled).toBe(false);
+    expect(result.created).not.toContain(".git/hooks/pre-push");
+  });
+});
+
+describe("sidecar init --mcp", () => {
+  it("detects the agent from repo markers", () => {
+    const claudeRepo = createTempDir("sidecar-mcp-claude-");
+    const cursorRepo = createTempDir("sidecar-mcp-cursor-");
+    const vscodeRepo = createTempDir("sidecar-mcp-vscode-");
+    temporaryDirs.push(claudeRepo, cursorRepo, vscodeRepo);
+
+    expect(detectMcpAgent(claudeRepo)).toBe("claude");
+    writeRepoFile(claudeRepo, ".mcp.json", "{}\n");
+    writeRepoFile(cursorRepo, ".cursor/settings.json", "{}\n");
+    writeRepoFile(vscodeRepo, ".vscode/settings.json", "{}\n");
+
+    expect(detectMcpAgent(claudeRepo)).toBe("claude");
+    expect(detectMcpAgent(cursorRepo)).toBe("cursor");
+    expect(detectMcpAgent(vscodeRepo)).toBe("vscode");
+  });
+
+  it("creates the detected agent's MCP config with the sidecar server", () => {
+    const repoPath = createTempDir("sidecar-mcp-create-");
+    temporaryDirs.push(repoPath);
+    writeRepoFile(repoPath, ".cursor/settings.json", "{}\n");
+
+    const result = runInit({ repoPath, mcp: true });
+
+    expect(result.mcpAgent).toBe("cursor");
+    expect(result.mcpConfigPath).toBe(MCP_CONFIG_TARGETS.cursor.relativePath);
+    expect(result.mcpAction).toBe("created");
+    expect(result.created).toContain(".cursor/mcp.json");
+    const parsed = JSON.parse(
+      readFileSync(join(repoPath, ".cursor/mcp.json"), "utf8"),
+    ) as { mcpServers: { sidecar: { command: string; args: string[] } } };
+    expect(parsed.mcpServers.sidecar.command).toBe("npx");
+    expect(parsed.mcpServers.sidecar.args).toEqual([
+      "-y",
+      "@sandip-pathe/sidecar",
+      "mcp",
+    ]);
+  });
+
+  it("writes VS Code's servers key with stdio type", () => {
+    const repoPath = createTempDir("sidecar-mcp-vscode-");
+    temporaryDirs.push(repoPath);
+    writeRepoFile(repoPath, ".vscode/settings.json", "{}\n");
+
+    const result = runInit({ repoPath, mcp: true });
+
+    expect(result.mcpAgent).toBe("vscode");
+    expect(result.mcpAction).toBe("created");
+    const parsed = JSON.parse(
+      readFileSync(join(repoPath, ".vscode/mcp.json"), "utf8"),
+    ) as { servers: { sidecar: { type: string } } };
+    expect(parsed.servers.sidecar.type).toBe("stdio");
+  });
+
+  it("merges into an existing config without removing other servers", () => {
+    const repoPath = createTempDir("sidecar-mcp-merge-");
+    temporaryDirs.push(repoPath);
+    writeRepoFile(
+      repoPath,
+      ".mcp.json",
+      JSON.stringify({ mcpServers: { other: { command: "other" } } }),
+    );
+
+    const result = runInit({ repoPath, mcp: true });
+
+    expect(result.mcpAgent).toBe("claude");
+    expect(result.mcpAction).toBe("updated");
+    const parsed = JSON.parse(
+      readFileSync(join(repoPath, ".mcp.json"), "utf8"),
+    ) as { mcpServers: Record<string, unknown> };
+    expect(parsed.mcpServers.other).toEqual({ command: "other" });
+    expect(parsed.mcpServers.sidecar).toBeDefined();
+  });
+
+  it("skips when sidecar is already configured or the file is unparseable", () => {
+    const configuredRepo = createTempDir("sidecar-mcp-configured-");
+    const brokenRepo = createTempDir("sidecar-mcp-broken-");
+    temporaryDirs.push(configuredRepo, brokenRepo);
+    writeRepoFile(
+      configuredRepo,
+      ".mcp.json",
+      JSON.stringify({ mcpServers: { sidecar: { command: "custom" } } }),
+    );
+    writeRepoFile(brokenRepo, ".mcp.json", "{ not json");
+
+    const configured = runInit({ repoPath: configuredRepo, mcp: true });
+    const broken = runInit({ repoPath: brokenRepo, mcp: true });
+
+    expect(configured.mcpAction).toBe("skipped");
+    expect(configured.skipped).toContain(".mcp.json");
+    expect(
+      readFileSync(join(configuredRepo, ".mcp.json"), "utf8"),
+    ).toContain("custom");
+    expect(broken.mcpAction).toBe("skipped");
+    expect(readFileSync(join(brokenRepo, ".mcp.json"), "utf8")).toBe(
+      "{ not json",
+    );
+  });
+
+  it("honors an explicit mcpAgent override over detection", () => {
+    const repoPath = createTempDir("sidecar-mcp-override-");
+    temporaryDirs.push(repoPath);
+    writeRepoFile(repoPath, ".cursor/settings.json", "{}\n");
+
+    const result = runInit({ repoPath, mcp: true, mcpAgent: "vscode" });
+
+    expect(result.mcpAgent).toBe("vscode");
+    expect(result.mcpConfigPath).toBe(".vscode/mcp.json");
+    expect(existsSync(join(repoPath, ".cursor/mcp.json"))).toBe(false);
   });
 });

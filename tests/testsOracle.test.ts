@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   evaluateTestRun,
@@ -5,18 +7,13 @@ import {
   runTestsOracle,
   snapshotFailingTests,
 } from "../src/oracles/tests.js";
-import { cleanupTempDir, createTempDir, writeRepoFile } from "./helpers.js";
+import { cleanupTempDir, createTempRepo, writeRepoFile } from "./helpers.js";
 
 const temporaryRepos: string[] = [];
 
 function createRepo(files: Record<string, string>): string {
-  const repoPath = createTempDir("sidecar-tests-oracle-");
+  const repoPath = createTempRepo("sidecar-tests-oracle-", files);
   temporaryRepos.push(repoPath);
-
-  for (const [relativePath, content] of Object.entries(files)) {
-    writeRepoFile(repoPath, relativePath, content);
-  }
-
   return repoPath;
 }
 
@@ -160,5 +157,58 @@ describe("tests oracle", () => {
 
     expect(result.passed).toBe(false);
     expect(result.status).toBe("timeout");
+  });
+
+  it("terminates child processes in the tree when a gate times out", async () => {
+    const repoPath = createRepo({
+      "child.mjs": [
+        "import { writeFileSync } from 'node:fs';",
+        "writeFileSync('child.pid', String(process.pid));",
+        "setInterval(() => {}, 1000);",
+      ].join("\n"),
+      "parent.mjs": [
+        "import { spawn } from 'node:child_process';",
+        "spawn(process.execPath, ['child.mjs'], { stdio: 'ignore' });",
+        "setInterval(() => {}, 1000);",
+      ].join("\n"),
+    });
+
+    const result = await runTestsOracle(repoPath, {
+      overrideCommand: "node parent.mjs",
+      timeoutMs: 800,
+    });
+    expect(result.status).toBe("timeout");
+
+    let childPid: number | undefined;
+    for (let attempt = 0; attempt < 20 && childPid === undefined; attempt += 1) {
+      try {
+        const raw = readFileSync(join(repoPath, "child.pid"), "utf8").trim();
+        if (raw.length > 0) {
+          childPid = Number.parseInt(raw, 10);
+        }
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+    }
+    expect(childPid).toBeGreaterThan(0);
+
+    const isAlive = (): boolean => {
+      try {
+        process.kill(childPid as number, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    for (let attempt = 0; attempt < 20 && isAlive(); attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    try {
+      expect(isAlive()).toBe(false);
+    } finally {
+      if (isAlive()) {
+        process.kill(childPid as number, "SIGKILL");
+      }
+    }
   });
 });

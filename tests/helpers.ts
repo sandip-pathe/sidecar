@@ -16,6 +16,19 @@ export function writeRepoFile(
   writeFileSync(absolutePath, content, "utf8");
 }
 
+export function createTempRepo(
+  prefix: string,
+  files: Record<string, string>,
+): string {
+  const repoPath = createTempDir(prefix);
+
+  for (const [relativePath, content] of Object.entries(files)) {
+    writeRepoFile(repoPath, relativePath, content);
+  }
+
+  return repoPath;
+}
+
 export function cleanupTempDir(repoPath: string): void {
   rmSync(repoPath, { recursive: true, force: true });
 }

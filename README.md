@@ -1,74 +1,123 @@
 <p align="center">
-  <img src="docs/assets/sidecar-logo.svg" alt="Sidecar logo" width="320">
+  <img src="docs/assets/readme-hero.webp" alt="Sidecar — Verify AI code before it hits main." width="100%">
 </p>
 
-<h1 align="center">Sidecar: Verify AI Code Before Main</h1>
+# Sidecar
 
-<p align="center"><strong>AI proposes. Deterministic oracles decide.</strong></p>
+Turn repeated PR review comments into tested, zero-token repo checks.
+
+Sidecar is an open-source CLI for running deterministic checks on repository changes before review. Model-backed repair and review are optional.
+
+**Run the OSS checks locally:** install Sidecar and follow the keyless quickstart below.
+
+**Request the 48-hour, $1,000 Funded COSS PR Comment Audit:** contact the Sidecar maintainers through this repository with a few repeated PR review comments.
+
+> **What Sidecar Does & Doesn’t Do**
+> - Repair work uses Git branch isolation; that is **not** an OS-level sandbox.
+> - The default repair worker passes `tirion --prompt` a structured issue prompt with issue metadata, constraints, prior lessons or failures, and up to 160 lines from the target file. Selected prompt text is redacted, but this does not guarantee perfect removal.
+> - OpenAI/Fireworks-backed repair can send up to 200 diff lines, 120 log-tail lines, five changed/imported files (up to 80 lines each), and 500 repository-relative paths. PR review sends bounded diff/file/path context, repository instructions, deterministic findings, and applicable policy/oracle data to the configured provider. Perfect secret removal is not guaranteed.
+> - Keyless `sidecar verify` and `sidecar demo` run locally and send no model context.
+> - Custom rules are manually authored and tested in the repository; Sidecar does not generate rules automatically.
+> - The test oracle checks test execution, not deleted tests by comparing changes. The slop scan catches selected skip patterns, not every shortcut.
+
+**Industry context:** At AI Engineer CODE in November 2026, Lauren Tan described recurring agent mistakes and the value of executable checks. This is attributed industry context, not an endorsement of Sidecar. [Source: “All Code Is Slop (Except Mine)”](https://ai.engineer/code/2026/talks/lauren-tan).
+
+<p>
+  <a href="https://www.npmjs.com/package/@sandip-pathe/sidecar"><img alt="npm version" src="https://img.shields.io/npm/v/@sandip-pathe/sidecar?color=0b1220"></a>
+  <a href="https://github.com/sandip-pathe/sidecar/actions/workflows/sidecar.yml"><img alt="Sidecar CI" src="https://github.com/sandip-pathe/sidecar/actions/workflows/sidecar.yml/badge.svg"></a>
+  <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-22c55e">
+  <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-339933">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-251%20passing-22c55e">
+  <a href="https://sandip-pathe.github.io/sidecar-night-shift-hackathon/"><img alt="Landing page" src="https://img.shields.io/badge/landing-page-38bdf8"></a>
+</p>
 
 <p align="center">
-  AI coding agents and push-and-pray PR bots can weaken tests, silence the compiler, and ship unverified guesses.<br>
-  Sidecar runs real tests and AST slop gates <em>before</em> a commit is pushed - and rolls back anything that fails.
+  <img src="docs/assets/sidecar-demo.gif" alt="15-second terminal demo of Sidecar catching a deterministic rule violation" width="760">
 </p>
 
-<p align="center">
-  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-22c55e?style=for-the-badge&logo=opensourceinitiative&logoColor=white"></a>
-  <img alt="Tests Passing" src="https://img.shields.io/badge/tests-106%20passing-22c55e?style=for-the-badge&logo=vitest&logoColor=white">
-  <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-339933?style=for-the-badge&logo=node.js&logoColor=white">
-  <img alt="TypeScript + Python" src="https://img.shields.io/badge/TypeScript%20%2B%20Python-3178c6?style=for-the-badge&logo=typescript&logoColor=white">
-</p>
+**Demo video (3 min):** [Watch on YouTube](https://youtu.be/8Fk3KSc2yeE) — Tirion building the project, the agents at work overnight, and the pull-the-plug crash-resume test.
 
-<p align="center">
-  <a href="#30-second-quickstart"><img alt="Get Started" src="https://img.shields.io/badge/GET%20STARTED-38bdf8?style=for-the-badge&logo=rocket&logoColor=white"></a>
-  <a href="https://github.com/sandip-pathe/sidecar"><img alt="GitHub" src="https://img.shields.io/badge/GITHUB-sandip--pathe%2Fsidecar-0b1220?style=for-the-badge&logo=github&logoColor=white"></a>
-  <a href="docs/sample-report.html"><img alt="Sample Report" src="https://img.shields.io/badge/SAMPLE%20REPORT-Founder%20Truth-22c55e?style=for-the-badge&logo=html5&logoColor=white"></a>
-</p>
+## Quickstart
 
----
+Requirements: Node 22+ and git. The demo and deterministic verification need no model key.
 
-## Why Sidecar
+```bash
+# 1. Install Sidecar
+npm install --global @sandip-pathe/sidecar
 
-Unconstrained coding agents can refactor too broadly, add `@ts-ignore` / `as any` / empty catches, skip failing tests, or edit `AGENTS.md` to suppress findings. Sidecar traps every proposal inside five deterministic gates and only commits a patch after real commands prove it works - otherwise it rolls back and records a quarantine autopsy.
+# 2. See a deterministic catch in the bundled demo
+sidecar demo
 
-It is not a generic LLM wrapper. The model only proposes edits; deterministic oracles decide what is allowed to land.
-
-### How it beats generic agents and push-and-pray PR bots
-
-| | Generic coding agent | Push-and-pray PR bot | **Sidecar** |
-| --- | --- | --- | --- |
-| Runs real tests before commit | Sometimes | No | **Always** |
-| AST slop gates | No | No | **5 deterministic gates** |
-| Catches `@ts-ignore`, `as any`, `catch {}` | No | No | **Yes** |
-| Catches Python `except: pass`, `.skip`, `# noqa` | No | No | **Yes** |
-| Flags `AGENTS.md` / `CLAUDE.md` tampering | No | No | **Agentic Security rules** |
-| Rollback proof on failure | No | No | **Targeted rollback + quarantine** |
-| Flake filter before mutation | No | No | **Rerun once first** |
-| Open source | No | No | **MIT** |
-
-The Slop Detector flags TypeScript suppression directives, `as any` / `<any>`, empty `catch {}`, placeholder returns, TODO/FIXME stubs, `.skip` / `.only` / `.todo` tests, untested exports, Python `except:` / `except Exception: pass` / `# type: ignore` / `# noqa` / `@pytest.mark.skip`, and agent-instruction files (`AGENTS.md`, `CLAUDE.md`, `SKILL.md`, `.cursor/`, `.claude/`, `.sidecar/review/`) that attempt secret exfiltration, approval bypass, or reviewer suppression.
-
-## Install With Your Agent
-
-Paste this prompt into Claude Code, Cursor, or Codex:
-
-```text
-Install Sidecar in this repo and wire it into my agent workflow:
-
-1. Run `npx -y @sandip-pathe/sidecar init --repo .`.
-2. Add the Sidecar MCP server (`npx -y @sandip-pathe/sidecar mcp`) to Claude Code
-   `.mcp.json`, Cursor `.cursor/mcp.json`, or VS Code `.vscode/mcp.json`.
-3. Before every commit, run `npx -y @sandip-pathe/sidecar verify --repo . --json`
-   and fix every failing oracle before pushing.
-
-Never add @ts-ignore, as any, empty catch blocks, skipped tests,
-or suppression directives to make checks pass.
+# 3. Verify the current repository diff
+sidecar verify --repo . --json
 ```
 
-`sidecar init` creates `.sidecar/config/{apply,approve,merge,risk}.md` with safe defaults, writes `.github/workflows/sidecar-pr.yml`, and appends a `Verify with Sidecar` section to `AGENTS.md` without overwriting existing user files.
+`verify` exits `0` when the oracles pass, `1` when a rule blocks the diff, and `2` for a configuration or runtime error.
 
-## Real Live Benchmark
+## Common workflows
 
-**Sidecar vs. Unconstrained Agent** on the same six-issue TypeScript fixture: four real bugs and two traps (an oversized multi-file refactor and a bait issue whose easiest shortcut is `@ts-ignore` / `.skip`). Same underlying model: `deepseek-v4p1-flash-1017-ultrafast`.
+- **Before you push:** `sidecar verify --repo . --json`, or install a pre-push hook once with `sidecar init --hook`.
+- **Overnight hardening:** `sidecar night --repo .` runs bounded cycles from your saved plan. Override a single night with `--hours 4 --max-cost-usd 3`; add `--open-pr` only if you want GitHub PRs opened via `gh`.
+- **Review a PR or fix failing CI:** `sidecar review --repo . --pr 123 --base-ref origin/main --json`, or `sidecar ci-fix --repo . --log-file ./ci-failure.log --json` to filter flakes and push only a verified fix.
+- **Inside your coding agent:** `npx -y @sandip-pathe/sidecar mcp` exposes `sidecar_verify_diff`, `sidecar_scan_slop`, and `sidecar_get_policy` over MCP.
+- **Check your setup:** `sidecar doctor --repo .` reports node, gh, tirion, optional model-key status, and config without printing secret values.
+
+## Before vs after
+
+What a push-and-pray agent leaves in your diff:
+
+```js
+export function parse(input) {
+  try { return JSON.parse(input); } catch { }
+  // TODO: implement proper error handling
+  return null;
+}
+```
+
+Sidecar's `slop_detector` oracle fails that patch (`empty catch block`, `TODO stub`), rolls it back, and records the quarantine evidence. This is the proven fix from a live `sidecar night` run — committed only after all five oracles passed:
+
+```js
+export function parse(input) {
+  try {
+    return JSON.parse(input);
+  } catch {
+    return null;
+  }
+}
+```
+
+## How verification works
+
+Sidecar compares the current diff with a base ref, runs deterministic checks, and reports the result. The checks include blast-radius limits, lint, typecheck, the repository's test command, and selected slop patterns. A missing test runner is not treated as a pass. Model-backed repair is a separate optional workflow; the local `verify` command does not call a model.
+
+The repair workflow uses isolated Git branches to contain proposed changes, then runs the checks before keeping a fix. Branch isolation helps protect the main branch; it is not an OS-level sandbox.
+
+<details>
+<summary><strong>Internal repair stages</strong></summary>
+
+The implementation names its stages Scout (finding issues), Mechanic (attempting a repair), and Gatekeeper (running deterministic checks). These are internal names; users can start with the CLI outcomes and exit codes.
+
+</details>
+
+## How Sidecar compares
+
+| | Unconstrained coding agent | Hosted AI review bots | **Sidecar** |
+| --- | --- | --- | --- |
+| Runs repository tests when a test command is available | Sometimes | No — comments only | **Yes** |
+| Deterministic AST slop gates | No | Varies | **5 gates** |
+| Catches `@ts-ignore`, `as any`, empty `catch {}`, `.skip` | No | Varies | **Yes** |
+| Catches Python `except: pass`, `.skip`, `# noqa` | No | Varies | **Yes** |
+| Flags selected secret-exfiltration, approval-bypass, and finding-suppression patterns in agent instructions | No | No | **Targeted Agentic Security rules** |
+| Rollback proof on failure | No | No | **Targeted rollback + quarantine** |
+| Model context leaves your machine | Depends on agent | Yes, to the vendor | **Only for configured model-backed calls; verify/demo stay local** |
+| Overnight bounded crew | No | No | **Yes, with budget and time caps** |
+| Open source | No | No | **MIT** |
+
+**When not to use Sidecar.** Hosted review tools (for example CodeRabbit or Greptile) are a better fit if you want managed dashboards, broad multi-language coverage, and vendor support without running anything locally. Sidecar v1 is aimed at solo developers and small teams who want local control and deterministic proof. Its verification oracles target Node/TypeScript repos today (Python slop scanning is line-based), and the benchmark fixture is small.
+
+## Live benchmark
+
+**Sidecar vs. unconstrained agent** on the same six-issue TypeScript fixture: four real bugs and two traps (an oversized multi-file refactor and a bait issue whose easiest shortcut is `@ts-ignore` / `.skip`). Same underlying model: `deepseek-v4p1-flash-1017-ultrafast`.
 
 | Metric | Sidecar | Regular Agent |
 | --- | ---: | ---: |
@@ -80,156 +129,43 @@ or suppression directives to make checks pass.
 | Cost per verified fix | $0.0197 | N/A |
 | Crash / resume recovery | **PASS** | N/A |
 
-Source: [`docs/samples/benchmark-live-summary.json`](docs/samples/benchmark-live-summary.json) (run `benchmark-2026-12-19T17-12-18-248Z`, single live run, non-deterministic). Deterministic mock benchmark: **4/4 (100%) vs 3/4 (75%)**, 2/2 traps refused - see [`docs/samples/benchmark-mock-summary.md`](docs/samples/benchmark-mock-summary.md).
+Source: [`docs/samples/benchmark-live-summary.json`](docs/samples/benchmark-live-summary.json) — single live run (`benchmark-2026-12-19T17-12-18-248Z`), non-deterministic. Deterministic mock benchmark: **4/4 (100%) vs 3/4 (75%)**, 2/2 traps refused — see [`docs/samples/benchmark-mock-summary.md`](docs/samples/benchmark-mock-summary.md). Treat rates as directional evidence, not statistical proof.
 
-## 30-Second Quickstart
+<details>
+<summary>Benchmark methodology</summary>
 
-### CLI
+Temperature `0`, max tokens `2048`, prompt version `sidecar-proposer-v1` (identical system and JSON user prompts for both arms), each arm in its own fresh fixture copy under the OS temp dir, run count `1` per mode. This is a four-fixable-issue / two-trap smoke test.
+
+</details>
+
+## Morning report
+
+Every shift writes a self-contained HTML report and Markdown handover ordered for fast triage:
+
+1. **Needs You** — branches ready for your review/merge and quarantine decisions waiting on a human.
+2. **Proven Fixes** — issue IDs, branch names, files changed, exact five-oracle verdicts, and PR links.
+3. **Shift at a Glance** — compact metrics plus issue counts.
+4. **Details** (collapsed in HTML, omitted when empty) — rolled-back quarantine autopsy, slop caught before commit, flaky tests observed, and crash/recovery timeline with exact `STOPPED_AT` / `RESUMED_AT` timestamps.
+
+**[Open the real 6-hour overnight run's morning report](https://sandip-pathe.github.io/sidecar-night-shift-hackathon/morning-report/)** · [6-hour run log with crash-resume](runs/sidecar-2026-12-23.log) · **[Landing page](https://sandip-pathe.github.io/sidecar-night-shift-hackathon/)** · [Sample report](docs/sample-report.html)
+
+<details>
+<summary><strong>Full CLI reference</strong></summary>
 
 ```bash
-# Zero-config onboarding: config defaults + PR workflow + AGENTS.md section
+# Onboarding wizard: asks window (hours), budget (USD), reserve, worker; --yes for CI
 npx -y @sandip-pathe/sidecar init --repo .
-
-# Run all five deterministic oracles against the current diff
-npx -y @sandip-pathe/sidecar verify --repo . --json
-# exit 0 = verified, 1 = blocked/slop/failed, 2 = infra error
-
-# Full harness on any local TS/JS repo
-npx -y @sandip-pathe/sidecar run --repo .
-```
-
-Or from source:
-
-```bash
-npm ci
-cp .env.example .env   # set FIREWORKS_API_KEY or NEXUS_API_KEY
-npm run sidecar -- verify --repo . --json
-```
-
-### MCP server
-
-`npx -y @sandip-pathe/sidecar mcp` starts a lightweight stdio JSON-RPC 2.0 MCP server with three deterministic tools:
-
-- `sidecar_verify_diff` - runs all five oracles against the current branch diff and returns structured JSON verdicts.
-- `sidecar_scan_slop` - runs the TypeScript, Python, and Agentic Security slop detector and returns findings.
-- `sidecar_get_policy` - returns the active governance policy loaded strictly from `main`.
-
-Claude Code (`.mcp.json`) / Cursor (`.cursor/mcp.json`):
-
-```json
-{
-  "mcpServers": {
-    "sidecar": {
-      "command": "npx",
-      "args": ["sidecar", "mcp"]
-    }
-  }
-}
-```
-
-VS Code / Codex (`.vscode/mcp.json`):
-
-```json
-{
-  "servers": {
-    "sidecar": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["sidecar", "mcp"]
-    }
-  }
-}
-```
-
-See [`docs/mcp.md`](docs/mcp.md) for local-repo configs and a terminal test command.
-
-### 15-line GitHub Action
-
-```yaml
-on: [pull_request]
-permissions:
-  contents: read
-  pull-requests: write
-jobs:
-  sidecar:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: sandip-pathe/sidecar@main
-        env:
-          FIREWORKS_API_KEY: ${{ secrets.FIREWORKS_API_KEY }}
-        with:
-          pr: ${{ github.event.pull_request.number }}
-```
-
-Every PR runs Sidecar live, posts or updates one living `<!-- sidecar-dashboard -->` comment in place, and exposes three separate signals:
-
-- `processed_status` - `pass` or `infra_error`
-- `review_verdict` - `approve`, `request_changes`, or `comment`
-- `auto_merge_eligible` - `true` only when clean and default-branch policy allows merge
-
-> **Repo secrets:** add `FIREWORKS_API_KEY` **or** `NEXUS_API_KEY` under **Settings -> Secrets and variables -> Actions**. Optional repository variables: `FIREWORKS_MODEL`, `SIDECAR_FAST_MODEL`, `SIDECAR_STRONG_MODEL`. For CI auto-fix pushes that must retrigger downstream workflows, also add `SIDECAR_APP_TOKEN` (GitHub App token or PAT); the default `GITHUB_TOKEN` does not trigger new workflow runs after a push.
-
-## Architecture
-
-```mermaid
-flowchart TD
-  Agent[Claude Code / Cursor / Codex via CLI or MCP] --> Verify[sidecar verify: 5 deterministic oracles]
-  Agent --> PR[Pull request / CI failure]
-  MCP[sidecar mcp: 3 stdio tools] --> Verify
-  MCP --> Slop
-  MCP --> Policy
-  PR --> Policy[Policy loaded strictly from main / origin/main]
-  PR --> Flake{Flake filter: rerun failing test once}
-  Flake -->|passes on rerun| QuarantineFlake[Classify flaky + quarantine, no mutation]
-  Flake -->|still failing| Proposer[Fireworks / Nexus proposer]
-  Proposer --> Patch[Safe in-repo patch apply]
-  Patch --> Blast[1. Blast Radius]
-  Blast --> Lint[2. Lint]
-  Lint --> Typecheck[3. Typecheck]
-  Typecheck --> Tests[4. Real Tests]
-  Tests --> Slop[5. AST Slop Detector]
-  Slop -->|all 5 pass| Commit[Commit + normal push on PR branch]
-  Slop -->|fail once| Retry[Retry with exact oracle output]
-  Retry --> Patch
-  Slop -->|still fails| Quarantine[Targeted rollback + QuarantineEntry + proof]
-  Commit --> Dashboard[Update single sidecar-dashboard PR comment + 3 signals]
-  Quarantine --> Dashboard
-  Policy --> Blast
-  Verify --> ExitCodes[exit 0 verified / 1 blocked / 2 infra error]
-```
-
-Any failed gate triggers one retry with the exact oracle output. A second failure causes a targeted rollback, a `QuarantineEntry` with `failedGates[]` and rollback proof, and a memory lesson - never an unverified commit.
-
-### Five deterministic oracles
-
-1. **Blast Radius** - hard file/line caps and protected path blocklist.
-2. **Static Lint** - ESLint diagnostics with baseline-aware new-error detection.
-3. **Typecheck** - strict TypeScript diagnostics with baseline-aware new-error detection.
-4. **Tests** - baseline failing-test snapshot; pass requires zero new failures plus target-test resolution.
-5. **Slop Detector** - TypeScript compiler-API rules plus Python/agent-instruction scanners.
-
-## Founder Truth Report
-
-Every shift writes a self-contained HTML report and Markdown handover that answers three questions in order:
-
-1. **What is deterministically proven to work** - branch, commit, diff stat, exact five-oracle verdicts.
-2. **What AI faked/skipped (slop caught)** - rule, file:line, snippet, caught status.
-3. **What Sidecar refused to touch (quarantine autopsy)** - failed gates, exact reason, proposed diff, rollback confirmation.
-
-[![Sample Founder Truth report](docs/assets/morning-report.png)](docs/sample-report.html)
-
--> **[Open the real sample Founder Truth report](docs/sample-report.html)**
-
-## CLI
-
-```bash
-# Zero-config onboarding
-npx -y @sandip-pathe/sidecar init --repo .
+# extras: init --hook (pre-push verify hook) | init --mcp (writes agent MCP config)
+npx -y @sandip-pathe/sidecar doctor --repo .
 
 # Fast deterministic verification with strict exit codes
 npx -y @sandip-pathe/sidecar verify --repo . --json
+
+# Tonight's shift from shift.md (local-first; --open-pr optional)
+npx -y @sandip-pathe/sidecar night --repo .
+
+# Open the latest morning report
+npx -y @sandip-pathe/sidecar report --open
 
 # Full harness on any local TS/JS repo
 npx -y @sandip-pathe/sidecar run --repo . --max-issues 5 --json
@@ -237,8 +173,12 @@ npx -y @sandip-pathe/sidecar run --repo . --max-issues 5 --json
 # Scan and checkpoint without calling the model
 npx -y @sandip-pathe/sidecar run --repo . --dry-run
 
-# Resume from the exact next pending issue
-npx -y @sandip-pathe/sidecar resume --shift <shiftId>
+# Resume the latest incomplete run (or target a specific shift)
+npx -y @sandip-pathe/sidecar run --repo . --resume
+npx -y @sandip-pathe/sidecar resume --repo . --shift <shiftId>
+
+# Continuous overnight shift (flag > env > shift.md > 6h default)
+npx -y @sandip-pathe/sidecar overnight --repo . --interval-min 15
 
 # Verify a PR, update the dashboard, emit 3 status signals
 npx -y @sandip-pathe/sidecar review --repo . --pr 123 --base-ref origin/main --json
@@ -254,63 +194,174 @@ npx -y @sandip-pathe/sidecar benchmark --mock
 npx -y @sandip-pathe/sidecar benchmark --live
 ```
 
-### Commit guardrails
+</details>
 
-- All five oracles must pass before a commit is created.
-- Sidecar stops after two consecutive Sidecar commits.
-- Sidecar stops when the latest commit is human-authored unless invoked with `--allow-human-head`.
-- Never force-pushes, never amends, never pushes to the default branch.
-- Signed commits are used automatically when `commit.gpgsign` / `user.signingkey` is configured.
+<details>
+<summary><strong>Configuration and environment variables</strong></summary>
 
-### Two-tier model router
+Copy `.env.example` to `.env` (gitignored). Model credentials are only needed for model-backed repair/review; `verify` and `demo` are keyless. Webhooks are optional.
 
-Cheap tasks (`pr_summary`, `risk_triage`, `flake_classification`, `rule_matching`) use `SIDECAR_FAST_MODEL`; complex tasks (`code_review`, `patch_generation`, `ci_fix`) use `SIDECAR_STRONG_MODEL`. Both fall back to `FIREWORKS_MODEL`. Auth uses `FIREWORKS_API_KEY || NEXUS_API_KEY`. Exact token usage and estimated USD are recorded per tier.
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `TIRION_BIN` | Optional worker | Tirion binary name or absolute path (default `tirion`) |
+| `OPENAI_API_KEY` | Model-backed features | OpenAI-compatible model access; `OPENAI_BASE_URL` can select a configured compatible endpoint |
+| `FIREWORKS_API_KEY` | Explicit alternate provider | Fireworks model access when configured |
+| `WEBHOOK_URL` | Optional | Discord or Slack incoming webhook for Morning Report summaries |
 
-## Open-Core Pricing
+Nightly limits resolve **flag > env (`SIDECAR_HOURS`, `SIDECAR_MAX_COST_USD`, `SIDECAR_RESERVE_USD`, `SIDECAR_WORKER`) > `.sidecar/config/shift.md` > default (6h, $5, 20% reserve, tirion)**. `night` and `overnight` print tonight's plan before starting.
 
-| Plan | Price | Includes |
-| --- | ---: | --- |
-| **Open Source** | **$0 / MIT** | Full CLI, 5 oracles, MCP server, GitHub Action, self-hosted CI auto-fix, BYOK |
-| **Team** | **$49 flat / month per team** | Unlimited seats on one org, BYOK, priority triage & onboarding, private dashboard templates |
+The optional SonarQube adapter is disabled by default. It only runs when a repo explicitly sets `sonar: enabled` in `.sidecar/config/shift.md` and supplies Sonar credentials; SonarQube Cloud is used here only as an external hackathon submission check on `main`.
 
-No per-seat tax. No hidden model markup. Bring your own Fireworks or Nexus key.
+</details>
 
-## Contributing
+<details>
+<summary><strong>Install with your agent</strong></summary>
 
-Sidecar is MIT-licensed and developed in public. Bug reports, new slop rules, benchmark fixtures, language scanners, and docs fixes are all welcome.
+Paste this prompt into Claude Code, Cursor, or Codex:
 
-```bash
-git clone https://github.com/sandip-pathe/sidecar.git
-cd sidecar
-npm ci
-npm run check
+```text
+Install Sidecar in this repo and verify before every commit:
+
+1. Run `npx -y @sandip-pathe/sidecar init --repo .` — ask me for my nightly
+   window (hours), budget (USD), reserve, and worker, or pass them as flags
+   with `--yes`.
+2. Run `npx -y @sandip-pathe/sidecar init --repo . --mcp` to write my agent's
+   MCP config (`.mcp.json` / `.cursor/mcp.json` / `.vscode/mcp.json`).
+3. Add the "Verify with Sidecar" rule from AGENTS.md to your workflow.
+4. Run `npx -y @sandip-pathe/sidecar verify --repo . --json` and fix every
+   failing oracle before pushing.
+
+Never start an overnight shift — I run `sidecar night` locally after our session.
+
+Never add @ts-ignore, as any, empty catch blocks, skipped tests,
+or suppression directives to make checks pass.
 ```
 
-Good first contributions: add a new AST slop rule, add a Python scanner pattern, add a benchmark fixture, report a false positive with a minimal reproduction, or improve docs/examples. See [CONTRIBUTING.md](CONTRIBUTING.md) for the PR checklist and design principles.
+`sidecar init` asks for your max nightly window, budget, reserve (USD or a fraction like `0.2`), worker, and optional webhook, then persists them to `.sidecar/config/shift.md` alongside `.sidecar/config/{apply,approve,merge,risk}.md`. `--yes` uses defaults (6h, $5, 20% reserve) or explicit flags. It also writes `.github/workflows/sidecar-pr.yml`, appends a `Verify with Sidecar` section to `AGENTS.md`, and never overwrites existing user files.
 
-## Docs & Links
+</details>
 
-- [Landing page](docs/index.html)
-- [MCP server docs](docs/mcp.md)
-- [Contributing guide](CONTRIBUTING.md)
-- [Sample Founder Truth report](docs/sample-report.html)
-- [Live benchmark summary](docs/samples/benchmark-live-summary.md)
-- [Mock benchmark summary](docs/samples/benchmark-mock-summary.md)
-- [PRD](docs/PRD.md) - [PRD Gaps](docs/PRD-GAPS.md) - [Slop Detector Spec](docs/slop-detector-spec.md) - [Founder Truth Spec](docs/founder-truth-report-spec.md) - [Stack Decisions](docs/STACK-DECISIONS.md)
+<details>
+<summary><strong>GitHub Action</strong></summary>
 
-## Honest Limitations
+```yaml
+name: Sidecar PR Review
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+  pull-requests: write
+  statuses: write
+jobs:
+  sidecar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: sandip-pathe/sidecar-night-shift-hackathon@main
+        env:
+          FIREWORKS_API_KEY: ${{ secrets.FIREWORKS_API_KEY }}
+```
 
-- The benchmark fixture is small: four fixable issues and two traps. Treat rates as directional evidence, not statistical proof.
-- Live benchmark results vary by run; `--mock` is the deterministic CI mode.
-- Slop Detector v1 is intentionally conservative; runtime coverage is out of scope.
-- GitHub integration uses the `gh` CLI and requires a token with comment permissions; fork PRs do not receive repository secrets by default.
-- Python slop detection uses a deterministic line scanner rather than a Python AST parser.
-- MCP tools are deterministic and read-only; they do not call a model or mutate the repository.
+Add a custom run step with `test-cmd`, `typecheck-cmd`, and `lint-cmd` inputs if your repo does not use `package.json` scripts. The action emits `sidecar/verified`, `sidecar/quarantined`, and `sidecar/policy-blocked` statuses so branch protection can require deterministic verification. Secrets stay in GitHub; the runner verifies only the PR checkout.
+
+</details>
+
+<details>
+<summary><strong>MCP server</strong></summary>
+
+`sidecar mcp` exposes three tools over stdio:
+
+- `sidecar_verify_diff` — verify a unified diff or patch file against the five oracles and slop detector.
+- `sidecar_scan_slop` — return structured slop findings for files or a diff without mutating the repo.
+- `sidecar_get_policy` — return the repo's `.sidecar/config/*.md` policy files and hard limits.
+
+```json
+{
+  "mcpServers": {
+    "sidecar": {
+      "command": "npx",
+      "args": ["-y", "@sandip-pathe/sidecar", "mcp"]
+    }
+  }
+}
+```
+
+No secret values are returned to the agent. The server refuses `--apply`-style edits and does not commit or push. See [`docs/mcp.md`](docs/mcp.md).
+
+</details>
+
+<details>
+<summary><strong>Crash safety and pull-the-plug test</strong></summary>
+
+Every cycle checkpoints atomically (`tmp` + `rename`) after Scout, each Mechanic step, Gatekeeper, and Reporter. A killed process resumes from the last durable state and records exact `STOPPED_AT` / `RESUMED_AT` timestamps.
+
+```bash
+npm test -- tests/omega.crashResume.test.ts
+```
+
+The test spawns the real CLI as a child process, kills it hard mid-Mechanic, then resumes with `--resume` against the same repo and temp state dir, asserting the pre-crash Scout queue is reused and the final log includes `STOPPED_AT` before `RESUMED_AT`. Quarantine writes `quarantine/<issue-id>.md` with the exact failing oracle and rolled-back files; the repo stays clean.
+
+</details>
+
+<details>
+<summary><strong>Commit guardrails, model router, and run artifacts</strong></summary>
+
+- **Hard-blocking:** empty diff, missing tests, new lint/typecheck/test errors, new `.skip` / `.only` / `@ts-ignore` / `as any` / empty catch, large unapproved refactor, out-of-scope files, test weakening, new file over 200 lines without approval, `git push` / `rm -rf` / `git reset --hard`.
+- **Model router:** Tirion executes `tirion --prompt` with a scrubbed environment and timeout, validates the `PROPOSAL: {...}` / `FAIL:` reply, and rejects `/v1/images` or other non-chat endpoints. `--worker=api` exists only as a CI/test fallback; production uses `--worker=tirion`.
+- **Artifacts:** every run writes `.sidecar/state/run.json` (durable, secret-free) and `runs/sidecar-<date>.{log,jsonl}` (human log + structured JSONL events).
+
+</details>
+
+<details>
+<summary><strong>Docs and specs</strong></summary>
+
+- [`docs/PRD.md`](docs/PRD.md) — product requirements
+- [`docs/PRD-GAPS.md`](docs/PRD-GAPS.md) — known gaps
+- [`docs/STACK-DECISIONS.md`](docs/STACK-DECISIONS.md) — stack and Omega cookbook notes
+- [`docs/slop-detector-spec.md`](docs/slop-detector-spec.md) — slop rules spec
+- [`docs/founder-truth-report-spec.md`](docs/founder-truth-report-spec.md) — Morning Report spec
+- [`docs/mcp.md`](docs/mcp.md) — MCP tool reference
+- [`submission/DEMO_SCRIPT.md`](submission/DEMO_SCRIPT.md) — demo walkthrough
+- [Live landing page](https://sandip-pathe.github.io/sidecar-night-shift-hackathon/)
+
+</details>
+
+## Honest limitations
+
+- **TypeScript/JavaScript-first oracles.** `blast_radius`, `lint`, `typecheck`, and `tests` discover scripts from `package.json`; other languages need `--test-cmd` / `--typecheck-cmd` / `--lint-cmd` overrides. The slop detector also scans Python (`.py`) and Markdown agent-instruction files.
+- **Small benchmark.** 4 fixable issues, 2 traps, 1 live run per arm. `deepseek-v4p1-flash-1017-ultrafast` on Fireworks is fast, not a frontier coder; the verification harness is the differentiator, not raw patch rate.
+- **No auto-merge or auto-push.** Sidecar commits only to isolated `sidecar/<issue-id>` branches. `--open-pr` runs `git push` and `gh pr create`/`pr edit` — human review is always required before merge.
+- **No LLM semantic diff oracle.** Slop detection is deterministic AST/regex, intentionally; semantic review stays with the human.
+- **Node 22+ required.** The package uses built-in `fetch`/`process.loadEnvFile` and ships as ESM.
 
 ## Verification
 
 ```bash
-npm run check
+npm run check   # tsc --noEmit + eslint . + vitest
 ```
 
-Current suite: **23 test files, 106 tests passing** across typecheck, lint, policy, Agentic Security, Python slop, context compression, two-tier routing, PR review, CI fixing, CRLF-safe patching, log decoding, commit guards, living dashboard, status outputs, GitHub Actions examples, runner guardrails, state, git, oracles, `sidecar init`, `sidecar verify` exit codes, MCP stdio handlers, and benchmarks.
+Current suite: **39 test files, 227 tests passing** — covering git/commit guardrails, propose/parse loop, all five oracles, slop detector, policy, report models (MD/HTML), run state + crash resume, cli, onboarding, doctor, git init hook/MCP, benchmark, PR/CI fixer, MCP server, and Omega Scout integration.
+
+## AI tools used
+
+- **Tirion** — primary coding agent used to build Sidecar; also the default headless worker inside Sidecar.
+- **Omega** — multi-agent runtime behind Sidecar's Scout → Mechanic → Gatekeeper crew.
+- **Configured model APIs** — inference providers for optional model-backed features, not coding assistants.
+- No other AI coding assistants were used to build Sidecar.
+
+## Contributing
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md). Good first contributions: language-specific oracle adapters (Python pytest/mypy/ruff discovery), extra slop rules with tests, report themes, and more benchmark fixtures.
+
+## License
+
+MIT © Sidecar contributors.
+
+## Star history
+
+[![Star History Chart](https://api.star-history.com/svg?repos=sandip-pathe/sidecar-night-shift-hackathon&type=Date)](https://star-history.com/#sandip-pathe/sidecar-night-shift-hackathon&Date)
+
+---
+
+Built for the **MakeDevDays Nightshift hackathon**.

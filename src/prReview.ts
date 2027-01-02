@@ -129,8 +129,8 @@ function fallbackRiskTriage(): RiskTriage {
   };
 }
 
-function fallbackSummary(): string {
-  return "Sidecar completed deterministic PR verification.";
+function fallbackSummary(reason: string): string {
+  return `PR verification did not complete: ${reason}`;
 }
 
 function buildQuarantinedFromOracles(
@@ -394,7 +394,7 @@ export async function runPrReview(
       oracleResults: [],
       slopFindings: [],
       riskTriage: fallbackRiskTriage(),
-      summary: fallbackSummary(),
+      summary: fallbackSummary(reason),
       ruleMatches: [],
       codeReviewFindings: [],
       costLedger: emptyLedger(),

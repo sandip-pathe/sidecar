@@ -1,21 +1,18 @@
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  normalizeDiagnosticPath,
   parseEslintDiagnostics,
   parseTypeScriptDiagnostics,
   scanRepository,
 } from "../src/scanner.js";
-import { cleanupTempDir, createTempDir, writeRepoFile } from "./helpers.js";
+import { cleanupTempDir, createTempRepo } from "./helpers.js";
 
 const temporaryRepos: string[] = [];
 
 function createRepo(files: Record<string, string>): string {
-  const repoPath = createTempDir("sidecar-scanner-");
+  const repoPath = createTempRepo("sidecar-scanner-", files);
   temporaryRepos.push(repoPath);
-
-  for (const [relativePath, content] of Object.entries(files)) {
-    writeRepoFile(repoPath, relativePath, content);
-  }
-
   return repoPath;
 }
 
@@ -77,6 +74,21 @@ describe("scanner", () => {
     ]);
   });
 
+  it("normalizes absolute and relative diagnostic paths to repo-relative POSIX paths", () => {
+    const repoPath = createRepo({});
+
+    expect(normalizeDiagnosticPath(repoPath, join(repoPath, "src", "a.ts"))).toBe(
+      "src/a.ts",
+    );
+    expect(normalizeDiagnosticPath(repoPath, "./src\\nested\\b.ts")).toBe(
+      "src/nested/b.ts",
+    );
+    expect(normalizeDiagnosticPath(repoPath, "src/c.ts")).toBe("src/c.ts");
+    expect(
+      normalizeDiagnosticPath(repoPath, join(repoPath, "..", "outside", "d.ts")),
+    ).toBe("../outside/d.ts");
+  });
+
   it("groups slop findings by file and rule and respects maxIssues", async () => {
     const repoPath = createRepo({
       "package.json": JSON.stringify({
@@ -117,5 +129,38 @@ describe("scanner", () => {
     expect(allIssues[0]?.message).toContain("2 time(s)");
     expect(allIssues[0]?.fingerprint).toBeDefined();
     expect(boundedIssues).toHaveLength(1);
+  });
+
+  it("excludes benchmark harness and test fixture placeholder noise from the local queue", async () => {
+    const repoPath = createRepo({
+      "package.json": JSON.stringify({
+        private: true,
+        scripts: {
+          typecheck: "node -e \"process.exit(0)\"",
+          lint: "node -e \"process.exit(0)\"",
+          test: "node -e \"process.exit(0)\"",
+        },
+      }),
+      "src/real.ts":
+        "export function add(a: number, b: number) { return a + b; }\n",
+      "tests/real.test.ts": [
+        "import { add } from \"../src/real.js\";",
+        "add(1, 2);",
+      ].join("\n"),
+      "tests/helper.test.ts": "export function stub() { return null; }\n",
+      "tests/fixtures/child.ts":
+        "export function placeholder() { return null; }\n",
+      "benchmarks/mira.ts":
+        "export function harness() { try {} catch {} }\n",
+    });
+
+    const issues = await scanRepository({
+      repoPath,
+      typecheckCommand: "node -e \"process.exit(0)\"",
+      lintCommand: "node -e \"process.exit(0)\"",
+      testCommand: "node -e \"process.exit(0)\"",
+    });
+
+    expect(issues).toEqual([]);
   });
 });

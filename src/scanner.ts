@@ -1,15 +1,8 @@
 import { createHash } from "node:crypto";
 import { isAbsolute, relative } from "node:path";
-import {
-  collectSlopFindings,
-} from "./oracles/slopDetector.js";
-import {
-  runLintOracle,
-  runTypecheckOracle,
-} from "./oracles/index.js";
-import {
-  snapshotFailingTests,
-} from "./oracles/tests.js";
+import { collectSlopFindings } from "./oracles/slopDetector.js";
+import { runLintOracle, runTypecheckOracle } from "./oracles/index.js";
+import { snapshotFailingTests } from "./oracles/tests.js";
 import type {
   BaselineSnapshot,
   DiagnosticFinding,
@@ -44,15 +37,56 @@ function slugify(value: string): string {
     .replace(/^-|-$/g, "");
 }
 
-function stableIssueId(
+export function stableIssueId(
   category: IssueCategory,
   filePath: string,
   line: number,
   ruleId: string,
+  source: string = "local",
 ): string {
-  const raw = `${category}:${filePath}:${line}:${ruleId}`;
+  const raw =
+    source === "local"
+      ? `${category}:${filePath}:${line}:${ruleId}`
+      : `${category}:${filePath}:${line}:${ruleId}:${source}`;
   const hash = createHash("sha256").update(raw).digest("hex").slice(0, 10);
   return `${slugify(category)}-${slugify(filePath)}-${line}-${slugify(ruleId)}-${hash}`;
+}
+
+// Deterministic shift-scoped collision suffix: cross-source issues (Sonar vs
+// local) can land on the same file/line/rule and therefore the same base ID.
+// The first occurrence keeps its stable ID; later duplicates get a suffix that
+// is reproducible for a given shift.
+export function ensureUniqueIssueIds(
+  issues: readonly IssueItem[],
+  shiftId: string,
+): IssueItem[] {
+  const used = new Set<string>();
+  const counts = new Map<string, number>();
+
+  return issues.map((issue) => {
+    const baseId = issue.id;
+    const occurrence = counts.get(baseId) ?? 0;
+    counts.set(baseId, occurrence + 1);
+
+    if (occurrence === 0 && !used.has(baseId)) {
+      used.add(baseId);
+      return issue;
+    }
+
+    let suffixIndex = occurrence;
+    let candidate: string;
+    do {
+      const hash = createHash("sha256")
+        .update(`${shiftId}:${baseId}:${suffixIndex}`)
+        .digest("hex")
+        .slice(0, 6);
+      candidate = `${baseId}-${hash}`;
+      suffixIndex += 1;
+    } while (used.has(candidate));
+
+    used.add(candidate);
+    return { ...issue, id: candidate };
+  });
 }
 
 export function normalizeDiagnosticPath(
@@ -70,11 +104,16 @@ export function parseTypeScriptDiagnostics(
   output: string,
 ): DiagnosticFinding[] {
   const pattern =
-    /^(.+?)\((\d+),(\d+)\):\s*(error|warning)\s+(TS\d+):\s*(.+)$/gm;
+    /^([^\r\n(]+)\((\d+),(\d+)\):[ \t]*(error|warning)[ \t]+(TS\d+):[ \t]*(\S[^\r\n]*)$/;
   const findings: DiagnosticFinding[] = [];
-  let match: RegExpExecArray | null;
 
-  while ((match = pattern.exec(output)) !== null) {
+  for (const lineText of output.split(/\r?\n/)) {
+    const match = pattern.exec(lineText);
+
+    if (match === null) {
+      continue;
+    }
+
     const filePath = match[1]?.trim();
     const line = Number.parseInt(match[2] ?? "1", 10);
     const column = Number.parseInt(match[3] ?? "1", 10);
@@ -96,24 +135,20 @@ export function parseTypeScriptDiagnostics(
   return findings;
 }
 
-export function parseEslintDiagnostics(
-  output: string,
-): DiagnosticFinding[] {
+export function parseEslintDiagnostics(output: string): DiagnosticFinding[] {
   const findings: DiagnosticFinding[] = [];
   let currentFile: string | undefined;
 
   for (const rawLine of output.split(/\r?\n/)) {
-    const compact = /^(.+?):(\d+):(\d+):\s+(error|warning)\s+(.+)$/.exec(
-      rawLine,
-    );
+    const compact = /:(\d+):(\d+):\s+(error|warning)\s+(\S.*)$/.exec(rawLine);
 
     if (compact !== null) {
-      const filePath = compact[1]?.trim();
-      const line = Number.parseInt(compact[2] ?? "1", 10);
-      const column = Number.parseInt(compact[3] ?? "1", 10);
-      const severity = compact[4] ?? "error";
-      const rawMessage = compact[5]?.trim() ?? "";
-      const ruleMatch = /\s+\[([^\]]+)\]$/.exec(rawMessage);
+      const filePath = rawLine.slice(0, compact.index).trim();
+      const line = Number.parseInt(compact[1] ?? "1", 10);
+      const column = Number.parseInt(compact[2] ?? "1", 10);
+      const severity = compact[3] ?? "error";
+      const rawMessage = compact[4]?.trim() ?? "";
+      const ruleMatch = /\s\[([^\]]+)\]$/.exec(rawMessage);
       const ruleId = ruleMatch?.[1] ?? "eslint";
       const message =
         ruleMatch?.index === undefined
@@ -145,7 +180,7 @@ export function parseEslintDiagnostics(
       continue;
     }
 
-    const stylish = /^\s+(\d+):(\d+)\s+(error|warning)\s+(.+)$/.exec(rawLine);
+    const stylish = /^\s+(\d+):(\d+)\s+(error|warning)\s+(\S.*)$/.exec(rawLine);
 
     if (stylish === null || currentFile === undefined) {
       continue;
@@ -157,8 +192,7 @@ export function parseEslintDiagnostics(
     const rest = stylish[4]?.trim() ?? "";
     const parts = rest.split(/\s{2,}/);
     const ruleId = parts.length > 1 ? parts[parts.length - 1] : "eslint";
-    const message =
-      parts.length > 1 ? parts.slice(0, -1).join("  ") : rest;
+    const message = parts.length > 1 ? parts.slice(0, -1).join("  ") : rest;
 
     if (message.length > 0) {
       findings.push({
@@ -192,6 +226,20 @@ function diagnosticToIssue(
   };
 }
 
+function isQueueNoiseSlopFinding(finding: SlopFinding): boolean {
+  const normalized = finding.filePath.replace(/\\/g, "/");
+  if (
+    normalized.startsWith("benchmarks/") ||
+    normalized.startsWith("tests/fixtures/")
+  ) {
+    return true;
+  }
+  return (
+    finding.ruleId === "placeholder_return" &&
+    /(?:^|\/)(?:tests?|__tests__)\//.test(normalized)
+  );
+}
+
 function groupSlopFindingsByFileAndRule(
   findings: readonly SlopFinding[],
 ): IssueItem[] {
@@ -209,6 +257,9 @@ function groupSlopFindingsByFileAndRule(
   >();
 
   for (const finding of findings) {
+    if (isQueueNoiseSlopFinding(finding)) {
+      continue;
+    }
     const key = `${finding.filePath}:${finding.ruleId}`;
     const group = groups.get(key);
 
@@ -229,12 +280,7 @@ function groupSlopFindingsByFileAndRule(
   }
 
   return Array.from(groups.values()).map((group) => ({
-    id: stableIssueId(
-      "slop",
-      group.filePath,
-      group.firstLine,
-      group.ruleId,
-    ),
+    id: stableIssueId("slop", group.filePath, group.firstLine, group.ruleId),
     filePath: group.filePath,
     line: group.firstLine,
     category: "slop" as const,
@@ -301,9 +347,7 @@ interface ScanData {
   slopFindings: SlopFinding[];
 }
 
-async function collectScanData(
-  options: ScannerOptions,
-): Promise<ScanData> {
+async function collectScanData(options: ScannerOptions): Promise<ScanData> {
   const [typecheckResult, lintResult, testBaseline, slopFindings] =
     await Promise.all([
       runTypecheckOracle(options.repoPath, {
@@ -357,21 +401,19 @@ function buildIssues(repoPath: string, data: ScanData): IssueItem[] {
 function buildBaseline(repoPath: string, data: ScanData): BaselineSnapshot {
   return {
     failingTests: data.failingTests,
-    slopFingerprints: data.slopFindings.map(
-      (finding) => finding.fingerprint,
-    ),
+    slopFingerprints: data.slopFindings.map((finding) => finding.fingerprint),
     typecheckDiagnostics: parseTypeScriptDiagnostics(
       data.typecheckResult.details ?? "",
     ).map((finding) => ({
       ...finding,
       filePath: normalizeDiagnosticPath(repoPath, finding.filePath),
     })),
-    lintDiagnostics: parseEslintDiagnostics(
-      data.lintResult.details ?? "",
-    ).map((finding) => ({
-      ...finding,
-      filePath: normalizeDiagnosticPath(repoPath, finding.filePath),
-    })),
+    lintDiagnostics: parseEslintDiagnostics(data.lintResult.details ?? "").map(
+      (finding) => ({
+        ...finding,
+        filePath: normalizeDiagnosticPath(repoPath, finding.filePath),
+      }),
+    ),
     capturedAt: new Date().toISOString(),
   };
 }

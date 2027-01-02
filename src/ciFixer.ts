@@ -311,7 +311,9 @@ export function buildTestRerunCommand(
   baseCommand: string,
   failingTestId: string,
 ): string {
-  const [rawFile, ...nameParts] = failingTestId.split(/\s+>\s+/);
+  const [rawFile, ...nameParts] = failingTestId
+    .split(/\s>\s/)
+    .map((part) => part.trim());
   const file = rawFile?.replace(/^FAIL\s+/i, "") ?? "";
   const testName = nameParts.join(" > ");
   const looksLikeFile = /\.(?:test|spec)\.[A-Za-z]+$/i.test(file);
@@ -417,7 +419,7 @@ export function createCIFixContext(
   const proposer =
     options.proposer ??
     new FireworksProposer({
-      model: process.env.SIDECAR_STRONG_MODEL ?? process.env.FIREWORKS_MODEL,
+      model: process.env.SIDECAR_STRONG_MODEL,
     });
 
   return {

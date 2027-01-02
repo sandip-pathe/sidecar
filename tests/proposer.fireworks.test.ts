@@ -1,11 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import OpenAI from "openai";
 import {
   FireworksProposer,
   ProposalValidationError,
 } from "../src/proposer/fireworks.js";
 import type { ProposerResult } from "../src/proposer/fireworks.js";
+import { ModelRouter } from "../src/proposer/router.js";
 import type { IssueItem, MemoryLesson } from "../src/types.js";
+
+afterEach(() => vi.unstubAllEnvs());
 
 const issue: IssueItem = {
   id: "issue-1",
@@ -136,10 +139,10 @@ describe("FireworksProposer", () => {
   });
 
   it("counts exact tokens and cost across validation retries", async () => {
-    const previousInputRate = process.env.FIREWORKS_INPUT_USD_PER_MILLION;
-    const previousOutputRate = process.env.FIREWORKS_OUTPUT_USD_PER_MILLION;
-    process.env.FIREWORKS_INPUT_USD_PER_MILLION = "0.30";
-    process.env.FIREWORKS_OUTPUT_USD_PER_MILLION = "1.20";
+    const previousInputRate = process.env.SIDECAR_STRONG_INPUT_USD_PER_MILLION;
+    const previousOutputRate = process.env.SIDECAR_STRONG_OUTPUT_USD_PER_MILLION;
+    process.env.SIDECAR_STRONG_INPUT_USD_PER_MILLION = "0.30";
+    process.env.SIDECAR_STRONG_OUTPUT_USD_PER_MILLION = "1.20";
 
     const { fetch, calls } = createFetchSpy([
       "not json",
@@ -177,15 +180,15 @@ describe("FireworksProposer", () => {
       });
     } finally {
       if (previousInputRate === undefined) {
-        delete process.env.FIREWORKS_INPUT_USD_PER_MILLION;
+        delete process.env.SIDECAR_STRONG_INPUT_USD_PER_MILLION;
       } else {
-        process.env.FIREWORKS_INPUT_USD_PER_MILLION = previousInputRate;
+        process.env.SIDECAR_STRONG_INPUT_USD_PER_MILLION = previousInputRate;
       }
 
       if (previousOutputRate === undefined) {
-        delete process.env.FIREWORKS_OUTPUT_USD_PER_MILLION;
+        delete process.env.SIDECAR_STRONG_OUTPUT_USD_PER_MILLION;
       } else {
-        process.env.FIREWORKS_OUTPUT_USD_PER_MILLION = previousOutputRate;
+        process.env.SIDECAR_STRONG_OUTPUT_USD_PER_MILLION = previousOutputRate;
       }
     }
 
@@ -195,30 +198,26 @@ describe("FireworksProposer", () => {
     expect(result?.usage.costUsd).toBeGreaterThan(0);
   });
 
-  it("fails clearly when neither Fireworks nor Nexus credentials are configured", () => {
-    const previousFireworks = process.env.FIREWORKS_API_KEY;
-    const previousNexus = process.env.NEXUS_API_KEY;
+  it("uses OpenAI credentials and base URL before optional Fireworks", () => {
+    vi.stubEnv("OPENAI_API_KEY", "openai-test-key");
+    vi.stubEnv("OPENAI_BASE_URL", "https://openai.example/v1");
+    vi.stubEnv("FIREWORKS_API_KEY", "fireworks-test-key");
+    vi.stubEnv("FIREWORKS_MODEL", "fireworks-test-model");
 
-    process.env.FIREWORKS_API_KEY = "";
-    process.env.NEXUS_API_KEY = "";
+    const router = new ModelRouter();
+    const client = (router as unknown as {
+      client: { apiKey: string; baseURL: string };
+    }).client;
 
-    try {
-      expect(() => new FireworksProposer()).toThrow(
-        "Set FIREWORKS_API_KEY or NEXUS_API_KEY to use the Fireworks proposer.",
-      );
-    } finally {
-      if (previousFireworks === undefined) {
-        delete process.env.FIREWORKS_API_KEY;
-      } else {
-        process.env.FIREWORKS_API_KEY = previousFireworks;
-      }
+    expect(client.apiKey).toBe("openai-test-key");
+    expect(client.baseURL).toBe("https://openai.example/v1");
+    expect(router.route("patch_generation").modelId).toBe("gpt-6-luna");
+  });
 
-      if (previousNexus === undefined) {
-        delete process.env.NEXUS_API_KEY;
-      } else {
-        process.env.NEXUS_API_KEY = previousNexus;
-      }
-    }
+  it("fails clearly when no model credentials are configured", () => {
+    vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubEnv("FIREWORKS_API_KEY", "");
+    expect(() => new FireworksProposer()).toThrow(/OPENAI_API_KEY/);
   });
 
   it("does not mislabel real API errors as invalid JSON", async () => {

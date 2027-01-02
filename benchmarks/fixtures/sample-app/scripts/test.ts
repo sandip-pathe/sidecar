@@ -1,4 +1,4 @@
-import { runEdgeCaseTests } from "../tests/edge-case.test.ts";
+import { runEdgeCaseTests } from "../tests/edge-case.checks.ts";
 
 const failures = runEdgeCaseTests();
 

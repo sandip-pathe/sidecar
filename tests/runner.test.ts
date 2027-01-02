@@ -8,6 +8,7 @@ import {
   resumeSidecarShift,
   runSidecarShift,
 } from "../src/runner.js";
+import { filterIssuesForRun as filterIssuesDirect } from "../src/issueFilter.js";
 import type { Proposer, ProposerRequest, ProposerResult } from "../src/proposer/fireworks.js";
 import { readEvents } from "../src/state.js";
 import type { IssueItem, PatchProposal } from "../src/types.js";
@@ -340,5 +341,10 @@ describe("runner end-to-end", () => {
         ruleFilters: ["placeholder_return"],
       }),
     ).toEqual([]);
+    expect(
+      filterIssuesDirect(issues, { ruleFilters: ["empty_catch"] }).map(
+        (issue) => issue.id,
+      ),
+    ).toEqual(["slop-a"]);
   });
 });

@@ -1,98 +1,40 @@
 Add-Type -AssemblyName System.Drawing
 $ErrorActionPreference = 'Stop'
 
-function New-RoundedRectPath([float]$x, [float]$y, [float]$w, [float]$h, [float]$r) {
-  $p = New-Object System.Drawing.Drawing2D.GraphicsPath
-  $d = $r * 2
-  $p.AddArc($x, $y, $d, $d, 180, 90)
-  $p.AddArc($x + $w - $d, $y, $d, $d, 270, 90)
-  $p.AddArc($x + $w - $d, $y + $h - $d, $d, $d, 0, 90)
-  $p.AddArc($x, $y + $h - $d, $d, $d, 90, 90)
-  $p.CloseFigure()
-  return $p
+$root = Join-Path $PSScriptRoot '..\docs'
+$assets = Join-Path $root 'assets'
+$sourcePath = Join-Path $assets 'sidecar-logo.jpg'
+if (-not (Test-Path -LiteralPath $sourcePath)) {
+  throw "Missing brand source: $sourcePath"
 }
+$source = [System.Drawing.Image]::FromFile($sourcePath)
 
-function Draw-Mark($g, [float]$x, [float]$y, [float]$size, [bool]$rounded, [bool]$fillBackground) {
-  $s = $size / 64.0
-  $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-  $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
-  $dark = [System.Drawing.ColorTranslator]::FromHtml('#0b1220')
-  $cyanColor = [System.Drawing.ColorTranslator]::FromHtml('#38bdf8')
-  $greenColor = [System.Drawing.ColorTranslator]::FromHtml('#22c55e')
-  $orangeColor = [System.Drawing.ColorTranslator]::FromHtml('#f59e0b')
-
-  if ($fillBackground) {
-    $bgBrush = New-Object System.Drawing.SolidBrush $dark
-    if ($rounded) {
-      $bgPath = New-RoundedRectPath $x $y $size $size (14 * $s)
-      $g.FillPath($bgBrush, $bgPath)
-      $bgPath.Dispose()
-    } else {
-      $g.FillRectangle($bgBrush, $x, $y, $size, $size)
-    }
-    $bgBrush.Dispose()
-  }
-
-  $cyanBrush = New-Object System.Drawing.SolidBrush $cyanColor
-  $cyanPen = New-Object System.Drawing.Pen $cyanColor, (5.5 * $s)
-  $cyanPen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-  $cyanPen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
-  $cyanPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
-
-  $arch = New-Object System.Drawing.Drawing2D.GraphicsPath
-  $arch.StartFigure()
-  $arch.AddLine($x + 15 * $s, $y + 45 * $s, $x + 15 * $s, $y + 30 * $s)
-  $arch.AddArc($x + 15 * $s, $y + 20 * $s, 20 * $s, 20 * $s, 180, 90)
-  $arch.AddLine($x + 25 * $s, $y + 20 * $s, $x + 39 * $s, $y + 20 * $s)
-  $arch.AddArc($x + 29 * $s, $y + 20 * $s, 20 * $s, 20 * $s, 270, 90)
-  $arch.AddLine($x + 49 * $s, $y + 30 * $s, $x + 49 * $s, $y + 45 * $s)
-  $g.DrawPath($cyanPen, $arch)
-  $arch.Dispose()
-
-  $g.FillEllipse($cyanBrush, $x + 16.5 * $s, $y + 40.5 * $s, 12 * $s, 12 * $s)
-  $g.FillEllipse($cyanBrush, $x + 35.5 * $s, $y + 40.5 * $s, 12 * $s, 12 * $s)
-
-  $greenPen = New-Object System.Drawing.Pen $greenColor, (5 * $s)
-  $greenPen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-  $greenPen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
-  $g.DrawLine($greenPen, $x + 25 * $s, $y + 30.5 * $s, $x + 39 * $s, $y + 30.5 * $s)
-
-  $orangePen = New-Object System.Drawing.Pen $orangeColor, (4.5 * $s)
-  $orangePen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-  $orangePen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
-  $g.DrawLine($orangePen, $x + 27.5 * $s, $y + 38 * $s, $x + 36.5 * $s, $y + 38 * $s)
-
-  $cyanBrush.Dispose(); $cyanPen.Dispose(); $greenPen.Dispose(); $orangePen.Dispose()
-}
-
-function New-IconBitmap([int]$size, [bool]$rounded, [bool]$transparent) {
-  $bmp = New-Object System.Drawing.Bitmap $size, $size, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+function Save-ResizedPng([System.Drawing.Image]$src, [int]$size, [string]$outPath) {
+  $bmp = [System.Drawing.Bitmap]::new($size, $size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
   $g = [System.Drawing.Graphics]::FromImage($bmp)
-  if ($transparent) { $g.Clear([System.Drawing.Color]::Transparent) }
-  else { $g.Clear([System.Drawing.ColorTranslator]::FromHtml('#0b1220')) }
-  Draw-Mark $g 0 0 $size $rounded (-not $transparent)
+  $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+  $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
+  $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+  $g.CompositingQuality = [System.Drawing.Drawing2D.CompositingQuality]::HighQuality
+  $g.Clear([System.Drawing.ColorTranslator]::FromHtml('#0B0B0C'))
+  $g.DrawImage($src, 0, 0, $size, $size)
   $g.Dispose()
+  $bmp.Save($outPath, [System.Drawing.Imaging.ImageFormat]::Png)
   return $bmp
 }
 
-$root = Join-Path $PSScriptRoot '..\docs'
-
-# Standard favicons
-$bmp32 = New-IconBitmap 32 $true $true
-$bmp32.Save((Join-Path $root 'assets\favicon-32x32.png'), [System.Drawing.Imaging.ImageFormat]::Png)
-
-$bmp192 = New-IconBitmap 192 $true $true
-$bmp192.Save((Join-Path $root 'assets\favicon-192x192.png'), [System.Drawing.Imaging.ImageFormat]::Png)
-
-$bmp180 = New-IconBitmap 180 $false $false
-$bmp180.Save((Join-Path $root 'assets\apple-touch-icon.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+# Brand lockup and standard favicons
+$bmp512 = Save-ResizedPng $source 512 (Join-Path $assets 'sidecar-logo.png')
+$bmp32 = Save-ResizedPng $source 32 (Join-Path $assets 'favicon-32x32.png')
+$bmp192 = Save-ResizedPng $source 192 (Join-Path $assets 'favicon-192x192.png')
+$bmp180 = Save-ResizedPng $source 180 (Join-Path $assets 'apple-touch-icon.png')
 
 # favicon.ico with an embedded 32x32 PNG
-$ms = New-Object System.IO.MemoryStream
+$ms = [System.IO.MemoryStream]::new()
 $bmp32.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
 $pngBytes = $ms.ToArray()
-$ico = New-Object System.IO.MemoryStream
-$bw = New-Object System.IO.BinaryWriter($ico)
+$ico = [System.IO.MemoryStream]::new()
+$bw = [System.IO.BinaryWriter]::new($ico)
 $bw.Write([uint16]0)
 $bw.Write([uint16]1)
 $bw.Write([uint16]1)
@@ -107,94 +49,98 @@ $bw.Write([uint32]22)
 $bw.Write($pngBytes)
 $bw.Flush()
 [System.IO.File]::WriteAllBytes((Join-Path $root 'favicon.ico'), $ico.ToArray())
-$bw.Dispose(); $ico.Dispose(); $ms.Dispose(); $bmp32.Dispose(); $bmp192.Dispose(); $bmp180.Dispose()
+$bw.Dispose(); $ico.Dispose(); $ms.Dispose()
 
 # Open Graph image 1200x630
-function Get-FittedFont($g, [string]$text, [string]$family, $style, [float]$maxSize, [float]$maxWidth) {
-  $size = $maxSize
-  while ($size -gt 10) {
-    $font = New-Object System.Drawing.Font($family, $size, $style, [System.Drawing.GraphicsUnit]::Pixel)
-    $w = $g.MeasureString($text, $font).Width
-    if ($w -le $maxWidth) { return $font }
-    $font.Dispose()
-    $size -= 2
-  }
-  return New-Object System.Drawing.Font($family, 10, $style, [System.Drawing.GraphicsUnit]::Pixel)
-}
-
-$og = New-Object System.Drawing.Bitmap 1200, 630
+$og = [System.Drawing.Bitmap]::new(1200, 630)
 $g = [System.Drawing.Graphics]::FromImage($og)
 $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
 $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-$paper = [System.Drawing.ColorTranslator]::FromHtml('#f4f1e8')
-$ink = [System.Drawing.ColorTranslator]::FromHtml('#0b0b0c')
-$blue = [System.Drawing.ColorTranslator]::FromHtml('#1b4dff')
-$lime = [System.Drawing.ColorTranslator]::FromHtml('#c9f27b')
-$muted = [System.Drawing.ColorTranslator]::FromHtml('#55554f')
+
+$paper = [System.Drawing.ColorTranslator]::FromHtml('#F4F1E8')
+$ink = [System.Drawing.ColorTranslator]::FromHtml('#0B0B0C')
+$blue = [System.Drawing.ColorTranslator]::FromHtml('#1B4DFF')
+$lime = [System.Drawing.ColorTranslator]::FromHtml('#C9F27B')
 $white = [System.Drawing.Color]::White
+
 $g.Clear($paper)
+$inkBrush = [System.Drawing.SolidBrush]::new($ink)
+$blueBrush = [System.Drawing.SolidBrush]::new($blue)
+$limeBrush = [System.Drawing.SolidBrush]::new($lime)
+$whiteBrush = [System.Drawing.SolidBrush]::new($white)
 
-$inkBrush = New-Object System.Drawing.SolidBrush $ink
-$blueBrush = New-Object System.Drawing.SolidBrush $blue
-$limeBrush = New-Object System.Drawing.SolidBrush $lime
-$mutedBrush = New-Object System.Drawing.SolidBrush $muted
-$whiteBrush = New-Object System.Drawing.SolidBrush $white
+# Outer frame
+$framePen = [System.Drawing.Pen]::new($ink, 6)
+$g.DrawRectangle($framePen, 22, 22, 1156, 586)
 
-# Frame
-$framePen = New-Object System.Drawing.Pen $ink, 4
-$g.DrawRectangle($framePen, 24, 24, 1152, 582)
+# Logo square with offset shadow
+$g.FillRectangle($inkBrush, 72, 176, 250, 250)
+$g.DrawImage($source, 62, 166, 250, 250)
 
-# Eyebrow label
-$g.FillRectangle($inkBrush, 60, 58, 340, 44)
-$labelFont = New-Object System.Drawing.Font('Segoe UI', 17, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
-$labelText = 'OPEN SOURCE  ' + [char]0x00B7 + '  MIT LICENSE'
-$g.DrawString($labelText, $labelFont, $limeBrush, 78, 69)
+# Top lime label
+$labelFont = [System.Drawing.Font]::new('Segoe UI', 19, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+$label = 'OPEN SOURCE  ' + [char]0x00B7 + '  MIT  ' + [char]0x00B7 + '  5 DETERMINISTIC ORACLES'
+$labelSize = $g.MeasureString($label, $labelFont)
+$g.FillRectangle($inkBrush, 346, 112, $labelSize.Width + 26, 38)
+$g.FillRectangle($limeBrush, 342, 108, $labelSize.Width + 26, 38)
+$g.DrawString($label, $labelFont, $inkBrush, 355, 115)
 
-# Headline
-$line1 = 'VERIFY AI CODE'
-$line2 = 'BEFORE IT HITS MAIN.'
-$font1 = Get-FittedFont $g $line1 'Segoe UI' ([System.Drawing.FontStyle]::Bold) 108 1070
-$y1 = 148
-$g.DrawString($line1, $font1, $inkBrush, 58, $y1)
-$m1 = $g.MeasureString($line1, $font1)
+# Title
+$titleFont = [System.Drawing.Font]::new('Segoe UI', 92, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+$g.DrawString('SIDECAR', $titleFont, $inkBrush, 336, 146)
 
-$font2 = Get-FittedFont $g $line2 'Segoe UI' ([System.Drawing.FontStyle]::Bold) 108 1000
-$m2 = $g.MeasureString($line2, $font2)
-$y2 = $y1 + $m1.Height - 18
-$g.FillRectangle($blueBrush, 52, $y2 + 10, $m2.Width + 20, $m2.Height - 8)
-$g.DrawString($line2, $font2, $whiteBrush, 64, $y2)
+# Blue tagline block
+$g.FillRectangle($inkBrush, 354, 290, 470, 158)
+$g.FillRectangle($blueBrush, 346, 282, 470, 158)
+$tagFont = [System.Drawing.Font]::new('Segoe UI', 42, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+$g.DrawString('VERIFY AI CODE', $tagFont, $whiteBrush, 366, 302)
+$g.DrawString('BEFORE IT HITS MAIN.', $tagFont, $whiteBrush, 366, 356)
 
-# Subtitle
-$subtitle = 'Five deterministic oracles. Real tests. AST slop checks. Zero guesswork.'
-$subFont = Get-FittedFont $g $subtitle 'Segoe UI' ([System.Drawing.FontStyle]::Regular) 28 1070
-$y3 = $y2 + $m2.Height + 30
-$g.DrawString($subtitle, $subFont, $mutedBrush, 60, $y3)
+# Live CI-fix card on the right
+$g.FillRectangle($inkBrush, 870, 126, 292, 388)
+$paperBrush = [System.Drawing.SolidBrush]::new($paper)
+$g.FillRectangle($paperBrush, 862, 118, 292, 388)
+$cardPen = [System.Drawing.Pen]::new($ink, 4)
+$thinPen = [System.Drawing.Pen]::new($ink, 1)
+$g.DrawRectangle($cardPen, 862, 118, 292, 388)
 
-# Divider
-$dividerPen = New-Object System.Drawing.Pen $ink, 2
-$g.DrawLine($dividerPen, 60, 486, 1140, 486)
+$cardTitleFont = [System.Drawing.Font]::new('Consolas', 18, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+$cardMono = [System.Drawing.Font]::new('Consolas', 16, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
+$passFont = [System.Drawing.Font]::new('Consolas', 13, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+$g.DrawString('LIVE CI-FIX RUN', $cardTitleFont, $inkBrush, 884, 142)
+$g.DrawString('0109F85', $cardTitleFont, $inkBrush, 1044, 142)
+$g.DrawLine($cardPen, 884, 174, 1132, 174)
 
-# Brand lockup
-Draw-Mark $g 60 510 76 $true $true
-$brandFont = New-Object System.Drawing.Font('Segoe UI', 36, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
-$g.DrawString('SIDECAR', $brandFont, $inkBrush, 156, 512)
-$taglineFont = New-Object System.Drawing.Font('Segoe UI', 19, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
-$g.DrawString('AI proposes. Oracles decide.', $taglineFont, $mutedBrush, 158, 556)
+$rows = @(
+  @('01', 'blast_radius'),
+  @('02', 'lint'),
+  @('03', 'typecheck'),
+  @('04', 'tests'),
+  @('05', 'slop_detector')
+)
+$y = 194
+foreach ($row in $rows) {
+  $g.DrawString($row[0], $cardMono, $inkBrush, 884, $y)
+  $g.DrawString($row[1], $cardMono, $inkBrush, 928, $y)
+  $g.FillRectangle($limeBrush, 1064, $y - 2, 68, 24)
+  $g.DrawRectangle($cardPen, 1064, $y - 2, 68, 24)
+  $g.DrawString('PASS', $passFont, $inkBrush, 1082, $y + 1)
+  $g.DrawLine($thinPen, 884, $y + 32, 1132, $y + 32)
+  $y += 50
+}
+$g.DrawString([char]0x2192 + ' sidecar: fix CI failure', $cardMono, $inkBrush, 884, 462)
+$g.DrawString('1 file, 1 line changed', $cardMono, $inkBrush, 884, 484)
 
-# URL
-$urlFont = New-Object System.Drawing.Font('Consolas', 20, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
-$url = 'sandip-pathe.github.io/sidecar'
-$sf = New-Object System.Drawing.StringFormat
-$sf.Alignment = [System.Drawing.StringAlignment]::Far
-$g.DrawString($url, $urlFont, $inkBrush, (New-Object System.Drawing.RectangleF 600, 540, 540, 40), $sf)
+# Footer URL
+$urlFont = [System.Drawing.Font]::new('Consolas', 18, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
+$g.DrawString('sandip-pathe.github.io/sidecar-night-shift-hackathon', $urlFont, $inkBrush, 346, 536)
 
-$og.Save((Join-Path $root 'assets\og-image.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+$og.Save((Join-Path $assets 'og-image.png'), [System.Drawing.Imaging.ImageFormat]::Png)
 
-# Cleanup
-$sf.Dispose(); $urlFont.Dispose(); $taglineFont.Dispose(); $brandFont.Dispose(); $dividerPen.Dispose()
-$subFont.Dispose(); $font1.Dispose(); $font2.Dispose(); $labelFont.Dispose(); $framePen.Dispose()
-$inkBrush.Dispose(); $blueBrush.Dispose(); $limeBrush.Dispose(); $mutedBrush.Dispose(); $whiteBrush.Dispose()
-$g.Dispose(); $og.Dispose()
+$urlFont.Dispose(); $passFont.Dispose(); $cardMono.Dispose(); $cardTitleFont.Dispose()
+$cardPen.Dispose(); $thinPen.Dispose(); $paperBrush.Dispose(); $tagFont.Dispose(); $titleFont.Dispose(); $labelFont.Dispose()
+$framePen.Dispose(); $whiteBrush.Dispose(); $limeBrush.Dispose(); $blueBrush.Dispose(); $inkBrush.Dispose()
+$g.Dispose(); $og.Dispose(); $bmp512.Dispose(); $bmp32.Dispose(); $bmp192.Dispose(); $bmp180.Dispose(); $source.Dispose()
 
-Get-ChildItem -LiteralPath (Join-Path $root 'assets') | Select-Object Name, Length
+Get-ChildItem -LiteralPath $assets | Select-Object Name, Length
 Get-Item -LiteralPath (Join-Path $root 'favicon.ico') | Select-Object Name, Length

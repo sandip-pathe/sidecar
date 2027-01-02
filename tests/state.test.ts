@@ -1,8 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { redactSecrets } from "../src/redact.js";
 import {
   FileShiftMemory,
+  acquireShiftLock,
   appendEvent,
   createInitialShiftState,
   getCheckpointPath,
@@ -10,7 +12,9 @@ import {
   getMemoryPath,
   loadCheckpoint,
   readEvents,
+  releaseShiftLock,
   saveCheckpoint,
+  writeJsonAtomic,
 } from "../src/state.js";
 import type { ShiftState } from "../src/types.js";
 import { cleanupTempDir, createTempDir } from "./helpers.js";
@@ -86,6 +90,28 @@ describe("state", () => {
     expect(afterRestart !== null && "memory" in afterRestart).toBe(false);
     expect(readEvents(runDir)).toHaveLength(1);
     expect(readEvents(runDir)[0]?.data).toEqual({ attempt: 1 });
+  });
+
+  it("writes JSON atomically and releases shift locks only for the owning pid", () => {
+    const runDir = createRunDir();
+    const target = join(runDir, "nested", "value.json");
+
+    writeJsonAtomic(target, { ok: true });
+
+    expect(JSON.parse(readFileSync(target, "utf8"))).toEqual({ ok: true });
+    expect(existsSync(`${target}.tmp`)).toBe(false);
+
+    const lock = acquireShiftLock(runDir);
+    expect(existsSync(lock.lockPath)).toBe(true);
+
+    releaseShiftLock({ lockPath: lock.lockPath, pid: lock.pid + 1 });
+    expect(existsSync(lock.lockPath)).toBe(true);
+
+    releaseShiftLock({ lockPath: lock.lockPath, pid: lock.pid });
+    expect(existsSync(lock.lockPath)).toBe(false);
+
+    releaseShiftLock({ lockPath: lock.lockPath });
+    expect(existsSync(lock.lockPath)).toBe(false);
   });
 
   it("appends events and redacts common secret patterns from logs", () => {

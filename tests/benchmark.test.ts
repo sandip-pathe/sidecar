@@ -51,6 +51,13 @@ describe("benchmark runner", () => {
       expect(result.markdown).toContain("4/4 (100%)");
       expect(result.markdown).toContain("3/4 (75%)");
       expect(persisted.benchmarkRunId).toBe("benchmark-test");
+      expect(persisted.methodology.temperature).toBe(0);
+      expect(persisted.methodology.maxTokens).toBe(2048);
+      expect(persisted.methodology.runCount).toBe(1);
+      expect(persisted.methodology.limitation).toContain("Single run");
+      expect(result.markdown).toContain("## Methodology");
+      expect(result.markdown).toContain("Temperature:** 0");
+      expect(result.markdown).toContain("Limitation:");
       expect(existsSync(jsonPath)).toBe(true);
       expect(existsSync(markdownPath)).toBe(true);
       expect(existsSync(result.summary.sidecarReportPath)).toBe(true);

@@ -1,7 +1,7 @@
 # Mira Benchmark: Regular Agent vs Sidecar vs Self-Check Agent
 
 **Model:** deepseek-v4p1-flash-1017-ultrafast
-**Source:** D:\s\mira-demo-run
+**Source:** `mira-demo-run`
 **Tasks:** android_empty_catch (empty_catch), preference_empty_catch (empty_catch)
 
 | Metric | Regular Agent | Sidecar | Self-Check Agent |
@@ -25,5 +25,5 @@
 - Sidecar: PASS
 - Self-check: PASS
 
-**Sidecar report:** D:\s\chiku\runs\mira-benchmark-2026-12-21T00-56-36-261Z\sidecar\mira-sidecar\MORNING_REPORT.md
-**Sidecar HTML report:** D:\s\chiku\runs\mira-benchmark-2026-12-21T00-56-36-261Z\sidecar\mira-sidecar\morning-report.html
+**Sidecar report:** `runs/mira-benchmark-2026-12-21T00-56-36-261Z/sidecar/mira-sidecar/MORNING_REPORT.md`
+**Sidecar HTML report:** `runs/mira-benchmark-2026-12-21T00-56-36-261Z/sidecar/mira-sidecar/morning-report.html`

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, posix, relative } from "node:path";
 import { execa } from "execa";
+import { compareStrings } from "./compare.js";
 import { getDiffStats } from "./git.js";
 import type { CompactLLMContext } from "./types.js";
 
@@ -115,7 +116,7 @@ function parseImportSpecifiers(filePath: string, content: string): string[] {
     }
   }
 
-  return Array.from(specifiers).sort();
+  return Array.from(specifiers).sort(compareStrings);
 }
 
 function candidatePathsForImport(

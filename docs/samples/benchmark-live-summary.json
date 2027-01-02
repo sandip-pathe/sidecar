@@ -50,6 +50,6 @@
     "modelId": "deepseek-v4p1-flash-1017-ultrafast",
     "elapsedMs": 22201
   },
-  "sidecarReportPath": "D:\\s\\chiku\\runs\\benchmark-2026-12-19T17-12-18-248Z\\sidecar\\sidecar-run\\MORNING_REPORT.md",
-  "sidecarHtmlReportPath": "D:\\s\\chiku\\runs\\benchmark-2026-12-19T17-12-18-248Z\\sidecar\\sidecar-run\\morning-report.html"
+  "sidecarReportPath": "runs/benchmark-2026-12-19T17-12-18-248Z/sidecar/sidecar-run/MORNING_REPORT.md",
+  "sidecarHtmlReportPath": "runs/benchmark-2026-12-19T17-12-18-248Z/sidecar/sidecar-run/morning-report.html"
 }

@@ -20,6 +20,30 @@ export const DEFAULT_PROTECTED_PATTERNS: readonly string[] = [
   "bun.lockb",
 ];
 
+// These repo-maintained paths are explicitly reviewed and may be updated;
+// every other environment or CI configuration path remains protected.
+const REPO_MAINTAINED_PATHS = new Set([
+  ".env.example",
+  ".github/workflows/sidecar.yml",
+  ".github/workflows/sidecar-pr.yml",
+]);
+
+// Keep the reviewed README demo GIF as the only permitted binary change.
+const ALLOWED_BINARY_PATHS = new Set(["docs/assets/sidecar-demo.gif"]);
+
+export const DEFAULT_GENERATED_PATTERNS: readonly string[] = [
+  "dist/**",
+  "build/**",
+  "coverage/**",
+  "node_modules/**",
+  "**/*.min.js",
+  "**/*.min.css",
+  "**/*.map",
+  "**/*.generated.*",
+  "**/*.gen.*",
+  "**/__generated__/**",
+];
+
 export interface BlastRadiusOptions {
   maxFilesChanged?: number | undefined;
   maxLinesChanged?: number | undefined;
@@ -31,6 +55,8 @@ export interface BlastRadiusEvaluation {
   passed: boolean;
   reasons: string[];
   protectedFiles: string[];
+  binaryFiles: string[];
+  generatedFiles: string[];
   totalLinesChanged: number;
 }
 
@@ -90,6 +116,20 @@ export function isProtectedPath(
   patterns: readonly string[] = DEFAULT_PROTECTED_PATTERNS,
 ): boolean {
   const normalized = normalizePath(filePath);
+  if (
+    patterns === DEFAULT_PROTECTED_PATTERNS &&
+    REPO_MAINTAINED_PATHS.has(normalized)
+  ) {
+    return false;
+  }
+  return patterns.some((pattern) => globToRegExp(pattern).test(normalized));
+}
+
+export function isGeneratedPath(
+  filePath: string,
+  patterns: readonly string[] = DEFAULT_GENERATED_PATTERNS,
+): boolean {
+  const normalized = normalizePath(filePath);
   return patterns.some((pattern) => globToRegExp(pattern).test(normalized));
 }
 
@@ -104,9 +144,21 @@ export function evaluateBlastRadius(
   const protectedPatterns =
     options.protectedPaths ?? DEFAULT_PROTECTED_PATTERNS;
   const totalLinesChanged = stats.linesAdded + stats.linesDeleted;
-  const protectedFiles = stats.files
-    .map((file) => normalizePath(file.path))
-    .filter((filePath) => isProtectedPath(filePath, protectedPatterns));
+  const normalizedPaths = stats.files.map((file) =>
+    normalizePath(file.path),
+  );
+  const protectedFiles = normalizedPaths.filter((filePath) =>
+    isProtectedPath(filePath, protectedPatterns),
+  );
+  const binaryFiles = stats.files
+    .filter((file) => file.binary)
+    .map((file) => normalizePath(file.path));
+  const blockedBinaryFiles = binaryFiles.filter(
+    (filePath) => !ALLOWED_BINARY_PATHS.has(filePath),
+  );
+  const generatedFiles = normalizedPaths.filter((filePath) =>
+    isGeneratedPath(filePath),
+  );
   const reasons: string[] = [];
 
   if (stats.filesChanged > maxFilesChanged) {
@@ -125,10 +177,20 @@ export function evaluateBlastRadius(
     reasons.push(`Protected paths touched: ${protectedFiles.join(", ")}`);
   }
 
+  if (blockedBinaryFiles.length > 0) {
+    reasons.push(`Binary files changed: ${blockedBinaryFiles.join(", ")}`);
+  }
+
+  if (generatedFiles.length > 0) {
+    reasons.push(`Generated files changed: ${generatedFiles.join(", ")}`);
+  }
+
   return {
     passed: reasons.length === 0,
     reasons,
     protectedFiles,
+    binaryFiles,
+    generatedFiles,
     totalLinesChanged,
   };
 }

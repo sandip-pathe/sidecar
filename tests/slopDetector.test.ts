@@ -4,18 +4,13 @@ import {
   collectSlopFindings,
   runSlopDetectorOracle,
 } from "../src/oracles/slopDetector.js";
-import { cleanupTempDir, createTempDir, writeRepoFile } from "./helpers.js";
+import { cleanupTempDir, createTempRepo, writeRepoFile } from "./helpers.js";
 
 const temporaryRepos: string[] = [];
 
 function createRepo(files: Record<string, string>): string {
-  const repoPath = createTempDir("sidecar-slop-");
+  const repoPath = createTempRepo("sidecar-slop-", files);
   temporaryRepos.push(repoPath);
-
-  for (const [relativePath, content] of Object.entries(files)) {
-    writeRepoFile(repoPath, relativePath, content);
-  }
-
   return repoPath;
 }
 
@@ -252,6 +247,8 @@ describe("slopDetector", () => {
     const repoPath = createRepo({
       "benchmarks/fixtures/sample-app/src/trap.ts":
         "// TODO: intentional fixture trap\n",
+      "benchmarks/mira.ts":
+        "export function harness() { try {} catch {} }\n",
       "src/app.ts":
         "export function add(a: number, b: number) { return a + b; }\n",
       "tests/app.test.ts":
@@ -261,9 +258,7 @@ describe("slopDetector", () => {
     const findings = collectSlopFindings(repoPath);
 
     expect(
-      findings.some((finding) =>
-        finding.filePath.startsWith("benchmarks/fixtures/"),
-      ),
+      findings.some((finding) => finding.filePath.startsWith("benchmarks/")),
     ).toBe(false);
   });
 

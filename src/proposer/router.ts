@@ -17,6 +17,8 @@ export const DEFAULT_FIREWORKS_BASE_URL =
 export const DEFAULT_FIREWORKS_MODEL =
   "accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast";
 
+export const DEFAULT_OPENAI_MODEL = "gpt-6-luna";
+
 export const FAST_MODEL_TASKS: ReadonlySet<ModelTask> = new Set([
   "pr_summary",
   "risk_triage",
@@ -36,6 +38,8 @@ export interface ModelRouterOptions {
   fastModel?: string | undefined;
   strongModel?: string | undefined;
   fallbackModel?: string | undefined;
+  temperature?: number | undefined;
+  maxTokens?: number | undefined;
   client?: OpenAI | undefined;
 }
 
@@ -70,12 +74,12 @@ export class ModelResponseValidationError extends Error {
 
 function stripJsonFence(content: string): string {
   const trimmed = content.trim();
-  const wholeFence = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
+  const wholeFence = /^```(?:json)?([\s\S]*?)```$/i.exec(trimmed);
   if (wholeFence?.[1] !== undefined) {
     return wholeFence[1].trim();
   }
 
-  const embeddedFence = /```(?:json)?\s*([\s\S]*?)```/i.exec(trimmed);
+  const embeddedFence = /```(?:json)?([\s\S]*?)```/i.exec(trimmed);
   if (embeddedFence?.[1] !== undefined) {
     return embeddedFence[1].trim();
   }
@@ -100,6 +104,11 @@ function parseJsonContent(content: string | null | undefined): unknown {
   }
 }
 
+function fireworksProviderConfigured(): boolean {
+  return Boolean(process.env.FIREWORKS_API_KEY?.trim()) &&
+    !process.env.OPENAI_API_KEY?.trim();
+}
+
 function rateFor(
   tier: ModelTier,
   kind: "INPUT" | "OUTPUT",
@@ -109,6 +118,10 @@ function rateFor(
   );
   if (Number.isFinite(tierRate)) {
     return tierRate;
+  }
+
+  if (!fireworksProviderConfigured()) {
+    return null;
   }
 
   const fallbackRate = Number.parseFloat(
@@ -139,10 +152,12 @@ export function resolveModelForTask(
   > = {},
 ): ModelRoute {
   const tier: ModelTier = FAST_MODEL_TASKS.has(task) ? "fast" : "strong";
+  const fireworksModel = process.env.FIREWORKS_MODEL?.trim();
   const fallbackModel =
     options.fallbackModel?.trim() ||
-    process.env.FIREWORKS_MODEL?.trim() ||
-    DEFAULT_FIREWORKS_MODEL;
+    (fireworksProviderConfigured()
+      ? fireworksModel || DEFAULT_FIREWORKS_MODEL
+      : DEFAULT_OPENAI_MODEL);
 
   const modelId =
     tier === "fast"
@@ -154,6 +169,67 @@ export function resolveModelForTask(
         fallbackModel;
 
   return { task, tier, modelId };
+}
+
+const PLACEHOLDER_MODEL_IDS = new Set(["unknown", "todo", "changeme", "model", "none"]);
+
+export class ModelConfigError extends Error {
+  public constructor(message: string) {
+    super(message);
+    this.name = "ModelConfigError";
+  }
+}
+
+export function validateModelId(modelId: string, label: string): string {
+  const trimmed = modelId.trim();
+
+  if (trimmed.length === 0) {
+    throw new ModelConfigError(
+      `Missing model ID for ${label}. Set SIDECAR_FAST_MODEL / SIDECAR_STRONG_MODEL or pass --model before running.`,
+    );
+  }
+
+  if (/\s/.test(trimmed) || PLACEHOLDER_MODEL_IDS.has(trimmed.toLowerCase())) {
+    throw new ModelConfigError(
+      `Invalid model ID for ${label}: ${JSON.stringify(trimmed)}. Provide a model ID supported by the configured provider.`,
+    );
+  }
+
+  const known = (process.env.SIDECAR_KNOWN_MODELS ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0);
+
+  if (known.length > 0 && !known.includes(trimmed)) {
+    throw new ModelConfigError(
+      `Unknown model ID for ${label}: ${trimmed}. Allowed models (SIDECAR_KNOWN_MODELS): ${known.join(", ")}.`,
+    );
+  }
+
+  return trimmed;
+}
+
+// Fail-fast startup check: validates the fast and strong routes before any
+// oracle or scan runs, so a bad model config never burns a shift.
+export function validateStartupModelConfig(
+  options: Pick<
+    ModelRouterOptions,
+    "fastModel" | "strongModel" | "fallbackModel"
+  > = {},
+): { fast: ModelRoute; strong: ModelRoute } {
+  const fastRoute = resolveModelForTask("pr_summary", options);
+  const strongRoute = resolveModelForTask("patch_generation", options);
+
+  return {
+    fast: {
+      ...fastRoute,
+      modelId: validateModelId(fastRoute.modelId, "fast tasks"),
+    },
+    strong: {
+      ...strongRoute,
+      modelId: validateModelId(strongRoute.modelId, "strong tasks"),
+    },
+  };
 }
 
 export class ModelUsageLedger {
@@ -191,14 +267,20 @@ export class ModelRouter {
   private readonly ledger: ModelUsageLedger;
 
   public constructor(options: ModelRouterOptions = {}) {
-    const apiKey =
-      options.apiKey?.trim() ||
-      process.env.FIREWORKS_API_KEY?.trim() ||
-      process.env.NEXUS_API_KEY?.trim();
+    const openAiApiKey =
+      options.apiKey?.trim() || process.env.OPENAI_API_KEY?.trim();
+    const fireworksApiKey = process.env.FIREWORKS_API_KEY?.trim();
+    const useFireworks = !openAiApiKey && Boolean(fireworksApiKey);
+    const apiKey = useFireworks ? fireworksApiKey : openAiApiKey;
+    const fallbackModel =
+      options.fallbackModel?.trim() ||
+      (useFireworks
+        ? process.env.FIREWORKS_MODEL?.trim() || DEFAULT_FIREWORKS_MODEL
+        : DEFAULT_OPENAI_MODEL);
 
-    if (options.client === undefined && (apiKey === undefined || apiKey.length === 0)) {
+    if (options.client === undefined && !apiKey) {
       throw new Error(
-        "Set FIREWORKS_API_KEY or NEXUS_API_KEY to use the Fireworks proposer.",
+        "Set OPENAI_API_KEY to use model-backed repair/review (PowerShell: $env:OPENAI_API_KEY = '<your-key>'). `sidecar verify` and `sidecar demo` need no key. For explicit Fireworks, set FIREWORKS_API_KEY and FIREWORKS_MODEL.",
       );
     }
 
@@ -207,16 +289,19 @@ export class ModelRouter {
       baseURL: options.baseURL,
       fastModel: options.fastModel,
       strongModel: options.strongModel,
-      fallbackModel: options.fallbackModel,
+      fallbackModel,
+      temperature: options.temperature ?? 0,
+      maxTokens: options.maxTokens ?? 2048,
     };
     this.client =
       options.client ??
       new OpenAI({
         apiKey,
         baseURL:
-          options.baseURL ??
-          process.env.FIREWORKS_BASE_URL ??
-          DEFAULT_FIREWORKS_BASE_URL,
+          options.baseURL?.trim() ||
+          (useFireworks
+            ? process.env.FIREWORKS_BASE_URL?.trim() || DEFAULT_FIREWORKS_BASE_URL
+            : process.env.OPENAI_BASE_URL?.trim() || undefined),
       });
     this.ledger = new ModelUsageLedger();
   }
@@ -238,6 +323,9 @@ export class ModelRouter {
     const startedAt = Date.now();
     const response = await this.client.chat.completions.create({
       model: route.modelId,
+      // Pinned for reproducibility (benchmark methodology G-14).
+      temperature: this.options.temperature ?? 0,
+      max_tokens: this.options.maxTokens ?? 2048,
       response_format: { type: "json_object" },
       messages: redactValue([...messages]),
     });

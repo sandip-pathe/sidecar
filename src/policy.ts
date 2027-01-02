@@ -366,7 +366,7 @@ export function parsePolicyDirectives(content: string): Record<string, string> {
       continue;
     }
 
-    const match = /^([A-Za-z][A-Za-z0-9_-]*)\s*[:=]\s*(.+)$/.exec(line);
+    const match = /^([A-Za-z][A-Za-z0-9_-]*)\s*[:=]\s*(\S.*)$/.exec(line);
     if (match?.[1] !== undefined && match[2] !== undefined) {
       directives[match[1].toLowerCase()] = match[2].trim();
     }
