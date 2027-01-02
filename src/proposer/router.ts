@@ -104,6 +104,11 @@ function parseJsonContent(content: string | null | undefined): unknown {
   }
 }
 
+function fireworksProviderConfigured(): boolean {
+  return Boolean(process.env.FIREWORKS_API_KEY?.trim()) &&
+    !process.env.OPENAI_API_KEY?.trim();
+}
+
 function rateFor(
   tier: ModelTier,
   kind: "INPUT" | "OUTPUT",
@@ -144,14 +149,10 @@ export function resolveModelForTask(
 ): ModelRoute {
   const tier: ModelTier = FAST_MODEL_TASKS.has(task) ? "fast" : "strong";
   const fireworksModel = process.env.FIREWORKS_MODEL?.trim();
-  const fireworksExplicitlyConfigured =
-    Boolean(process.env.FIREWORKS_API_KEY?.trim()) &&
-    Boolean(fireworksModel) &&
-    !process.env.OPENAI_API_KEY?.trim();
   const fallbackModel =
     options.fallbackModel?.trim() ||
-    (fireworksExplicitlyConfigured
-      ? fireworksModel || DEFAULT_OPENAI_MODEL
+    (fireworksProviderConfigured()
+      ? fireworksModel || DEFAULT_FIREWORKS_MODEL
       : DEFAULT_OPENAI_MODEL);
 
   const modelId =
@@ -262,12 +263,18 @@ export class ModelRouter {
   private readonly ledger: ModelUsageLedger;
 
   public constructor(options: ModelRouterOptions = {}) {
-    const apiKey =
-      options.apiKey?.trim() ||
-      process.env.FIREWORKS_API_KEY?.trim() ||
-      process.env.NEXUS_API_KEY?.trim();
+    const openAiApiKey =
+      options.apiKey?.trim() || process.env.OPENAI_API_KEY?.trim();
+    const fireworksApiKey = process.env.FIREWORKS_API_KEY?.trim();
+    const useFireworks = !openAiApiKey && Boolean(fireworksApiKey);
+    const apiKey = useFireworks ? fireworksApiKey : openAiApiKey;
+    const fallbackModel =
+      options.fallbackModel?.trim() ||
+      (useFireworks
+        ? process.env.FIREWORKS_MODEL?.trim() || DEFAULT_FIREWORKS_MODEL
+        : DEFAULT_OPENAI_MODEL);
 
-    if (options.client === undefined && (apiKey === undefined || apiKey.length === 0)) {
+    if (options.client === undefined && !apiKey) {
       throw new Error(
         "Set FIREWORKS_API_KEY or NEXUS_API_KEY to use the Fireworks proposer.",
       );
@@ -278,7 +285,7 @@ export class ModelRouter {
       baseURL: options.baseURL,
       fastModel: options.fastModel,
       strongModel: options.strongModel,
-      fallbackModel: options.fallbackModel,
+      fallbackModel,
       temperature: options.temperature ?? 0,
       maxTokens: options.maxTokens ?? 2048,
     };
@@ -287,9 +294,10 @@ export class ModelRouter {
       new OpenAI({
         apiKey,
         baseURL:
-          options.baseURL ??
-          process.env.FIREWORKS_BASE_URL ??
-          DEFAULT_FIREWORKS_BASE_URL,
+          options.baseURL?.trim() ||
+          (useFireworks
+            ? process.env.FIREWORKS_BASE_URL?.trim() || DEFAULT_FIREWORKS_BASE_URL
+            : process.env.OPENAI_BASE_URL?.trim() || undefined),
       });
     this.ledger = new ModelUsageLedger();
   }
