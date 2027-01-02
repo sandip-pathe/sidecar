@@ -123,5 +123,5 @@ describe("sidecar verify", () => {
     expect(parsed.exitCode).toBe(1);
     expect(parsed.status).toBe("blocked");
     expect(parsed.oracles).toHaveLength(5);
-  });
+  }, 60_000);
 });

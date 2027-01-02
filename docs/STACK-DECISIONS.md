@@ -38,7 +38,7 @@
 * Next.js, React, Tailwind, or any separate frontend app.
 * Docker, Postgres, LangGraph, Redis, or other external services.
 * `better-sqlite3` or any native C++ addon.
-* Omega runtime, `tirion --prompt`, and SonarQube Cloud webhook (deferred to Wave 2).
+* Omega runtime and `tirion --prompt` (deferred to Wave 2).
 * GitHub PR automation unless explicitly added after deciding `docs/PRD-GAPS.md` G-15.
 
 ## 4. CLI Contract

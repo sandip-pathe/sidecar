@@ -7,8 +7,8 @@ Sidecar is MIT-licensed and developed in public. Bug reports, new slop rules, be
 Requires Node 22+.
 
 ```bash
-git clone https://github.com/sandip-pathe/sidecar.git
-cd sidecar
+git clone https://github.com/sandip-pathe/sidecar-night-shift-hackathon.git
+cd sidecar-night-shift-hackathon
 npm ci
 npm run check
 ```

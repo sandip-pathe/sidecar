@@ -1,4 +1,5 @@
 import { execa } from "execa";
+import { compareStrings } from "../compare.js";
 import type {
   CostLedgerSnapshot,
   FixedBranch,
@@ -165,7 +166,7 @@ export function parseDismissCommands(
     }
   }
 
-  return Array.from(ids).sort();
+  return Array.from(ids).sort(compareStrings);
 }
 
 export function parseDismissedMetadata(body: string): string[] {
@@ -201,14 +202,14 @@ export function parseSidecarCommands(
     }
   }
 
-  return Array.from(commands).sort();
+  return Array.from(commands).sort(compareStrings);
 }
 
 export function parseSidecarLabels(labels: readonly string[]): string[] {
   return labels
     .map((label) => label.trim().toLowerCase())
     .filter((label) => label === "sidecar-skip" || label === "sidecar-managed")
-    .sort();
+    .sort(compareStrings);
 }
 
 export function filterDismissedFindings(
@@ -326,7 +327,7 @@ export function renderDashboardComment(
     `**Commands:** ${commands.length > 0 ? commands.join(", ") : "—"}`,
     `**Auto-apply:** ${autoApplyEnabled ? "on" : "off"}`,
     "",
-    `${SIDECAR_DISMISSED_METADATA_PREFIX}${JSON.stringify(Array.from(dismissed).sort())} -->`,
+    `${SIDECAR_DISMISSED_METADATA_PREFIX}${JSON.stringify(Array.from(dismissed).sort(compareStrings))} -->`,
   ];
 
   return sections.join("\n");
@@ -346,7 +347,7 @@ export async function upsertDashboardComment(
       ...parseDismissedMetadata(existing?.body ?? ""),
       ...parseDismissCommands(commandComments),
     ]),
-  ).sort();
+  ).sort(compareStrings);
 
   const body = renderDashboardComment({
     ...input,

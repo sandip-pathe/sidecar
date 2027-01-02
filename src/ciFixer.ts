@@ -311,7 +311,9 @@ export function buildTestRerunCommand(
   baseCommand: string,
   failingTestId: string,
 ): string {
-  const [rawFile, ...nameParts] = failingTestId.split(/\s+>\s+/);
+  const [rawFile, ...nameParts] = failingTestId
+    .split(/\s>\s/)
+    .map((part) => part.trim());
   const file = rawFile?.replace(/^FAIL\s+/i, "") ?? "";
   const testName = nameParts.join(" > ");
   const looksLikeFile = /\.(?:test|spec)\.[A-Za-z]+$/i.test(file);

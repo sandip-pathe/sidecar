@@ -36,6 +36,8 @@ export interface ModelRouterOptions {
   fastModel?: string | undefined;
   strongModel?: string | undefined;
   fallbackModel?: string | undefined;
+  temperature?: number | undefined;
+  maxTokens?: number | undefined;
   client?: OpenAI | undefined;
 }
 
@@ -70,12 +72,12 @@ export class ModelResponseValidationError extends Error {
 
 function stripJsonFence(content: string): string {
   const trimmed = content.trim();
-  const wholeFence = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
+  const wholeFence = /^```(?:json)?([\s\S]*?)```$/i.exec(trimmed);
   if (wholeFence?.[1] !== undefined) {
     return wholeFence[1].trim();
   }
 
-  const embeddedFence = /```(?:json)?\s*([\s\S]*?)```/i.exec(trimmed);
+  const embeddedFence = /```(?:json)?([\s\S]*?)```/i.exec(trimmed);
   if (embeddedFence?.[1] !== undefined) {
     return embeddedFence[1].trim();
   }
@@ -156,6 +158,67 @@ export function resolveModelForTask(
   return { task, tier, modelId };
 }
 
+const PLACEHOLDER_MODEL_IDS = new Set(["unknown", "todo", "changeme", "model", "none"]);
+
+export class ModelConfigError extends Error {
+  public constructor(message: string) {
+    super(message);
+    this.name = "ModelConfigError";
+  }
+}
+
+export function validateModelId(modelId: string, label: string): string {
+  const trimmed = modelId.trim();
+
+  if (trimmed.length === 0) {
+    throw new ModelConfigError(
+      `Missing model ID for ${label}. Set FIREWORKS_MODEL (or SIDECAR_FAST_MODEL / SIDECAR_STRONG_MODEL) or pass --model before running.`,
+    );
+  }
+
+  if (/\s/.test(trimmed) || PLACEHOLDER_MODEL_IDS.has(trimmed.toLowerCase())) {
+    throw new ModelConfigError(
+      `Invalid model ID for ${label}: ${JSON.stringify(trimmed)}. Provide a real Fireworks model ID.`,
+    );
+  }
+
+  const known = (process.env.SIDECAR_KNOWN_MODELS ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0);
+
+  if (known.length > 0 && !known.includes(trimmed)) {
+    throw new ModelConfigError(
+      `Unknown model ID for ${label}: ${trimmed}. Allowed models (SIDECAR_KNOWN_MODELS): ${known.join(", ")}.`,
+    );
+  }
+
+  return trimmed;
+}
+
+// Fail-fast startup check: validates the fast and strong routes before any
+// oracle or scan runs, so a bad model config never burns a shift.
+export function validateStartupModelConfig(
+  options: Pick<
+    ModelRouterOptions,
+    "fastModel" | "strongModel" | "fallbackModel"
+  > = {},
+): { fast: ModelRoute; strong: ModelRoute } {
+  const fastRoute = resolveModelForTask("pr_summary", options);
+  const strongRoute = resolveModelForTask("patch_generation", options);
+
+  return {
+    fast: {
+      ...fastRoute,
+      modelId: validateModelId(fastRoute.modelId, "fast tasks"),
+    },
+    strong: {
+      ...strongRoute,
+      modelId: validateModelId(strongRoute.modelId, "strong tasks"),
+    },
+  };
+}
+
 export class ModelUsageLedger {
   private readonly records: ModelUsageRecord[] = [];
 
@@ -208,6 +271,8 @@ export class ModelRouter {
       fastModel: options.fastModel,
       strongModel: options.strongModel,
       fallbackModel: options.fallbackModel,
+      temperature: options.temperature ?? 0,
+      maxTokens: options.maxTokens ?? 2048,
     };
     this.client =
       options.client ??
@@ -238,6 +303,9 @@ export class ModelRouter {
     const startedAt = Date.now();
     const response = await this.client.chat.completions.create({
       model: route.modelId,
+      // Pinned for reproducibility (benchmark methodology G-14).
+      temperature: this.options.temperature ?? 0,
+      max_tokens: this.options.maxTokens ?? 2048,
       response_format: { type: "json_object" },
       messages: redactValue([...messages]),
     });

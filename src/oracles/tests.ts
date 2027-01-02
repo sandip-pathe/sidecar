@@ -1,3 +1,4 @@
+import { compareStrings } from "../compare.js";
 import type { OracleResult, OracleStatus } from "../types.js";
 import {
   DEFAULT_ORACLE_TIMEOUT_MS,
@@ -26,28 +27,28 @@ export function parseFailingTestIds(output: string): string[] {
       continue;
     }
 
-    const failMatch = /^FAIL\s+(.+)$/.exec(line);
+    const failMatch = /^FAIL\s+(\S.*)$/.exec(line);
 
     if (failMatch?.[1] !== undefined) {
       ids.add(normalizeTestId(failMatch[1]));
       continue;
     }
 
-    const jestMatch = /^●\s+(.+)$/u.exec(line);
+    const jestMatch = /^●\s+(\S.*)$/u.exec(line);
 
     if (jestMatch?.[1] !== undefined) {
       ids.add(normalizeTestId(jestMatch[1]));
       continue;
     }
 
-    const tapMatch = /^not ok\s+\d+\s+-\s+(.+)$/i.exec(line);
+    const tapMatch = /^not ok\s+\d+\s+-\s+(\S.*)$/i.exec(line);
 
     if (tapMatch?.[1] !== undefined) {
       ids.add(normalizeTestId(tapMatch[1]));
     }
   }
 
-  return Array.from(ids).sort();
+  return Array.from(ids).sort(compareStrings);
 }
 
 export interface TestRunEvaluationInput {

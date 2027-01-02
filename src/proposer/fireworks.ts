@@ -43,6 +43,8 @@ export interface FireworksProposerOptions {
   apiKey?: string | undefined;
   baseURL?: string | undefined;
   model?: string | undefined;
+  temperature?: number | undefined;
+  maxTokens?: number | undefined;
   client?: OpenAI | undefined;
 }
 
@@ -67,6 +69,8 @@ export class FireworksProposer implements Proposer {
       baseURL: options.baseURL,
       strongModel: options.model,
       fallbackModel: options.model,
+      temperature: options.temperature,
+      maxTokens: options.maxTokens,
       client: options.client,
     });
   }

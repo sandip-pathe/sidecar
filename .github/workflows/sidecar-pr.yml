@@ -11,12 +11,6 @@ on:
     types:
       - created
 
-permissions:
-  contents: write
-  pull-requests: write
-  issues: write
-  actions: read
-
 concurrency:
   group: sidecar-pr-${{ github.event.pull_request.number || github.event.issue.number }}
   cancel-in-progress: true
@@ -35,6 +29,11 @@ jobs:
         !contains(github.event.comment.body, '@sidecar fix CI')
       )
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      actions: read
     outputs:
       processed_status: ${{ steps.signals.outputs.processed_status }}
       review_verdict: ${{ steps.signals.outputs.review_verdict }}
@@ -55,7 +54,7 @@ jobs:
 
       - name: Run Sidecar review
         id: sidecar
-        uses: ./action.yml
+        uses: ./
         env:
           FIREWORKS_API_KEY: ${{ secrets.FIREWORKS_API_KEY }}
           NEXUS_API_KEY: ${{ secrets.NEXUS_API_KEY }}
@@ -99,6 +98,11 @@ jobs:
       github.event.issue.pull_request != null &&
       contains(github.event.comment.body, '@sidecar fix CI')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: read
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -112,7 +116,7 @@ jobs:
         run: gh pr checkout "${{ github.event.issue.number }}"
 
       - name: Run Sidecar CI fix
-        uses: ./action.yml
+        uses: ./
         env:
           FIREWORKS_API_KEY: ${{ secrets.FIREWORKS_API_KEY }}
           NEXUS_API_KEY: ${{ secrets.NEXUS_API_KEY }}

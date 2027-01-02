@@ -86,8 +86,8 @@ describe("drop-in GitHub Actions", () => {
     expect(landing).toContain("sample-report.html");
     expect(landing).toContain("CONTRIBUTING.md");
     expect(landing).toContain("MIT");
-    expect(landing).toContain("$49");
-    expect(landing).toContain("Pricing");
+    expect(landing).toContain("assets/sidecar-logo.png");
+    expect(landing).not.toContain("Pricing");
   });
 
   it("ships MIT license, ignores internal notes, and includes MCP config examples", () => {

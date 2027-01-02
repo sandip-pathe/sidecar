@@ -7,7 +7,7 @@
     <title>Sidecar — Verify AI code before it hits main</title>
     <meta
       name="description"
-      content="Sidecar is an MIT-licensed verification harness for AI-written patches. Five deterministic oracles run real tests and AST slop checks before anything is committed."
+      content="Sidecar fixes issues in your repo overnight and commits only what real tests, lint, typecheck, and slop gates prove. Open source, MIT."
     />
     <meta
       name="robots"
@@ -15,22 +15,21 @@
     />
     <meta name="author" content="Sidecar contributors" />
     <meta name="theme-color" content="#0b0b0c" />
-    <link rel="canonical" href="https://sandip-pathe.github.io/sidecar/" />
-    <link rel="icon" href="favicon.ico" sizes="any" />
-    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href="https://sandip-pathe.github.io/sidecar-night-shift-hackathon/" />
+    <link rel="icon" href="favicon.ico?v=3" sizes="any" />
     <link
       rel="icon"
-      href="assets/favicon-32x32.png"
+      href="assets/favicon-32x32.png?v=3"
       sizes="32x32"
       type="image/png"
     />
     <link
       rel="icon"
-      href="assets/favicon-192x192.png"
+      href="assets/favicon-192x192.png?v=3"
       sizes="192x192"
       type="image/png"
     />
-    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=3" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Sidecar" />
     <meta property="og:locale" content="en_US" />
@@ -40,12 +39,12 @@
     />
     <meta
       property="og:description"
-      content="Sidecar is an MIT-licensed verification harness for AI-written patches. Five deterministic oracles run real tests and AST slop checks before anything is committed."
+      content="Sidecar fixes issues in your repo overnight and commits only what real tests, lint, typecheck, and slop gates prove. Open source, MIT."
     />
-    <meta property="og:url" content="https://sandip-pathe.github.io/sidecar/" />
+    <meta property="og:url" content="https://sandip-pathe.github.io/sidecar-night-shift-hackathon/" />
     <meta
       property="og:image"
-      content="https://sandip-pathe.github.io/sidecar/assets/og-image.png"
+      content="https://sandip-pathe.github.io/sidecar-night-shift-hackathon/assets/og-image.png?v=3"
     />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
@@ -61,11 +60,11 @@
     />
     <meta
       name="twitter:description"
-      content="Sidecar is an MIT-licensed verification harness for AI-written patches. Five deterministic oracles run real tests and AST slop checks before anything is committed."
+      content="Sidecar fixes issues in your repo overnight and commits only what real tests, lint, typecheck, and slop gates prove. Open source, MIT."
     />
     <meta
       name="twitter:image"
-      content="https://sandip-pathe.github.io/sidecar/assets/og-image.png"
+      content="https://sandip-pathe.github.io/sidecar-night-shift-hackathon/assets/og-image.png?v=3"
     />
     <meta
       name="twitter:image:alt"
@@ -77,13 +76,13 @@
         "@type": "SoftwareApplication",
         "name": "Sidecar",
         "alternateName": "Sidecar verification harness",
-        "url": "https://sandip-pathe.github.io/sidecar/",
-        "description": "Sidecar is an MIT-licensed verification harness for AI-written patches. Five deterministic oracles run real tests and AST slop checks before anything is committed.",
+        "url": "https://sandip-pathe.github.io/sidecar-night-shift-hackathon/",
+        "description": "Sidecar fixes issues in your repo overnight and commits only what real tests, lint, typecheck, and slop gates prove. Open source, MIT.",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Linux, macOS, Windows",
         "isAccessibleForFree": true,
         "license": "https://opensource.org/license/mit",
-        "codeRepository": "https://github.com/sandip-pathe/sidecar",
+        "codeRepository": "https://github.com/sandip-pathe/sidecar-night-shift-hackathon",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -191,18 +190,36 @@
         background: var(--ink);
         color: var(--white);
         font-family: var(--mono);
-        font-size: 11.5px;
-        letter-spacing: 0.06em;
+        font-size: clamp(9px, 0.95vw, 11.5px);
+        letter-spacing: 0.05em;
         text-transform: uppercase;
         border-bottom: var(--border);
       }
       .ticker .wrap {
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
+        align-items: center;
         justify-content: space-between;
-        gap: 6px 18px;
+        gap: 10px;
         padding-top: 8px;
         padding-bottom: 8px;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .ticker .wrap > span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      @media (max-width: 860px) {
+        .ticker .ticker-tagline {
+          display: none;
+        }
+      }
+      @media (max-width: 600px) {
+        .ticker .ticker-mid {
+          display: none;
+        }
       }
       .ticker .hl {
         color: var(--lime);
@@ -239,14 +256,9 @@
       .brand-mark {
         width: 32px;
         height: 32px;
-        display: grid;
-        place-items: center;
-        background: var(--ink);
-        color: var(--lime);
+        display: block;
         border: var(--border);
-        font-family: var(--mono);
-        font-weight: 600;
-        font-size: 15px;
+        background: #0b1220;
       }
       .nav-links {
         display: flex;
@@ -1399,15 +1411,15 @@
     <div class="ticker">
       <div class="wrap">
         <span><span class="hl">OPEN SOURCE</span> · MIT LICENSE</span>
-        <span>5 DETERMINISTIC ORACLES · 106 TESTS PASSING</span>
-        <span>AI PROPOSES. ORACLES DECIDE.</span>
+        <span class="ticker-mid">5 ORACLES · OMEGA CREW · 208 TESTS PASSING</span>
+        <span class="ticker-tagline">AI PROPOSES. ORACLES DECIDE.</span>
       </div>
     </div>
 
     <header class="site-header">
       <div class="wrap nav">
         <a class="brand" href="#top" aria-label="Sidecar home">
-          <span class="brand-mark" aria-hidden="true">S</span>
+          <img class="brand-mark" src="assets/sidecar-logo.png?v=3" alt="" aria-hidden="true" width="32" height="32" />
           Sidecar
         </a>
         <nav class="nav-links" aria-label="Primary">
@@ -1417,7 +1429,7 @@
           <a href="#quickstart">Quickstart</a>
           <a
             class="nav-cta"
-            href="https://github.com/sandip-pathe/sidecar"
+            href="https://github.com/sandip-pathe/sidecar-night-shift-hackathon"
             aria-label="Star Sidecar on GitHub"
             ><svg
               class="github-icon"
@@ -1446,13 +1458,13 @@
         <div class="wrap">
           <div class="hero-grid">
             <div>
-              <p class="eyebrow">Open source verification harness — MIT</p>
+              <p class="eyebrow">Open source verification harness + overnight crew — MIT</p>
               <h1>
                 Verify AI code <span class="hl">before it hits main.</span>
               </h1>
               <p class="lede">
-                Sidecar is an open-source verification harness for AI-written
-                patches.
+                A three-agent crew that fixes issues overnight and commits only
+                what real tests, lint, and typecheck prove.
               </p>
               <div class="copy-row" aria-label="Copy snippets">
                 <button type="button" class="copy-btn" data-copy-source="#agent-prompt-code">
@@ -1463,7 +1475,7 @@
                   COPY MCP JSON
                   <span class="copy-state" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
                 </button>
-                <button type="button" class="copy-btn" data-copy-text="npx -y @sandip-pathe/sidecar init --repo . && npx -y @sandip-pathe/sidecar verify --repo . --json">
+                <button type="button" class="copy-btn" data-copy-text="npx -y @sandip-pathe/sidecar init --repo . && npx -y @sandip-pathe/sidecar verify --repo . --json && npx -y @sandip-pathe/sidecar night">
                   COPY CLI
                   <span class="copy-state" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
                 </button>
@@ -1480,23 +1492,23 @@
                   <strong>npx -y @sandip-pathe/sidecar verify --json</strong>
                   <span class="copy-state" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
                 </button>
-                <button type="button" class="cmd" data-copy-text="npx -y @sandip-pathe/sidecar run --repo .">
+                <button type="button" class="cmd" data-copy-text="npx -y @sandip-pathe/sidecar night">
                   <span class="prompt" aria-hidden="true">$</span>
-                  <strong>npx -y @sandip-pathe/sidecar run --repo .</strong>
+                  <strong>npx -y @sandip-pathe/sidecar night</strong>
                   <span class="copy-state" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M9.25 4.75V3.25A1.5 1.5 0 0 0 7.75 1.75H3.25A1.5 1.5 0 0 0 1.75 3.25v4.5A1.5 1.5 0 0 0 3.25 9.25h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
                 </button>
               </div>
 
               <p class="hero-note">
-                Works on local TypeScript/JavaScript repos. Bring your own
-                Fireworks or Nexus key.
+                Run <code>sidecar night</code> after your session. TypeScript/JavaScript
+                repos, bring your own Fireworks or Nexus key.
               </p>
 
               
               <div class="cta-row">
                 <a
                   class="btn primary"
-                  href="https://github.com/sandip-pathe/sidecar"
+                  href="https://github.com/sandip-pathe/sidecar-night-shift-hackathon"
                   aria-label="Star Sidecar on GitHub"
                 >
                   <svg
@@ -1518,7 +1530,8 @@
                     ><span data-github-stars>0</span></span
                   >
                 </a>
-                <a class="btn" href="sample-report.html">Open sample report</a>
+                <a class="btn" href="morning-report/">Real overnight report</a>
+                <a class="btn" href="https://youtu.be/8Fk3KSc2yeE">Demo video</a>
                 <a class="btn lime" href="#contribute">Contribute</a>
               </div>
             </div>
@@ -1657,7 +1670,7 @@
                 &middot; 2 real empty-catch tasks &middot; all arms graded
                 independently with typecheck, lint, tests, and slop detector.
                 Source:
-                <a href="https://github.com/sandip-pathe/sidecar/blob/main/docs/samples/mira-benchmark-summary.json">mira-benchmark-summary.json</a>.
+                <a href="https://github.com/sandip-pathe/sidecar-night-shift-hackathon/blob/main/docs/samples/mira-benchmark-summary.json">mira-benchmark-summary.json</a>.
               </p>
             </div>
           </div>
@@ -1674,10 +1687,13 @@
             </div>
           </div>
           <p class="section-lede">
-            The proposer never gets to judge its own patch. Every edit is
-            applied locally, checked by all five gates, and only then committed.
-            A failed gate triggers one retry with the exact oracle output; a
-            second failure rolls back and records a quarantine entry.
+            The proposer never gets to judge its own patch. A three-agent Omega
+            crew scouts issues from local scanners, hands each one to a headless
+            coding worker, and the Gatekeeper applies the edit locally, runs all
+            five deterministic gates, and commits only on isolated
+            sidecar/&lt;issue-id&gt; branches. A failed gate triggers one retry
+            with the exact oracle output; a second failure rolls back and
+            records a quarantine entry.
           </p>
           <div class="gate-grid">
             <article class="gate">
@@ -1753,6 +1769,30 @@
               </p>
             </article>
           </div>
+          <div class="two-up">
+            <article class="note lime">
+              <span class="note-label">Overnight crew</span>
+              <h3>Scout &rarr; Mechanic &rarr; Gatekeeper</h3>
+              <p>
+                Three Omega agents run bounded overnight shifts, checkpoint every
+                step to disk and Omega memory, resume after a crash without
+                repeating completed work, and write per-cycle logs under
+                <code>runs/</code>.
+              </p>
+            </article>
+            <article class="note blue">
+              <span class="note-label">Optional PR showcase</span>
+              <h3>Proven branches become PRs</h3>
+              <p>
+                Optional: with <code>--open-pr</code>, each proven
+                <code>sidecar/&lt;issue-id&gt;</code> branch is pushed and opened
+                or updated via the <code>gh</code> CLI with the five-oracle
+                verification table in the body. Without <code>gh</code>, the
+                branch is listed under <strong>Needs You</strong> as ready for your
+                review/merge.
+              </p>
+            </article>
+          </div>
         </div>
       </section>
 
@@ -1825,6 +1865,16 @@
                   <td class="sidecar-cell">Targeted rollback + quarantine</td>
                 </tr>
                 <tr>
+                  <td>Overnight shift with crash resume</td>
+                  <td class="muted">No</td>
+                  <td class="sidecar-cell">Checkpointed, resumable</td>
+                </tr>
+                <tr>
+                  <td>PR handoff with oracle proof</td>
+                  <td class="muted">No</td>
+                  <td class="sidecar-cell"><code>--open-pr</code> via <code>gh</code></td>
+                </tr>
+                <tr>
                   <td>License</td>
                   <td class="muted">Proprietary</td>
                   <td class="sidecar-cell">MIT</td>
@@ -1861,15 +1911,16 @@
             <div class="section-head">
               <span class="section-num" aria-hidden="true">04</span>
               <div>
-                <p class="kicker">Founder Truth Report</p>
+                <p class="kicker">Founder Truth Morning Report</p>
                 <h2>Evidence, not an activity log.</h2>
               </div>
             </div>
             <p class="section-lede">
-              Every shift and PR produces a self-contained HTML/Markdown report
-              that answers three questions in order: what is deterministically
-              proven to work, what AI faked or skipped, and what Sidecar refused
-              to touch.
+              Every shift and PR produces a self-contained HTML/Markdown Morning
+              Report ordered for fast triage: <strong>Needs You</strong> first,
+              then <strong>Proven Fixes</strong> and <strong>Shift at a Glance</strong>,
+              with rollbacks, slop caught, flakes, and the crash/recovery timeline
+              collapsed in HTML and omitted when empty.
             </p>
             <a class="btn blue" href="sample-report.html"
               >Open the real sample report</a
@@ -1884,23 +1935,24 @@
             </div>
             <div class="report-body">
               <div class="report-row">
-                <span>blast_radius</span><span class="val-pass">PASS</span>
+                <span>Needs You · ready for review/merge</span
+                ><span class="val-pass">4</span>
               </div>
               <div class="report-row">
-                <span>lint</span><span class="val-pass">PASS</span>
+                <span>Proven Fixes · 5/5 oracles</span
+                ><span class="val-pass">PASS</span>
               </div>
               <div class="report-row">
-                <span>typecheck</span><span class="val-pass">PASS</span>
+                <span>Shift at a Glance · local gates</span
+                ><span class="val-pass">LOCAL</span>
               </div>
               <div class="report-row">
-                <span>tests</span><span class="val-pass">PASS</span>
-              </div>
-              <div class="report-row">
-                <span>slop_detector</span><span class="val-pass">PASS</span>
-              </div>
-              <div class="report-row">
-                <span>quarantined · rollback confirmed</span
+                <span>Rolled Back · quarantine autopsy</span
                 ><span class="val-fail">1</span>
+              </div>
+              <div class="report-row">
+                <span>Crash &amp; Recovery · RESUMED_AT</span
+                ><span class="val-pass">CLEAN</span>
               </div>
             </div>
           </div>
@@ -1917,8 +1969,10 @@
             </div>
           </div>
           <p class="section-lede">
-            Paste the prompt into Claude Code, Cursor, or Codex, run Sidecar
-            locally, or verify every PR. Sidecar posts or updates one
+            Paste the prompt into Claude Code, Cursor, or Codex, run
+            <code>sidecar night</code> locally after your session, optionally open
+            PRs with <code>--open-pr</code>, or verify every PR.
+            Sidecar posts or updates one
             <code>&lt;!-- sidecar-dashboard --&gt;</code> PR comment in place
             and exposes three separate signals: <code>processed_status</code>,
             <code>review_verdict</code>, and <code>auto_merge_eligible</code>.
@@ -1931,9 +1985,12 @@
                 ><span>agent prompt</span>
               </div>
               <pre><code id="agent-prompt-code">Install Sidecar in this repo and verify before every commit:
-1. npx -y @sandip-pathe/sidecar init --repo .
-2. npx -y @sandip-pathe/sidecar mcp
-3. npx -y @sandip-pathe/sidecar verify --repo . --json</code></pre>
+1. Run `npx -y @sandip-pathe/sidecar init --repo .` — ask me for my nightly window (hours), budget (USD), reserve, and worker, or pass them as flags with --yes.
+2. Run `npx -y @sandip-pathe/sidecar init --repo . --mcp` to write my agent's MCP config.
+3. Add the "Verify with Sidecar" rule from AGENTS.md to your workflow.
+4. Run `npx -y @sandip-pathe/sidecar verify --repo . --json` and fix every failing oracle before pushing.
+
+Never start an overnight shift — I run `sidecar night` locally after our session.</code></pre>
             </div>
             <div class="code-card alt">
               <div class="code-head">
@@ -1945,7 +2002,9 @@
                 class="footnote"
                 style="padding: 0 16px 14px; margin: 0; color: #cbd5e1"
               >
-                Tools: <code>sidecar_verify_diff</code>,
+                Run <code>init</code> first (it writes the policy files the tools
+                read); <code>init --mcp</code> detects your agent and writes this
+                file for you. Tools: <code>sidecar_verify_diff</code>,
                 <code>sidecar_scan_slop</code>, <code>sidecar_get_policy</code>.
                 Claude Code uses <code>.mcp.json</code>; VS Code / Codex uses
                 <code>.vscode/mcp.json</code> with a <code>servers</code> key.
@@ -1955,19 +2014,21 @@
           <div class="code-grid">
             <div class="code-card">
               <div class="code-head"><span>CLI</span><span>terminal</span></div>
-              <pre><code><span class="c-comment"># zero-config onboarding</span>
+              <pre><code><span class="c-comment"># onboarding wizard: asks your nightly window, budget, reserve, and worker</span>
 npx -y @sandip-pathe/sidecar init --repo .
 
 <span class="c-comment"># run all five oracles on the current diff</span>
 npx -y @sandip-pathe/sidecar verify --repo . --json
 
-<span class="c-comment"># full harness on any local repo</span>
+<span class="c-comment"># tonight's shift from your onboarding config (override: --hours 4 --max-cost-usd 3)</span>
+npx -y @sandip-pathe/sidecar night
+
+<span class="c-comment"># open the morning report</span>
+npx -y @sandip-pathe/sidecar report --open
+
+<span class="c-comment"># reference: full harness, CI fixer, MCP server (--open-pr on night/run is optional)</span>
 npx -y @sandip-pathe/sidecar run --repo . --json
-
-<span class="c-comment"># diagnose failing CI and push only a verified fix</span>
 npx -y @sandip-pathe/sidecar ci-fix --repo . --log-file ./ci-failure.log --json
-
-<span class="c-comment"># MCP stdio server for Claude Code / Cursor / Codex</span>
 npx -y @sandip-pathe/sidecar mcp
 
 <span class="c-comment"># deterministic checks used in CI</span>
@@ -1988,7 +2049,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - uses: sandip-pathe/sidecar@main
+      - uses: sandip-pathe/sidecar-night-shift-hackathon@main
         env:
           FIREWORKS_API_KEY: ${{ secrets.FIREWORKS_API_KEY }}
         with:
@@ -2000,7 +2061,7 @@ jobs:
             <code>FIREWORKS_API_KEY</code> or <code>NEXUS_API_KEY</code> under
             repo secrets. Full CLI, MCP, and action docs are in the
             <a
-              href="https://github.com/sandip-pathe/sidecar/blob/main/README.md"
+              href="https://github.com/sandip-pathe/sidecar-night-shift-hackathon/blob/main/README.md"
               >README</a
             >.
           </p>
@@ -2045,7 +2106,7 @@ jobs:
               <div class="link-row">
                 <a
                   class="btn primary"
-                  href="https://github.com/sandip-pathe/sidecar/issues"
+                  href="https://github.com/sandip-pathe/sidecar-night-shift-hackathon/issues"
                   ><svg
                     class="github-icon"
                     viewBox="0 0 16 16"
@@ -2066,7 +2127,7 @@ jobs:
                 >
                 <a
                   class="btn"
-                  href="https://github.com/sandip-pathe/sidecar/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22"
+                  href="https://github.com/sandip-pathe/sidecar-night-shift-hackathon/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22"
                   ><svg
                     class="github-icon"
                     viewBox="0 0 16 16"
@@ -2087,7 +2148,7 @@ jobs:
                 >
                 <a
                   class="btn"
-                  href="https://github.com/sandip-pathe/sidecar/blob/main/CONTRIBUTING.md"
+                  href="https://github.com/sandip-pathe/sidecar-night-shift-hackathon/blob/main/CONTRIBUTING.md"
                   ><svg
                     class="github-icon"
                     viewBox="0 0 16 16"
@@ -2116,8 +2177,8 @@ jobs:
               <div class="code-head">
                 <span>local development</span><span>Node 22+</span>
               </div>
-              <pre><code>git clone https://github.com/sandip-pathe/sidecar.git
-cd sidecar
+              <pre><code>git clone https://github.com/sandip-pathe/sidecar-night-shift-hackathon.git
+cd sidecar-night-shift-hackathon
 npm ci
 npm run check
 
@@ -2135,7 +2196,7 @@ npm run sidecar -- run --repo . --dry-run</code></pre>
       <div class="wrap footer-inner">
         <span>© 2026 sandip-pathe · MIT License</span>
         <span class="footer-links">
-          <a href="https://github.com/sandip-pathe/sidecar"
+          <a href="https://github.com/sandip-pathe/sidecar-night-shift-hackathon"
             >GitHub<span class="footer-stars" aria-label="GitHub stars: 0"
               ><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                 <path
@@ -2144,15 +2205,15 @@ npm run sidecar -- run --repo . --dry-run</code></pre>
               ><span data-github-stars>0</span></span
             ></a
           >
-          <a href="https://github.com/sandip-pathe/sidecar/blob/main/README.md"
+          <a href="https://github.com/sandip-pathe/sidecar-night-shift-hackathon/blob/main/README.md"
             >README</a
           >
           <a
-            href="https://github.com/sandip-pathe/sidecar/blob/main/CONTRIBUTING.md"
+            href="https://github.com/sandip-pathe/sidecar-night-shift-hackathon/blob/main/CONTRIBUTING.md"
             >Contributing</a
           >
           <a
-            href="https://github.com/sandip-pathe/sidecar/blob/main/docs/mcp.md"
+            href="https://github.com/sandip-pathe/sidecar-night-shift-hackathon/blob/main/docs/mcp.md"
             >MCP docs</a
           >
           <a href="sample-report.html">Sample report</a>
@@ -2201,7 +2262,7 @@ npm run sidecar -- run --repo . --dry-run</code></pre>
             let text = literal || "";
             if (selector) {
               const source = document.querySelector(selector);
-              text = source ? source.textContent.replace(/\s+$/, "") : "";
+              text = source ? source.textContent.trimEnd() : "";
             }
             try {
               await copyText(text);
@@ -2221,7 +2282,7 @@ npm run sidecar -- run --repo . --dry-run</code></pre>
 
         const starNodes = document.querySelectorAll("[data-github-stars]");
         if (starNodes.length) {
-          fetch("https://api.github.com/repos/sandip-pathe/sidecar", {
+          fetch("https://api.github.com/repos/sandip-pathe/sidecar-night-shift-hackathon", {
             headers: { Accept: "application/vnd.github+json" },
           })
             .then((response) => {

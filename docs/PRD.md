@@ -3,7 +3,7 @@
 **Project:** Sidecar — Post-Sprint Code Hardening Crew\
 **Stage 1 Target:** Fireworks Ultra-fast Buildathon — **Indie Track** (Solo Builder, Open-Weight Only recommended)\
 **Hard Stage 1 Deadline:** Monday, Dec 21, 2026 — **04:59 UTC (10:29 AM IST)**\
-**Wave 2 Compatibility:** Designed in **TypeScript (Node.js 22+)** with disk-backed checkpointing and a pluggable `ProposerAdapter` so Wave 2 (WeMakeDevs Night Shift) drops in Omega, `tirion --prompt`, and SonarQube Cloud with zero rewrite.
+**Wave 2 Compatibility:** Designed in **TypeScript (Node.js 22+)** with disk-backed checkpointing and a pluggable `ProposerAdapter` so Wave 2 (MakeDevDays Nightshift) drops in Omega and `tirion --prompt` with zero rewrite.
 
 ---
 
@@ -95,7 +95,6 @@ Multi-issue hardening requires tight **propose → verify → retry** loops acro
 
 * Omega multi-agent runtime wrapping (`@future-agi/omega-core`, `omega-sdk`, `omega-memory`)
 * `tirion --prompt` runtime worker adapter
-* SonarQube Cloud remote quality gate webhook integration
 * Mandatory 6-hour continuous overnight shift log (runs Mon/Tue night)
 
 ---
@@ -276,16 +275,16 @@ export interface ShiftState {
 ### Block 4 — Submission Verification
 
 * \[ \] Verify public GitHub repo, README, and demo video link in an incognito browser window (confirm zero `.env` keys or personal credentials committed).
-* \[ \] Submit on HackerSquad after verification, before the hard Stage 1 cutoff.
+* \[ \] Submit on MakeDevDays Nightshift after verification.
 
 ---
 
 ## 6. Stage 1 Compliance & Wave 2 Handoff Checklist
 
-* \[ \] Registered email matches across **Buildathon Registration**, **Fireworks Nexus**, and **HackerSquad**.
+* \[ \] Registered email matches across **Buildathon Registration**, **Fireworks Nexus**, and **MakeDevDays Nightshift**.
 * \[ \] Public repo has real commit history built during the event with Fireworks Nexus.
 * \[ \] Both **Nexus Analytics** and **Nexus Savings** redacted screenshots uploaded privately.
 * \[ \] Human speaker only in demo video + live real input + verbatim *"My favorite feature about Fireworks Nexus is…"* line.
 * \[ \] `slopDetector.test.ts` proves every slop rule, baseline exemption, and deterministic ordering; Morning Report shows all three Founder Truth sections with oracle evidence.
-* \[ \] `ProposerAdapter` interface cleanly separates Fireworks inference so after Stage 1 submission you can drop in **Tirion (`tirion --prompt`) + Omega (`@future-agi/omega-*`) + SonarQube Cloud** and kick off the mandatory 6-hour overnight run for WeMakeDevs Night Shift.
+* \[ \] `ProposerAdapter` interface cleanly separates Fireworks inference so after Stage 1 submission you can drop in **Tirion (`tirion --prompt`) + Omega (`@future-agi/omega-*`)** and kick off the mandatory 6-hour overnight run for MakeDevDays Nightshift.
 * \[ \] Set a reminder to cancel the 7-day Nexus Pro trial if not continuing.

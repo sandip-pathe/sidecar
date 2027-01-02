@@ -6,6 +6,8 @@ export const GateNameSchema = z.enum([
   "typecheck",
   "tests",
   "slop_detector",
+  "sonarqube",
+  "tirion",
 ]);
 export type GateName = z.infer<typeof GateNameSchema>;
 
@@ -28,6 +30,9 @@ export const IssueCategorySchema = z.enum([
 ]);
 export type IssueCategory = z.infer<typeof IssueCategorySchema>;
 
+export const IssueSourceSchema = z.enum(["local", "sonar"]);
+export type IssueSource = z.infer<typeof IssueSourceSchema>;
+
 export const IssueStatusSchema = z.enum([
   "pending",
   "in_progress",
@@ -46,6 +51,10 @@ export const IssueItemSchema = z.object({
   status: IssueStatusSchema,
   fingerprint: z.string().optional(),
   symbol: z.string().optional(),
+  source: IssueSourceSchema.optional(),
+  sonarKey: z.string().min(1).optional(),
+  severity: z.string().min(1).optional(),
+  effort: z.string().min(1).optional(),
 });
 export type IssueItem = z.infer<typeof IssueItemSchema>;
 
@@ -202,6 +211,7 @@ export const FixedBranchSchema = z.object({
   commitSha: z.string().min(1),
   filesChanged: z.number().int().nonnegative(),
   diffStats: DiffStatsSchema.optional(),
+  prUrl: z.string().min(1).optional(),
   costUsd: z.number().nonnegative(),
   latencyMs: z.number().nonnegative(),
   oracleResults: z.array(OracleResultSchema),
@@ -217,6 +227,178 @@ export const ShiftTotalsSchema = z.object({
 });
 export type ShiftTotals = z.infer<typeof ShiftTotalsSchema>;
 
+export const WorkerModeSchema = z.enum(["tirion", "api"]);
+export type WorkerMode = z.infer<typeof WorkerModeSchema>;
+
+export const TirionRunStatusSchema = z.enum([
+  "succeeded",
+  "failed",
+  "timed_out",
+  "unavailable",
+  "error",
+]);
+export type TirionRunStatus = z.infer<typeof TirionRunStatusSchema>;
+
+export const TirionRunResultSchema = z.object({
+  workerMode: WorkerModeSchema,
+  status: TirionRunStatusSchema,
+  command: z.string().min(1),
+  exitCode: z.number().int().nullable(),
+  durationMs: z.number().nonnegative(),
+  timedOut: z.boolean(),
+  stdout: z.string(),
+  stderr: z.string(),
+  promptPreview: z.string(),
+  error: z.string().optional(),
+});
+export type TirionRunResult = z.infer<typeof TirionRunResultSchema>;
+
+export const SonarGateStatusSchema = z.enum([
+  "OK",
+  "ERROR",
+  "NONE",
+  "NOT_CONFIGURED",
+  "UNAVAILABLE",
+]);
+export type SonarGateStatus = z.infer<typeof SonarGateStatusSchema>;
+
+export const SonarConditionSchema = z.object({
+  metricKey: z.string(),
+  comparator: z.string(),
+  errorThreshold: z.string(),
+  actualValue: z.string(),
+  status: z.string(),
+});
+export type SonarCondition = z.infer<typeof SonarConditionSchema>;
+
+export const SonarQualityGateSchema = z.object({
+  configured: z.boolean(),
+  status: SonarGateStatusSchema,
+  passed: z.boolean(),
+  projectKey: z.string().optional(),
+  conditions: z.array(SonarConditionSchema),
+  fetchedAt: z.string().min(1),
+  error: z.string().optional(),
+  initialOpenIssues: z.number().int().nonnegative().optional(),
+  finalOpenIssues: z.number().int().nonnegative().optional(),
+  issueDelta: z.number().int().optional(),
+});
+export type SonarQualityGate = z.infer<typeof SonarQualityGateSchema>;
+
+export const StepNameSchema = z.enum([
+  "scouted",
+  "branch_ready",
+  "mechanic_fixing",
+  "oracles_verifying",
+  "sonarqube_gated",
+  "committed",
+  "quarantined",
+  "reported",
+]);
+export type StepName = z.infer<typeof StepNameSchema>;
+
+export const StepStatusSchema = z.enum([
+  "pending",
+  "running",
+  "completed",
+  "failed",
+  "skipped",
+]);
+export type StepStatus = z.infer<typeof StepStatusSchema>;
+
+export const StepRecordSchema = z.object({
+  step: StepNameSchema,
+  issueId: z.string().optional(),
+  status: StepStatusSchema,
+  startedAt: z.string().optional(),
+  completedAt: z.string().optional(),
+  evidence: z.string().optional(),
+});
+export type StepRecord = z.infer<typeof StepRecordSchema>;
+
+export const CrashRecoveryEntrySchema = z.object({
+  stoppedAt: z.string().min(1),
+  resumedAt: z.string().optional(),
+  step: StepNameSchema,
+  stepIndex: z.number().int().positive(),
+  totalSteps: z.number().int().positive(),
+  reason: z.string().optional(),
+});
+export type CrashRecoveryEntry = z.infer<typeof CrashRecoveryEntrySchema>;
+
+export const BranchSnapshotSchema = z.object({
+  branch: z.string().min(1),
+  baseBranch: z.string().min(1),
+  baseCommit: z.string().min(1),
+  untrackedBefore: z.array(z.string()),
+});
+export type BranchSnapshot = z.infer<typeof BranchSnapshotSchema>;
+
+export const IssueProgressStatusSchema = z.enum([
+  "pending",
+  "branch_ready",
+  "mechanic_fixing",
+  "oracles_verifying",
+  "sonarqube_gated",
+  "committed",
+  "quarantined",
+  "reported",
+]);
+export type IssueProgressStatus = z.infer<typeof IssueProgressStatusSchema>;
+
+export const IssueProgressSchema = z.object({
+  issueId: z.string().min(1),
+  status: IssueProgressStatusSchema,
+  branch: BranchSnapshotSchema.optional(),
+  tirion: TirionRunResultSchema.optional(),
+  diffStats: DiffStatsSchema.optional(),
+  oracleResults: z.array(OracleResultSchema).optional(),
+  flakyTests: z.array(z.string()).optional(),
+  sonar: SonarQualityGateSchema.optional(),
+  commitSha: z.string().min(1).optional(),
+  prUrl: z.string().min(1).optional(),
+  quarantine: QuarantineEntrySchema.optional(),
+  updatedAt: z.string().min(1),
+});
+export type IssueProgress = z.infer<typeof IssueProgressSchema>;
+
+export const RunLogPathsSchema = z.object({
+  human: z.string().min(1),
+  jsonl: z.string().min(1),
+});
+export type RunLogPaths = z.infer<typeof RunLogPathsSchema>;
+
+export const SettlementIssueSchema = z.object({
+  issueId: z.string().min(1),
+  status: z.string().min(1),
+  reason: z.string().optional(),
+});
+export type SettlementIssue = z.infer<typeof SettlementIssueSchema>;
+
+export const SettlementSummarySchema = z.object({
+  settlementId: z.string().min(1),
+  stopReason: z.string().min(1),
+  currency: z.enum(["usd", "cycles"]),
+  finished: z.array(SettlementIssueSchema),
+  notStarted: z.array(SettlementIssueSchema),
+  resumable: z.boolean(),
+  elapsedHours: z.number().nonnegative(),
+  costUsd: z.number().nonnegative(),
+  maxHours: z.number().nonnegative().optional(),
+  maxCostUsd: z.number().nonnegative().optional(),
+  reserveUsd: z.number().nonnegative().optional(),
+});
+export type SettlementSummary = z.infer<typeof SettlementSummarySchema>;
+
+export const OvernightSummarySchema = z.object({
+  startedAt: z.string().min(1),
+  endedAt: z.string().min(1),
+  hours: z.number().positive(),
+  intervalMin: z.number().nonnegative(),
+  cycles: z.number().int().nonnegative(),
+});
+export type OvernightSummary = z.infer<typeof OvernightSummarySchema>;
+
 export const ShiftStateSchema = z.object({
   shiftId: z.string().min(1),
   repoPath: z.string().min(1),
@@ -229,8 +411,41 @@ export const ShiftStateSchema = z.object({
   slopCaught: z.array(SlopIncidentSchema),
   quarantined: z.array(QuarantineEntrySchema),
   totals: ShiftTotalsSchema,
+  workerMode: WorkerModeSchema.optional(),
+  cyclesRun: z.number().int().nonnegative().optional(),
+  sonar: SonarQualityGateSchema.optional(),
+  crashRecovery: z.array(CrashRecoveryEntrySchema).optional(),
+  flakyTests: z.array(z.string()).optional(),
+  needsYou: z.array(z.string()).optional(),
+  tirionExecutions: z.array(TirionRunResultSchema).optional(),
+  logPaths: RunLogPathsSchema.optional(),
+  overnight: OvernightSummarySchema.optional(),
+  settlement: SettlementSummarySchema.optional(),
 });
 export type ShiftState = z.infer<typeof ShiftStateSchema>;
+
+export const RunCheckpointSchema = z.object({
+  runId: z.string().min(1),
+  shiftId: z.string().min(1),
+  repoPath: z.string().min(1),
+  startedAt: z.string().min(1),
+  updatedAt: z.string().min(1),
+  status: z.enum(["running", "stopped", "completed"]),
+  workerMode: WorkerModeSchema,
+  queue: z.array(IssueItemSchema),
+  currentIssueId: z.string().min(1).optional(),
+  currentStep: StepNameSchema,
+  steps: z.array(StepRecordSchema),
+  issueProgress: z.record(z.string(), IssueProgressSchema),
+  completedIssueIds: z.array(z.string()),
+  quarantinedIssueIds: z.array(z.string()),
+  crashRecovery: z.array(CrashRecoveryEntrySchema),
+  processedCount: z.number().int().nonnegative(),
+  lastError: z.string().optional(),
+  sonar: SonarQualityGateSchema.optional(),
+  logPaths: RunLogPathsSchema.optional(),
+});
+export type RunCheckpoint = z.infer<typeof RunCheckpointSchema>;
 
 export const CompactLLMContextSchema = z.object({
   diff: z.string(),

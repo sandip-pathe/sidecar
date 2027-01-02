@@ -20,6 +20,19 @@ export const DEFAULT_PROTECTED_PATTERNS: readonly string[] = [
   "bun.lockb",
 ];
 
+export const DEFAULT_GENERATED_PATTERNS: readonly string[] = [
+  "dist/**",
+  "build/**",
+  "coverage/**",
+  "node_modules/**",
+  "**/*.min.js",
+  "**/*.min.css",
+  "**/*.map",
+  "**/*.generated.*",
+  "**/*.gen.*",
+  "**/__generated__/**",
+];
+
 export interface BlastRadiusOptions {
   maxFilesChanged?: number | undefined;
   maxLinesChanged?: number | undefined;
@@ -31,6 +44,8 @@ export interface BlastRadiusEvaluation {
   passed: boolean;
   reasons: string[];
   protectedFiles: string[];
+  binaryFiles: string[];
+  generatedFiles: string[];
   totalLinesChanged: number;
 }
 
@@ -93,6 +108,14 @@ export function isProtectedPath(
   return patterns.some((pattern) => globToRegExp(pattern).test(normalized));
 }
 
+export function isGeneratedPath(
+  filePath: string,
+  patterns: readonly string[] = DEFAULT_GENERATED_PATTERNS,
+): boolean {
+  const normalized = normalizePath(filePath);
+  return patterns.some((pattern) => globToRegExp(pattern).test(normalized));
+}
+
 export function evaluateBlastRadius(
   stats: DiffStats,
   options: BlastRadiusOptions = {},
@@ -104,9 +127,18 @@ export function evaluateBlastRadius(
   const protectedPatterns =
     options.protectedPaths ?? DEFAULT_PROTECTED_PATTERNS;
   const totalLinesChanged = stats.linesAdded + stats.linesDeleted;
-  const protectedFiles = stats.files
-    .map((file) => normalizePath(file.path))
-    .filter((filePath) => isProtectedPath(filePath, protectedPatterns));
+  const normalizedPaths = stats.files.map((file) =>
+    normalizePath(file.path),
+  );
+  const protectedFiles = normalizedPaths.filter((filePath) =>
+    isProtectedPath(filePath, protectedPatterns),
+  );
+  const binaryFiles = stats.files
+    .filter((file) => file.binary)
+    .map((file) => normalizePath(file.path));
+  const generatedFiles = normalizedPaths.filter((filePath) =>
+    isGeneratedPath(filePath),
+  );
   const reasons: string[] = [];
 
   if (stats.filesChanged > maxFilesChanged) {
@@ -125,10 +157,20 @@ export function evaluateBlastRadius(
     reasons.push(`Protected paths touched: ${protectedFiles.join(", ")}`);
   }
 
+  if (binaryFiles.length > 0) {
+    reasons.push(`Binary files changed: ${binaryFiles.join(", ")}`);
+  }
+
+  if (generatedFiles.length > 0) {
+    reasons.push(`Generated files changed: ${generatedFiles.join(", ")}`);
+  }
+
   return {
     passed: reasons.length === 0,
     reasons,
     protectedFiles,
+    binaryFiles,
+    generatedFiles,
     totalLinesChanged,
   };
 }

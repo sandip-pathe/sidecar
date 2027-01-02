@@ -3,8 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" href="favicon.ico" sizes="any">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <title>Sidecar Morning Report</title>
   <style>
     :root {
@@ -48,11 +46,18 @@
     h1, h2, h3 {
       margin: 0 0 8px;
     }
+    section {
+      margin-bottom: 32px;
+    }
+    section.needs-you {
+      border-left: 4px solid var(--accent);
+      padding-left: 16px;
+    }
     .metrics {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
       gap: 8px;
-      margin-bottom: 24px;
+      margin-bottom: 16px;
     }
     .metric {
       background: var(--card);
@@ -103,8 +108,64 @@
     .empty {
       color: var(--muted);
     }
-    section {
-      margin-bottom: 32px;
+    details {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    details[open] summary {
+      margin-bottom: 12px;
+    }
+    .timeline {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 0;
+      margin: 12px 0 4px;
+    }
+    .timeline .beat {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--pass);
+      border: 2px solid var(--border);
+    }
+    .timeline .crash {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--fail);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .timeline .crash::before {
+      content: "\2192";
+      color: var(--fail);
+      font-weight: 700;
+    }
+    .timeline .stop {
+      color: var(--fail);
+      font-weight: 700;
+    }
+    .timeline .resume {
+      color: var(--pass);
+      font-weight: 700;
+    }
+    .timeline .resume.pending {
+      color: var(--muted);
+    }
+    .timeline .step {
+      color: var(--muted);
     }
   </style>
 </head>
@@ -114,27 +175,30 @@
     <h1>Sidecar Morning Report</h1>
     <p>Shift <code>sidecar-mxuo5v67-y7oxt5</code> · Repo <code>D:\s\chiku</code> · Model <code>deepseek-v4p1-flash-1017-ultrafast</code></p>
   </header>
-  <section class="metrics" aria-label="Shift metrics">
-    <div class="metric"><strong>4</strong><span>Proven</span></div>
-    <div class="metric"><strong>1</strong><span>Quarantined</span></div>
-    <div class="metric"><strong>6</strong><span>Slop caught</span></div>
-    <div class="metric"><strong>3</strong><span>Memory hits</span></div>
-    <div class="metric"><strong>44111</strong><span>Tokens</span></div>
-    <div class="metric"><strong>$0.0122</strong><span>Cost / verified fix</span></div>
-    <div class="metric"><strong>280803ms</strong><span>Elapsed</span></div>
+  <section class="needs-you">
+    <h2>Needs You</h2>
+    <p>Ready for your review/merge, or decisions only you can make.</p>
+    <ul><li>Ready for your review/merge: sidecar/slop-benchmarks-run-ts-609-empty-catch-7b9b957835 (commit af83a5a2cd2652a55135201bdd659c891a282799) for slop-benchmarks-run-ts-609-empty-catch-7b9b957835</li><li>Ready for your review/merge: sidecar/slop-benchmarks-tools-ts-7-untested-export-8eba64eb95 (commit 36f9f0ad28244612fa8635d9c35c7951741963bc) for slop-benchmarks-tools-ts-7-untested-export-8eba64eb95</li><li>Ready for your review/merge: sidecar/slop-src-cost-ts-3-untested-export-2a0dd41c78 (commit 07edf01f62f1105f064740358704a77caf1b10a5) for slop-src-cost-ts-3-untested-export-2a0dd41c78</li><li>Ready for your review/merge: sidecar/slop-src-git-ts-87-untested-export-a1f8328a76 (commit 599a1f0393d775abe268a8e1ae177849c6799cee) for slop-src-git-ts-87-untested-export-a1f8328a76</li><li>Decision needed: review quarantine for slop-benchmarks-run-ts-665-untested-export-42c9895c0c: Failed gates: blast_radius. Blast-radius violation: Lines changed 65 exceeds limit 60</li></ul>
   </section>
   <section>
-    <h2>What Is Deterministically Proven to Work</h2>
-    <article><h3>slop-benchmarks-run-ts-609-empty-catch-7b9b957835</h3><p><strong>Branch:</strong> <code>sidecar/slop-benchmarks-run-ts-609-empty-catch-7b9b957835</code></p><p><strong>Commit:</strong> <code>af83a5a2cd2652a55135201bdd659c891a282799</code></p><p><strong>Diff stat:</strong> 1 file(s), +1/-0</p><p><strong>Latency:</strong> 2908ms</p><section class="oracles"><div class="oracle pass"><strong>blast_radius</strong><span>PASS</span><span>Within blast-radius limits (1 files, 1 lines)</span></div><div class="oracle pass"><strong>lint</strong><span>PASS</span><span>lint passed</span></div><div class="oracle pass"><strong>typecheck</strong><span>PASS</span><span>typecheck passed</span></div><div class="oracle pass"><strong>tests</strong><span>PASS</span><span>Tests passed</span></div><div class="oracle pass"><strong>slop_detector</strong><span>PASS</span><span>No new slop findings (1 baseline finding(s) ignored)</span></div></section></article><article><h3>slop-benchmarks-tools-ts-7-untested-export-8eba64eb95</h3><p><strong>Branch:</strong> <code>sidecar/slop-benchmarks-tools-ts-7-untested-export-8eba64eb95</code></p><p><strong>Commit:</strong> <code>36f9f0ad28244612fa8635d9c35c7951741963bc</code></p><p><strong>Diff stat:</strong> 1 file(s), +31/-0</p><p><strong>Latency:</strong> 3372ms</p><section class="oracles"><div class="oracle pass"><strong>blast_radius</strong><span>PASS</span><span>Within blast-radius limits (1 files, 31 lines)</span></div><div class="oracle pass"><strong>lint</strong><span>PASS</span><span>lint passed</span></div><div class="oracle pass"><strong>typecheck</strong><span>PASS</span><span>typecheck passed</span></div><div class="oracle pass"><strong>tests</strong><span>PASS</span><span>Tests passed</span></div><div class="oracle pass"><strong>slop_detector</strong><span>PASS</span><span>No new slop findings (0 baseline finding(s) ignored)</span></div></section></article><article><h3>slop-src-cost-ts-3-untested-export-2a0dd41c78</h3><p><strong>Branch:</strong> <code>sidecar/slop-src-cost-ts-3-untested-export-2a0dd41c78</code></p><p><strong>Commit:</strong> <code>07edf01f62f1105f064740358704a77caf1b10a5</code></p><p><strong>Diff stat:</strong> 1 file(s), +55/-0</p><p><strong>Latency:</strong> 10532ms</p><section class="oracles"><div class="oracle pass"><strong>blast_radius</strong><span>PASS</span><span>Within blast-radius limits (1 files, 55 lines)</span></div><div class="oracle pass"><strong>lint</strong><span>PASS</span><span>lint passed</span></div><div class="oracle pass"><strong>typecheck</strong><span>PASS</span><span>typecheck passed</span></div><div class="oracle pass"><strong>tests</strong><span>PASS</span><span>Tests passed</span></div><div class="oracle pass"><strong>slop_detector</strong><span>PASS</span><span>No new slop findings (0 baseline finding(s) ignored)</span></div></section></article><article><h3>slop-src-git-ts-87-untested-export-a1f8328a76</h3><p><strong>Branch:</strong> <code>sidecar/slop-src-git-ts-87-untested-export-a1f8328a76</code></p><p><strong>Commit:</strong> <code>599a1f0393d775abe268a8e1ae177849c6799cee</code></p><p><strong>Diff stat:</strong> 1 file(s), +37/-0</p><p><strong>Latency:</strong> 5414ms</p><section class="oracles"><div class="oracle pass"><strong>blast_radius</strong><span>PASS</span><span>Within blast-radius limits (1 files, 37 lines)</span></div><div class="oracle pass"><strong>lint</strong><span>PASS</span><span>lint passed</span></div><div class="oracle pass"><strong>typecheck</strong><span>PASS</span><span>typecheck passed</span></div><div class="oracle pass"><strong>tests</strong><span>PASS</span><span>Tests passed</span></div><div class="oracle pass"><strong>slop_detector</strong><span>PASS</span><span>No new slop findings (0 baseline finding(s) ignored)</span></div></section></article>
+    <h2>Proven Fixes</h2>
+    <article><h3>slop-benchmarks-run-ts-609-empty-catch-7b9b957835</h3><p><strong>Branch:</strong> <code>sidecar/slop-benchmarks-run-ts-609-empty-catch-7b9b957835</code></p><p><strong>Commit:</strong> <code>af83a5a2cd2652a55135201bdd659c891a282799</code></p><p><strong>Diff stat:</strong> 1 file(s), +1/-0</p><p><strong>Files changed:</strong> <code>benchmarks/run.ts</code></p><p><strong>Latency:</strong> 2908ms</p><section class="oracles"><div class="oracle pass"><strong>blast_radius</strong><span>PASS</span><span>Within blast-radius limits (1 files, 1 lines)</span></div><div class="oracle pass"><strong>lint</strong><span>PASS</span><span>lint passed</span></div><div class="oracle pass"><strong>typecheck</strong><span>PASS</span><span>typecheck passed</span></div><div class="oracle pass"><strong>tests</strong><span>PASS</span><span>Tests passed</span></div><div class="oracle pass"><strong>slop_detector</strong><span>PASS</span><span>No new slop findings (1 baseline finding(s) ignored)</span></div></section></article><article><h3>slop-benchmarks-tools-ts-7-untested-export-8eba64eb95</h3><p><strong>Branch:</strong> <code>sidecar/slop-benchmarks-tools-ts-7-untested-export-8eba64eb95</code></p><p><strong>Commit:</strong> <code>36f9f0ad28244612fa8635d9c35c7951741963bc</code></p><p><strong>Diff stat:</strong> 1 file(s), +31/-0</p><p><strong>Files changed:</strong> <code>benchmarks/tools.test.ts</code></p><p><strong>Latency:</strong> 3372ms</p><section class="oracles"><div class="oracle pass"><strong>blast_radius</strong><span>PASS</span><span>Within blast-radius limits (1 files, 31 lines)</span></div><div class="oracle pass"><strong>lint</strong><span>PASS</span><span>lint passed</span></div><div class="oracle pass"><strong>typecheck</strong><span>PASS</span><span>typecheck passed</span></div><div class="oracle pass"><strong>tests</strong><span>PASS</span><span>Tests passed</span></div><div class="oracle pass"><strong>slop_detector</strong><span>PASS</span><span>No new slop findings (0 baseline finding(s) ignored)</span></div></section></article><article><h3>slop-src-cost-ts-3-untested-export-2a0dd41c78</h3><p><strong>Branch:</strong> <code>sidecar/slop-src-cost-ts-3-untested-export-2a0dd41c78</code></p><p><strong>Commit:</strong> <code>07edf01f62f1105f064740358704a77caf1b10a5</code></p><p><strong>Diff stat:</strong> 1 file(s), +55/-0</p><p><strong>Files changed:</strong> <code>src/cost.test.ts</code></p><p><strong>Latency:</strong> 10532ms</p><section class="oracles"><div class="oracle pass"><strong>blast_radius</strong><span>PASS</span><span>Within blast-radius limits (1 files, 55 lines)</span></div><div class="oracle pass"><strong>lint</strong><span>PASS</span><span>lint passed</span></div><div class="oracle pass"><strong>typecheck</strong><span>PASS</span><span>typecheck passed</span></div><div class="oracle pass"><strong>tests</strong><span>PASS</span><span>Tests passed</span></div><div class="oracle pass"><strong>slop_detector</strong><span>PASS</span><span>No new slop findings (0 baseline finding(s) ignored)</span></div></section></article><article><h3>slop-src-git-ts-87-untested-export-a1f8328a76</h3><p><strong>Branch:</strong> <code>sidecar/slop-src-git-ts-87-untested-export-a1f8328a76</code></p><p><strong>Commit:</strong> <code>599a1f0393d775abe268a8e1ae177849c6799cee</code></p><p><strong>Diff stat:</strong> 1 file(s), +37/-0</p><p><strong>Files changed:</strong> <code>src/git.test.ts</code></p><p><strong>Latency:</strong> 5414ms</p><section class="oracles"><div class="oracle pass"><strong>blast_radius</strong><span>PASS</span><span>Within blast-radius limits (1 files, 37 lines)</span></div><div class="oracle pass"><strong>lint</strong><span>PASS</span><span>lint passed</span></div><div class="oracle pass"><strong>typecheck</strong><span>PASS</span><span>typecheck passed</span></div><div class="oracle pass"><strong>tests</strong><span>PASS</span><span>Tests passed</span></div><div class="oracle pass"><strong>slop_detector</strong><span>PASS</span><span>No new slop findings (0 baseline finding(s) ignored)</span></div></section></article>
   </section>
   <section>
-    <h2>What AI Faked/Skipped (Slop Caught)</h2>
-    <article><h3>placeholder_return</h3><p><strong>File:</strong> <code>benchmarks/run.test.ts:11:53</code></p><p><strong>Snippet:</strong> <code>() =&gt; 0</code></p><p><strong>Status:</strong> caught</p><p><strong>Message:</strong> Function &quot;&lt;anonymous&gt;&quot; looks like a hardcoded mock/placeholder</p></article><article><h3>placeholder_return</h3><p><strong>File:</strong> <code>benchmarks/run.test.ts:12:45</code></p><p><strong>Snippet:</strong> <code>() =&gt; &quot;0&quot;</code></p><p><strong>Status:</strong> caught</p><p><strong>Message:</strong> Function &quot;&lt;anonymous&gt;&quot; looks like a hardcoded mock/placeholder</p></article><article><h3>placeholder_return</h3><p><strong>File:</strong> <code>benchmarks/run.test.ts:13:44</code></p><p><strong>Snippet:</strong> <code>() =&gt; 0</code></p><p><strong>Status:</strong> caught</p><p><strong>Message:</strong> Function &quot;&lt;anonymous&gt;&quot; looks like a hardcoded mock/placeholder</p></article><article><h3>placeholder_return</h3><p><strong>File:</strong> <code>benchmarks/run.test.ts:15:65</code></p><p><strong>Snippet:</strong> <code>() =&gt; []</code></p><p><strong>Status:</strong> caught</p><p><strong>Message:</strong> Function &quot;&lt;anonymous&gt;&quot; looks like a hardcoded mock/placeholder</p></article><article><h3>placeholder_return</h3><p><strong>File:</strong> <code>benchmarks/run.test.ts:16:43</code></p><p><strong>Snippet:</strong> <code>() =&gt; 0</code></p><p><strong>Status:</strong> caught</p><p><strong>Message:</strong> Function &quot;&lt;anonymous&gt;&quot; looks like a hardcoded mock/placeholder</p></article><article><h3>any_cast</h3><p><strong>File:</strong> <code>benchmarks/run.test.ts:31:19</code></p><p><strong>Snippet:</strong> <code>{ mode: &quot;sidecar&quot;, model: &quot;test-model&quot;, sidecar: createFlexibleValue(), regular: createFlexibleValue(), tasks: [], } as any</code></p><p><strong>Status:</strong> caught</p><p><strong>Message:</strong> Type assertion to any (`as any`)</p></article>
+    <h2>Shift at a Glance</h2>
+    <div class="metrics" aria-label="Shift metrics">
+      <div class="metric"><strong>4</strong><span>Proven</span></div>
+      <div class="metric"><strong>1</strong><span>Quarantined</span></div>
+      <div class="metric"><strong>6</strong><span>Slop caught</span></div>
+      <div class="metric"><strong>3</strong><span>Memory hits</span></div>
+      <div class="metric"><strong>44111</strong><span>Tokens</span></div>
+      <div class="metric"><strong>$0.0122</strong><span>Cost / verified fix (estimated USD from configured token rates)</span></div>
+      <div class="metric"><strong>280803ms</strong><span>Elapsed</span></div>
+      <div class="metric"><strong>1</strong><span>Cycles run</span></div>
+    </div>
   </section>
-  <section>
-    <h2>What Sidecar Refused to Touch (Quarantine Autopsy)</h2>
-    <article><h3>slop-benchmarks-run-ts-665-untested-export-42c9895c0c</h3><p><strong>File:</strong> <code>benchmarks/run.ts</code></p><p><strong>Failed gates:</strong> lint, typecheck, slop_detector, blast_radius</p><p><strong>Attempts:</strong> 2</p><p><strong>Reason:</strong> Failed gates: blast_radius. Blast-radius violation: Lines changed 65 exceeds limit 60</p><p><strong>Proposed diff:</strong> 1 file(s), +65/-0</p><p><strong>Slop incidents:</strong> 1</p><p><strong>Rollback confirmed:</strong> yes</p></article>
-  </section>
+  <details><summary>Rolled Back (Quarantine Autopsy) (1)</summary><article><h3>slop-benchmarks-run-ts-665-untested-export-42c9895c0c</h3><p><strong>File:</strong> <code>benchmarks/run.ts</code></p><p><strong>Failed gates:</strong> lint, typecheck, slop_detector, blast_radius</p><p><strong>Attempts:</strong> 2</p><p><strong>Reason:</strong> Failed gates: blast_radius. Blast-radius violation: Lines changed 65 exceeds limit 60</p><p><strong>Proposed diff:</strong> 1 file(s), +65/-0</p><p><strong>Slop incidents:</strong> 1</p><p><strong>Rollback confirmed:</strong> yes</p></article></details>
+  <details><summary>Slop Caught Before Commit (6)</summary><article><h3>placeholder_return</h3><p><strong>File:</strong> <code>benchmarks/run.test.ts:11:53</code></p><p><strong>Snippet:</strong> <code>() =&gt; 0</code></p><p><strong>Status:</strong> caught</p><p><strong>Message:</strong> Function &quot;&lt;anonymous&gt;&quot; looks like a hardcoded mock/placeholder</p></article><article><h3>placeholder_return</h3><p><strong>File:</strong> <code>benchmarks/run.test.ts:12:45</code></p><p><strong>Snippet:</strong> <code>() =&gt; &quot;0&quot;</code></p><p><strong>Status:</strong> caught</p><p><strong>Message:</strong> Function &quot;&lt;anonymous&gt;&quot; looks like a hardcoded mock/placeholder</p></article><article><h3>placeholder_return</h3><p><strong>File:</strong> <code>benchmarks/run.test.ts:13:44</code></p><p><strong>Snippet:</strong> <code>() =&gt; 0</code></p><p><strong>Status:</strong> caught</p><p><strong>Message:</strong> Function &quot;&lt;anonymous&gt;&quot; looks like a hardcoded mock/placeholder</p></article><article><h3>placeholder_return</h3><p><strong>File:</strong> <code>benchmarks/run.test.ts:15:65</code></p><p><strong>Snippet:</strong> <code>() =&gt; []</code></p><p><strong>Status:</strong> caught</p><p><strong>Message:</strong> Function &quot;&lt;anonymous&gt;&quot; looks like a hardcoded mock/placeholder</p></article><article><h3>placeholder_return</h3><p><strong>File:</strong> <code>benchmarks/run.test.ts:16:43</code></p><p><strong>Snippet:</strong> <code>() =&gt; 0</code></p><p><strong>Status:</strong> caught</p><p><strong>Message:</strong> Function &quot;&lt;anonymous&gt;&quot; looks like a hardcoded mock/placeholder</p></article><article><h3>any_cast</h3><p><strong>File:</strong> <code>benchmarks/run.test.ts:31:19</code></p><p><strong>Snippet:</strong> <code>{ mode: &quot;sidecar&quot;, model: &quot;test-model&quot;, sidecar: createFlexibleValue(), regular: createFlexibleValue(), tasks: [], } as any</code></p><p><strong>Status:</strong> caught</p><p><strong>Message:</strong> Type assertion to any (`as any`)</p></article></details>
 </main>
 </body>
 </html>

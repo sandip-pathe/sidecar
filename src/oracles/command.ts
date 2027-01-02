@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { execa } from "execa";
@@ -160,6 +161,36 @@ export function detectPackageScript(
   return null;
 }
 
+export function killProcessTree(pid: number): void {
+  if (!Number.isInteger(pid) || pid <= 0) {
+    return;
+  }
+  if (process.platform === "win32") {
+    // Vitest workers and npm.cmd shims can outlive the parent on Windows;
+    // taskkill /T terminates the full child tree. Resolve it from SystemRoot
+    // instead of searching PATH (Sonar S4036).
+    const taskkill = join(
+      process.env.SystemRoot ?? "C:\\Windows",
+      "System32",
+      "taskkill.exe",
+    );
+    spawnSync(taskkill, ["/pid", String(pid), "/T", "/F"], {
+      stdio: "ignore",
+      windowsHide: true,
+    });
+    return;
+  }
+  try {
+    process.kill(-pid, "SIGKILL");
+  } catch {
+    try {
+      process.kill(pid, "SIGKILL");
+    } catch {
+      // Process already exited.
+    }
+  }
+}
+
 export async function runOracleCommand(
   repoPath: string,
   command: string,
@@ -169,12 +200,21 @@ export async function runOracleCommand(
   const startedAt = Date.now();
   const parsed = parseCommandLine(command);
 
-  const result = await execa(resolveExecutable(parsed.command), parsed.args, {
+  const subprocess = execa(resolveExecutable(parsed.command), parsed.args, {
     cwd: repoPath,
     reject: false,
     timeout: timeoutMs,
     forceKillAfterDelay: 1000,
+    // POSIX needs a detached process group so we can signal the whole tree;
+    // Windows terminates the tree via taskkill /T using the parent pid.
+    detached: process.platform !== "win32",
   });
+  const pid = subprocess.pid;
+  const result = await subprocess;
+
+  if (result.timedOut === true && typeof pid === "number") {
+    killProcessTree(pid);
+  }
 
   const durationMs = Date.now() - startedAt;
   const stdout = result.stdout ?? "";

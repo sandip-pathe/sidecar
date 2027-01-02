@@ -1,0 +1,232 @@
+[2026-12-23T13:20:32.553Z] [INFO] OVERNIGHT_STARTED {"repoPath":"D:\\s\\chiku","startedAt":"2026-12-23T13:20:32.550Z","hours":4,"intervalMin":15}
+[2026-12-23T13:20:32.558Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c1 repo=D:\s\chiku worker=tirion
+[2026-12-23T13:21:04.467Z] [INFO] SCOUTED local=21 queued=21
+[2026-12-23T13:21:04.471Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-budget-ts-83-untested-export-2c3a51205d
+[2026-12-23T13:21:04.473Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-budget-ts-83-untested-export-2c3a51205d
+[2026-12-23T13:22:09.733Z] [INFO] TIRION issue=slop-src-budget-ts-83-untested-export-2c3a51205d status=succeeded exit=0 durationMs=65023 worker=tirion
+[2026-12-23T13:22:09.745Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-budget-ts-83-untested-export-2c3a51205d
+[2026-12-23T13:22:46.378Z] [INFO] COMMITTED issue=slop-src-budget-ts-83-untested-export-2c3a51205d branch=sidecar/slop-src-budget-ts-83-untested-export-2c3a51205d commit=e3d0cf28e9132958282bbc0574c82dad36a1af42
+[2026-12-23T13:22:46.382Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-budget-ts-83-untested-export-2c3a51205d
+[2026-12-23T13:22:46.521Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c1 cycles=1 fixed=1 quarantined=0
+[2026-12-23T13:22:46.523Z] [INFO] CYCLE_HEARTBEAT cycle=1 elapsedMs=133973 fixed=1 quarantined=0
+[2026-12-23T13:37:46.536Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c2 repo=D:\s\chiku worker=tirion
+[2026-12-23T13:38:17.384Z] [INFO] SCOUTED local=21 queued=20 existingBranches=1
+[2026-12-23T13:38:17.386Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-cifixer-ts-415-untested-export-2c3e8f0347
+[2026-12-23T13:38:17.388Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-cifixer-ts-415-untested-export-2c3e8f0347
+[2026-12-23T13:38:57.807Z] [INFO] TIRION issue=slop-src-cifixer-ts-415-untested-export-2c3e8f0347 status=succeeded exit=0 durationMs=40169 worker=tirion
+[2026-12-23T13:38:57.811Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-cifixer-ts-415-untested-export-2c3e8f0347
+[2026-12-23T13:39:32.922Z] [INFO] COMMITTED issue=slop-src-cifixer-ts-415-untested-export-2c3e8f0347 branch=sidecar/slop-src-cifixer-ts-415-untested-export-2c3e8f0347 commit=2b0c8cadce1a49e9609d537e062b47436ac9d44c
+[2026-12-23T13:39:32.926Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-cifixer-ts-415-untested-export-2c3e8f0347
+[2026-12-23T13:39:33.058Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c2 cycles=1 fixed=1 quarantined=0
+[2026-12-23T13:39:33.058Z] [INFO] CYCLE_HEARTBEAT cycle=2 elapsedMs=1140508 fixed=1 quarantined=0
+[2026-12-23T13:54:33.148Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c3 repo=D:\s\chiku worker=tirion
+[2026-12-23T13:55:04.917Z] [INFO] SCOUTED local=21 queued=19 existingBranches=2
+[2026-12-23T13:55:04.920Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-compare-ts-5-untested-export-1e406e440c
+[2026-12-23T13:55:04.922Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-compare-ts-5-untested-export-1e406e440c
+[2026-12-23T13:55:25.001Z] [INFO] TIRION issue=slop-src-compare-ts-5-untested-export-1e406e440c status=succeeded exit=0 durationMs=19832 worker=tirion
+[2026-12-23T13:55:25.005Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-compare-ts-5-untested-export-1e406e440c
+[2026-12-23T13:56:00.185Z] [INFO] COMMITTED issue=slop-src-compare-ts-5-untested-export-1e406e440c branch=sidecar/slop-src-compare-ts-5-untested-export-1e406e440c commit=5c424f19fb3799c2edd3f87d92c5214553c54093
+[2026-12-23T13:56:00.188Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-compare-ts-5-untested-export-1e406e440c
+[2026-12-23T13:56:00.322Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c3 cycles=1 fixed=1 quarantined=0
+[2026-12-23T13:56:00.323Z] [INFO] CYCLE_HEARTBEAT cycle=3 elapsedMs=2127773 fixed=1 quarantined=0
+[2026-12-23T14:11:00.332Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c4 repo=D:\s\chiku worker=tirion
+[2026-12-23T14:11:30.724Z] [INFO] SCOUTED local=21 queued=18 existingBranches=3
+[2026-12-23T14:11:30.725Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-cost-ts-8-untested-export-ebfeff9f10
+[2026-12-23T14:11:30.728Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-cost-ts-8-untested-export-ebfeff9f10
+[2026-12-23T14:11:50.525Z] [INFO] TIRION issue=slop-src-cost-ts-8-untested-export-ebfeff9f10 status=succeeded exit=0 durationMs=19552 worker=tirion
+[2026-12-23T14:11:50.529Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-cost-ts-8-untested-export-ebfeff9f10
+[2026-12-23T14:12:25.503Z] [INFO] COMMITTED issue=slop-src-cost-ts-8-untested-export-ebfeff9f10 branch=sidecar/slop-src-cost-ts-8-untested-export-ebfeff9f10 commit=8369b2b9ce2f2bd98025b2ebec7bd1ba10d59833
+[2026-12-23T14:12:25.508Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-cost-ts-8-untested-export-ebfeff9f10
+[2026-12-23T14:12:25.642Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c4 cycles=1 fixed=1 quarantined=0
+[2026-12-23T14:12:25.642Z] [INFO] CYCLE_HEARTBEAT cycle=4 elapsedMs=3113092 fixed=1 quarantined=0
+[2026-12-23T14:27:25.669Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c5 repo=D:\s\chiku worker=tirion
+[2026-12-23T14:27:56.522Z] [INFO] SCOUTED local=21 queued=17 existingBranches=4
+[2026-12-23T14:27:56.524Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-git-ts-19-untested-export-812ac41cdd
+[2026-12-23T14:27:56.525Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-git-ts-19-untested-export-812ac41cdd
+[2026-12-23T14:29:04.322Z] [INFO] TIRION issue=slop-src-git-ts-19-untested-export-812ac41cdd status=succeeded exit=0 durationMs=67558 worker=tirion
+[2026-12-23T14:29:04.338Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-git-ts-19-untested-export-812ac41cdd
+[2026-12-23T14:29:39.651Z] [INFO] COMMITTED issue=slop-src-git-ts-19-untested-export-812ac41cdd branch=sidecar/slop-src-git-ts-19-untested-export-812ac41cdd commit=e02c9cab816126d6fdeb9ae10a4243e779ac724e
+[2026-12-23T14:29:39.656Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-git-ts-19-untested-export-812ac41cdd
+[2026-12-23T14:29:39.805Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c5 cycles=1 fixed=1 quarantined=0
+[2026-12-23T14:29:39.806Z] [INFO] CYCLE_HEARTBEAT cycle=5 elapsedMs=4147255 fixed=1 quarantined=0
+[2026-12-23T14:44:39.926Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c6 repo=D:\s\chiku worker=tirion
+[2026-12-23T14:45:12.225Z] [INFO] SCOUTED local=21 queued=16 existingBranches=5
+[2026-12-23T14:45:12.227Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-github-pr-ts-143-empty-catch-f3ef2f97cf
+[2026-12-23T14:45:12.229Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-github-pr-ts-143-empty-catch-f3ef2f97cf
+[2026-12-23T14:45:30.216Z] [INFO] TIRION issue=slop-src-github-pr-ts-143-empty-catch-f3ef2f97cf status=succeeded exit=0 durationMs=17728 worker=tirion
+[2026-12-23T14:45:30.221Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-github-pr-ts-143-empty-catch-f3ef2f97cf
+[2026-12-23T14:46:05.803Z] [INFO] COMMITTED issue=slop-src-github-pr-ts-143-empty-catch-f3ef2f97cf branch=sidecar/slop-src-github-pr-ts-143-empty-catch-f3ef2f97cf commit=38ddb21417b2521d174fec1e536261d7d25d084c
+[2026-12-23T14:46:05.809Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-github-pr-ts-143-empty-catch-f3ef2f97cf
+[2026-12-23T14:46:05.938Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c6 cycles=1 fixed=1 quarantined=0
+[2026-12-23T14:46:05.939Z] [INFO] CYCLE_HEARTBEAT cycle=6 elapsedMs=5133388 fixed=1 quarantined=0
+[2026-12-23T15:01:05.961Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c7 repo=D:\s\chiku worker=tirion
+[2026-12-23T15:01:36.753Z] [INFO] SCOUTED local=21 queued=15 existingBranches=6
+[2026-12-23T15:01:36.755Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-init-ts-277-empty-catch-27f8e89480
+[2026-12-23T15:01:36.756Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-init-ts-277-empty-catch-27f8e89480
+[2026-12-23T15:02:11.152Z] [INFO] TIRION issue=slop-src-init-ts-277-empty-catch-27f8e89480 status=succeeded exit=0 durationMs=34152 worker=tirion
+[2026-12-23T15:02:11.158Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-init-ts-277-empty-catch-27f8e89480
+[2026-12-23T15:02:46.711Z] [INFO] COMMITTED issue=slop-src-init-ts-277-empty-catch-27f8e89480 branch=sidecar/slop-src-init-ts-277-empty-catch-27f8e89480 commit=559c0577991ff1bb44702aceb3ea6a2868095437
+[2026-12-23T15:02:46.717Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-init-ts-277-empty-catch-27f8e89480
+[2026-12-23T15:02:46.859Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c7 cycles=1 fixed=1 quarantined=0
+[2026-12-23T15:02:46.859Z] [INFO] CYCLE_HEARTBEAT cycle=7 elapsedMs=6134309 fixed=1 quarantined=0
+[2026-12-23T15:17:46.867Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c8 repo=D:\s\chiku worker=tirion
+[2026-12-23T15:18:17.168Z] [INFO] SCOUTED local=21 queued=14 existingBranches=7
+[2026-12-23T15:18:17.170Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-mcp-ts-127-untested-export-d3814fd69e
+[2026-12-23T15:18:17.172Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-mcp-ts-127-untested-export-d3814fd69e
+[2026-12-23T15:18:44.038Z] [INFO] TIRION issue=slop-src-mcp-ts-127-untested-export-d3814fd69e status=succeeded exit=0 durationMs=26627 worker=tirion
+[2026-12-23T15:18:44.044Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-mcp-ts-127-untested-export-d3814fd69e
+[2026-12-23T15:19:20.055Z] [INFO] COMMITTED issue=slop-src-mcp-ts-127-untested-export-d3814fd69e branch=sidecar/slop-src-mcp-ts-127-untested-export-d3814fd69e commit=4eb7eb10ec0f06a7b40057b36a3f78d526063988
+[2026-12-23T15:19:20.063Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-mcp-ts-127-untested-export-d3814fd69e
+[2026-12-23T15:19:20.200Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c8 cycles=1 fixed=1 quarantined=0
+[2026-12-23T15:19:20.201Z] [INFO] CYCLE_HEARTBEAT cycle=8 elapsedMs=7127651 fixed=1 quarantined=0
+[2026-12-23T15:34:20.212Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c9 repo=D:\s\chiku worker=tirion
+[2026-12-23T15:34:51.495Z] [INFO] SCOUTED local=21 queued=13 existingBranches=8
+[2026-12-23T15:34:51.497Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-omega-shiftsession-ts-36-untested-export-fec1c93e85
+[2026-12-23T15:34:51.500Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-omega-shiftsession-ts-36-untested-export-fec1c93e85
+[2026-12-23T15:36:05.411Z] [INFO] TIRION issue=slop-src-omega-shiftsession-ts-36-untested-export-fec1c93e85 status=succeeded exit=0 durationMs=73641 worker=tirion
+[2026-12-23T15:36:05.427Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-omega-shiftsession-ts-36-untested-export-fec1c93e85
+[2026-12-23T15:36:42.349Z] [INFO] COMMITTED issue=slop-src-omega-shiftsession-ts-36-untested-export-fec1c93e85 branch=sidecar/slop-src-omega-shiftsession-ts-36-untested-export-fec1c93e85 commit=733df5248e39b0dcfb49f2a31cb2d8d6f254f049
+[2026-12-23T15:36:42.355Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-omega-shiftsession-ts-36-untested-export-fec1c93e85
+[2026-12-23T15:36:42.488Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c9 cycles=1 fixed=1 quarantined=0
+[2026-12-23T15:36:42.489Z] [INFO] CYCLE_HEARTBEAT cycle=9 elapsedMs=8169939 fixed=1 quarantined=0
+[2026-12-23T15:51:42.607Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c10 repo=D:\s\chiku worker=tirion
+[2026-12-23T15:52:21.851Z] [INFO] SCOUTED local=21 queued=12 existingBranches=9
+[2026-12-23T15:52:21.855Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-oracles-blastradius-ts-178-untested-export-4247749193
+[2026-12-23T15:52:21.857Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-oracles-blastradius-ts-178-untested-export-4247749193
+[2026-12-23T15:52:48.746Z] [INFO] TIRION issue=slop-src-oracles-blastradius-ts-178-untested-export-4247749193 status=succeeded exit=0 durationMs=26588 worker=tirion
+[2026-12-23T15:52:48.766Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-oracles-blastradius-ts-178-untested-export-4247749193
+[2026-12-23T15:53:32.342Z] [INFO] COMMITTED issue=slop-src-oracles-blastradius-ts-178-untested-export-4247749193 branch=sidecar/slop-src-oracles-blastradius-ts-178-untested-export-4247749193 commit=372ede150ef6f7ed6f573d77c758a81cd4e5589b
+[2026-12-23T15:53:32.353Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-oracles-blastradius-ts-178-untested-export-4247749193
+[2026-12-23T15:53:32.553Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c10 cycles=1 fixed=1 quarantined=0
+[2026-12-23T15:53:32.555Z] [INFO] CYCLE_HEARTBEAT cycle=10 elapsedMs=9180004 fixed=1 quarantined=0
+[2026-12-23T16:01:51.112Z] [INFO] SHIFT_SESSION_RESUMED shift=overnight-2026-12-23-my05ujhi-c1 cyclesCompleted=10 startedAt=2026-12-23T13:20:32.550Z
+[2026-12-23T16:01:51.113Z] [INFO] OVERNIGHT_SESSION_RESUMED {"shiftId":"overnight-2026-12-23-my05ujhi-c1","cyclesCompleted":10,"startedAt":"2026-12-23T13:20:32.550Z","status":"running"}
+[2026-12-23T16:01:51.113Z] [INFO] OVERNIGHT_STARTED {"repoPath":"D:\\s\\chiku","startedAt":"2026-12-23T13:20:32.550Z","hours":6.5,"intervalMin":15}
+[2026-12-23T16:01:51.135Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c11 repo=D:\s\chiku worker=tirion
+[2026-12-23T16:02:34.921Z] [INFO] SCOUTED local=21 queued=11 existingBranches=10
+[2026-12-23T16:02:34.925Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-oracles-command-ts-43-untested-export-86934fdebc
+[2026-12-23T16:02:34.928Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-oracles-command-ts-43-untested-export-86934fdebc
+[2026-12-23T16:03:28.669Z] [INFO] TIRION issue=slop-src-oracles-command-ts-43-untested-export-86934fdebc status=succeeded exit=0 durationMs=53421 worker=tirion
+[2026-12-23T16:03:28.698Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-oracles-command-ts-43-untested-export-86934fdebc
+[2026-12-23T16:04:05.933Z] [INFO] COMMITTED issue=slop-src-oracles-command-ts-43-untested-export-86934fdebc branch=sidecar/slop-src-oracles-command-ts-43-untested-export-86934fdebc commit=d6cf74bb46c8674418dfc273c4db90019b8798b1
+[2026-12-23T16:04:05.944Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-oracles-command-ts-43-untested-export-86934fdebc
+[2026-12-23T16:04:06.099Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c11 cycles=1 fixed=1 quarantined=0
+[2026-12-23T16:04:06.101Z] [INFO] CYCLE_HEARTBEAT cycle=11 elapsedMs=9813551 fixed=1 quarantined=0
+[2026-12-23T16:19:06.227Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c12 repo=D:\s\chiku worker=tirion
+[2026-12-23T16:19:40.509Z] [INFO] SCOUTED local=21 queued=10 existingBranches=11
+[2026-12-23T16:19:40.512Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-oracles-command-ts-188-empty-catch-ddb62aa568
+[2026-12-23T16:19:40.514Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-oracles-command-ts-188-empty-catch-ddb62aa568
+[2026-12-23T16:20:28.904Z] [INFO] TIRION issue=slop-src-oracles-command-ts-188-empty-catch-ddb62aa568 status=succeeded exit=0 durationMs=48134 worker=tirion
+[2026-12-23T16:20:28.928Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-oracles-command-ts-188-empty-catch-ddb62aa568
+[2026-12-23T16:21:37.862Z] [INFO] QUARANTINED issue=slop-src-oracles-command-ts-188-empty-catch-ddb62aa568 gates=slop_detector reason=Failed gates: slop_detector. 1 new slop finding(s) blocked (5 baseline ignored)
+[2026-12-23T16:21:37.886Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-oracles-command-ts-188-empty-catch-ddb62aa568
+[2026-12-23T16:21:38.137Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c12 cycles=1 fixed=0 quarantined=1
+[2026-12-23T16:21:38.138Z] [INFO] CYCLE_HEARTBEAT cycle=12 elapsedMs=10865588 fixed=0 quarantined=1
+[2026-12-23T16:36:38.289Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c13 repo=D:\s\chiku worker=tirion
+[2026-12-23T16:37:19.299Z] [INFO] SCOUTED local=21 queued=10 existingBranches=11
+[2026-12-23T16:37:19.303Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-oracles-command-ts-188-empty-catch-ddb62aa568
+[2026-12-23T16:37:19.305Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-oracles-command-ts-188-empty-catch-ddb62aa568
+[2026-12-23T16:37:19.580Z] [INFO] MEMORY_RECALLED issue=slop-src-oracles-command-ts-188-empty-catch-ddb62aa568 lessons=1
+[2026-12-23T16:41:44.839Z] [INFO] TIRION issue=slop-src-oracles-command-ts-188-empty-catch-ddb62aa568 status=succeeded exit=0 durationMs=265253 worker=tirion
+[2026-12-23T16:41:44.887Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-oracles-command-ts-188-empty-catch-ddb62aa568
+[2026-12-23T16:42:28.956Z] [INFO] COMMITTED issue=slop-src-oracles-command-ts-188-empty-catch-ddb62aa568 branch=sidecar/slop-src-oracles-command-ts-188-empty-catch-ddb62aa568 commit=7d35d55e6ed3ce0828002dd0d97a6d148be92377
+[2026-12-23T16:42:28.972Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-oracles-command-ts-188-empty-catch-ddb62aa568
+[2026-12-23T16:42:29.155Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c13 cycles=1 fixed=1 quarantined=0
+[2026-12-23T16:42:29.157Z] [INFO] CYCLE_HEARTBEAT cycle=13 elapsedMs=12116607 fixed=1 quarantined=0
+[2026-12-23T16:57:29.193Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c14 repo=D:\s\chiku worker=tirion
+[2026-12-23T16:58:02.980Z] [INFO] SCOUTED local=21 queued=9 existingBranches=12
+[2026-12-23T16:58:02.984Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-oracles-lint-ts-9-untested-export-faec3fd2ce
+[2026-12-23T16:58:02.986Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-oracles-lint-ts-9-untested-export-faec3fd2ce
+[2026-12-23T17:00:25.959Z] [INFO] TIRION issue=slop-src-oracles-lint-ts-9-untested-export-faec3fd2ce status=succeeded exit=0 durationMs=142707 worker=tirion
+[2026-12-23T17:00:26.006Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-oracles-lint-ts-9-untested-export-faec3fd2ce
+[2026-12-23T17:01:02.850Z] [INFO] COMMITTED issue=slop-src-oracles-lint-ts-9-untested-export-faec3fd2ce branch=sidecar/slop-src-oracles-lint-ts-9-untested-export-faec3fd2ce commit=57ce3bd37626b75a10b8bb03e5413915a58fa32d
+[2026-12-23T17:01:02.862Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-oracles-lint-ts-9-untested-export-faec3fd2ce
+[2026-12-23T17:01:03.032Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c14 cycles=1 fixed=1 quarantined=0
+[2026-12-23T17:01:03.033Z] [INFO] CYCLE_HEARTBEAT cycle=14 elapsedMs=13230483 fixed=1 quarantined=0
+[2026-12-23T17:16:03.202Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c15 repo=D:\s\chiku worker=tirion
+[2026-12-23T17:17:01.733Z] [INFO] SCOUTED local=21 queued=8 existingBranches=13
+[2026-12-23T17:17:01.737Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-oracles-typecheck-ts-9-untested-export-9aefec93e0
+[2026-12-23T17:17:01.740Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-oracles-typecheck-ts-9-untested-export-9aefec93e0
+[2026-12-23T17:18:30.170Z] [INFO] TIRION issue=slop-src-oracles-typecheck-ts-9-untested-export-9aefec93e0 status=succeeded exit=0 durationMs=88004 worker=tirion
+[2026-12-23T17:18:30.237Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-oracles-typecheck-ts-9-untested-export-9aefec93e0
+[2026-12-23T17:19:13.493Z] [INFO] COMMITTED issue=slop-src-oracles-typecheck-ts-9-untested-export-9aefec93e0 branch=sidecar/slop-src-oracles-typecheck-ts-9-untested-export-9aefec93e0 commit=7d37a0d42f99999ae64d2c20610a8afae5a21551
+[2026-12-23T17:19:13.507Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-oracles-typecheck-ts-9-untested-export-9aefec93e0
+[2026-12-23T17:19:13.683Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c15 cycles=1 fixed=1 quarantined=0
+[2026-12-23T17:19:13.684Z] [INFO] CYCLE_HEARTBEAT cycle=15 elapsedMs=14321133 fixed=1 quarantined=0
+[2026-12-23T17:34:13.720Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c16 repo=D:\s\chiku worker=tirion
+[2026-12-23T17:34:46.165Z] [INFO] SCOUTED local=21 queued=7 existingBranches=14
+[2026-12-23T17:34:46.168Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-patch-ts-29-untested-export-135447e186
+[2026-12-23T17:34:46.170Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-patch-ts-29-untested-export-135447e186
+[2026-12-23T17:35:04.393Z] [INFO] TIRION issue=slop-src-patch-ts-29-untested-export-135447e186 status=succeeded exit=0 durationMs=17984 worker=tirion
+[2026-12-23T17:35:04.403Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-patch-ts-29-untested-export-135447e186
+[2026-12-23T17:35:42.305Z] [INFO] COMMITTED issue=slop-src-patch-ts-29-untested-export-135447e186 branch=sidecar/slop-src-patch-ts-29-untested-export-135447e186 commit=b51b24007159848fc1a66f4bc36d348507ead40e
+[2026-12-23T17:35:42.315Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-patch-ts-29-untested-export-135447e186
+[2026-12-23T17:35:42.450Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c16 cycles=1 fixed=1 quarantined=0
+[2026-12-23T17:35:42.454Z] [INFO] CYCLE_HEARTBEAT cycle=16 elapsedMs=15309904 fixed=1 quarantined=0
+[2026-12-23T17:50:42.491Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c17 repo=D:\s\chiku worker=tirion
+[2026-12-23T17:51:16.356Z] [INFO] SCOUTED local=21 queued=6 existingBranches=15
+[2026-12-23T17:51:16.360Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-policy-ts-342-untested-export-bc2936630c
+[2026-12-23T17:51:16.362Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-policy-ts-342-untested-export-bc2936630c
+[2026-12-23T17:51:41.615Z] [INFO] TIRION issue=slop-src-policy-ts-342-untested-export-bc2936630c status=succeeded exit=0 durationMs=25007 worker=tirion
+[2026-12-23T17:51:41.626Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-policy-ts-342-untested-export-bc2936630c
+[2026-12-23T17:52:17.477Z] [INFO] COMMITTED issue=slop-src-policy-ts-342-untested-export-bc2936630c branch=sidecar/slop-src-policy-ts-342-untested-export-bc2936630c commit=77efa3a9c75dfaa5765f543f65b395878cc7a008
+[2026-12-23T17:52:17.491Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-policy-ts-342-untested-export-bc2936630c
+[2026-12-23T17:52:17.670Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c17 cycles=1 fixed=1 quarantined=0
+[2026-12-23T17:52:17.672Z] [INFO] CYCLE_HEARTBEAT cycle=17 elapsedMs=16305121 fixed=1 quarantined=0
+[2026-12-23T18:07:17.837Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c18 repo=D:\s\chiku worker=tirion
+[2026-12-23T18:08:04.373Z] [INFO] SCOUTED local=21 queued=5 existingBranches=16
+[2026-12-23T18:08:04.377Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-proposer-router-ts-122-untested-export-14233260e6
+[2026-12-23T18:08:04.380Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-proposer-router-ts-122-untested-export-14233260e6
+[2026-12-23T18:08:42.238Z] [INFO] TIRION issue=slop-src-proposer-router-ts-122-untested-export-14233260e6 status=succeeded exit=0 durationMs=37602 worker=tirion
+[2026-12-23T18:08:42.269Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-proposer-router-ts-122-untested-export-14233260e6
+[2026-12-23T18:09:36.127Z] [INFO] COMMITTED issue=slop-src-proposer-router-ts-122-untested-export-14233260e6 branch=sidecar/slop-src-proposer-router-ts-122-untested-export-14233260e6 commit=28d36e70fd857e55b25bd412088a6188b1b417b8
+[2026-12-23T18:09:36.139Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-proposer-router-ts-122-untested-export-14233260e6
+[2026-12-23T18:09:36.398Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c18 cycles=1 fixed=1 quarantined=0
+[2026-12-23T18:09:36.401Z] [INFO] CYCLE_HEARTBEAT cycle=18 elapsedMs=17343851 fixed=1 quarantined=0
+[2026-12-23T18:24:36.533Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c19 repo=D:\s\chiku worker=tirion
+[2026-12-23T18:25:12.586Z] [INFO] SCOUTED local=21 queued=4 existingBranches=17
+[2026-12-23T18:25:12.590Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-prreview-ts-132-placeholder-return-cc9cf9e254
+[2026-12-23T18:25:12.594Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-prreview-ts-132-placeholder-return-cc9cf9e254
+[2026-12-23T18:25:57.986Z] [INFO] TIRION issue=slop-src-prreview-ts-132-placeholder-return-cc9cf9e254 status=succeeded exit=0 durationMs=45111 worker=tirion
+[2026-12-23T18:25:58.019Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-prreview-ts-132-placeholder-return-cc9cf9e254
+[2026-12-23T18:26:50.011Z] [INFO] COMMITTED issue=slop-src-prreview-ts-132-placeholder-return-cc9cf9e254 branch=sidecar/slop-src-prreview-ts-132-placeholder-return-cc9cf9e254 commit=19fc802914c7813bee551194a0fd450c02fd69fa
+[2026-12-23T18:26:50.027Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-prreview-ts-132-placeholder-return-cc9cf9e254
+[2026-12-23T18:26:50.184Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c19 cycles=1 fixed=1 quarantined=0
+[2026-12-23T18:26:50.185Z] [INFO] CYCLE_HEARTBEAT cycle=19 elapsedMs=18377635 fixed=1 quarantined=0
+[2026-12-23T18:41:50.238Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c20 repo=D:\s\chiku worker=tirion
+[2026-12-23T18:42:20.783Z] [INFO] SCOUTED local=21 queued=3 existingBranches=18
+[2026-12-23T18:42:20.785Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-redact-ts-17-untested-export-e9fc75dd70
+[2026-12-23T18:42:20.787Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-redact-ts-17-untested-export-e9fc75dd70
+[2026-12-23T18:42:46.615Z] [INFO] TIRION issue=slop-src-redact-ts-17-untested-export-e9fc75dd70 status=succeeded exit=0 durationMs=25563 worker=tirion
+[2026-12-23T18:42:46.625Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-redact-ts-17-untested-export-e9fc75dd70
+[2026-12-23T18:43:20.484Z] [INFO] COMMITTED issue=slop-src-redact-ts-17-untested-export-e9fc75dd70 branch=sidecar/slop-src-redact-ts-17-untested-export-e9fc75dd70 commit=7a1d3eeba8e4e0f0f5650713609f7f9572db0bd6
+[2026-12-23T18:43:20.494Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-redact-ts-17-untested-export-e9fc75dd70
+[2026-12-23T18:43:20.636Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c20 cycles=1 fixed=1 quarantined=0
+[2026-12-23T18:43:20.637Z] [INFO] CYCLE_HEARTBEAT cycle=20 elapsedMs=19368087 fixed=1 quarantined=0
+[2026-12-23T18:58:20.754Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c21 repo=D:\s\chiku worker=tirion
+[2026-12-23T18:59:10.691Z] [INFO] SCOUTED local=21 queued=2 existingBranches=19
+[2026-12-23T18:59:10.695Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-scanner-ts-92-untested-export-ad018fe649
+[2026-12-23T18:59:10.697Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-scanner-ts-92-untested-export-ad018fe649
+[2026-12-23T18:59:56.718Z] [INFO] TIRION issue=slop-src-scanner-ts-92-untested-export-ad018fe649 status=succeeded exit=0 durationMs=45636 worker=tirion
+[2026-12-23T18:59:56.728Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-scanner-ts-92-untested-export-ad018fe649
+[2026-12-23T19:00:54.175Z] [INFO] COMMITTED issue=slop-src-scanner-ts-92-untested-export-ad018fe649 branch=sidecar/slop-src-scanner-ts-92-untested-export-ad018fe649 commit=abc7e67e1e8528c19f40e77a119f51be0fa05105
+[2026-12-23T19:00:54.188Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-scanner-ts-92-untested-export-ad018fe649
+[2026-12-23T19:00:54.448Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c21 cycles=1 fixed=1 quarantined=0
+[2026-12-23T19:00:54.449Z] [INFO] CYCLE_HEARTBEAT cycle=21 elapsedMs=20421899 fixed=1 quarantined=0
+[2026-12-23T19:15:54.483Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c22 repo=D:\s\chiku worker=tirion
+[2026-12-23T19:16:42.530Z] [INFO] SCOUTED local=21 queued=1 existingBranches=20
+[2026-12-23T19:16:42.533Z] [INFO] AGENT_HANDOFF_CHAIN Scout -> Mechanic -> Gatekeeper issue=slop-src-verify-ts-62-untested-export-dfaa0ed647
+[2026-12-23T19:16:42.534Z] [INFO] AGENT_HANDOFF Scout -> Mechanic issue=slop-src-verify-ts-62-untested-export-dfaa0ed647
+[2026-12-23T19:18:12.080Z] [INFO] TIRION issue=slop-src-verify-ts-62-untested-export-dfaa0ed647 status=succeeded exit=0 durationMs=89182 worker=tirion
+[2026-12-23T19:18:12.125Z] [INFO] AGENT_HANDOFF Mechanic -> Gatekeeper issue=slop-src-verify-ts-62-untested-export-dfaa0ed647
+[2026-12-23T19:19:07.148Z] [INFO] COMMITTED issue=slop-src-verify-ts-62-untested-export-dfaa0ed647 branch=sidecar/slop-src-verify-ts-62-untested-export-dfaa0ed647 commit=8b947a8118748dd24099b22b5317a6b0204c80d6
+[2026-12-23T19:19:07.159Z] [INFO] AGENT_HANDOFF Gatekeeper -> Reporter issue=slop-src-verify-ts-62-untested-export-dfaa0ed647
+[2026-12-23T19:19:07.384Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c22 cycles=1 fixed=1 quarantined=0
+[2026-12-23T19:19:07.385Z] [INFO] CYCLE_HEARTBEAT cycle=22 elapsedMs=21514835 fixed=1 quarantined=0
+[2026-12-23T19:34:07.424Z] [INFO] SHIFT_STARTED shift=overnight-2026-12-23-my05ujhi-c23 repo=D:\s\chiku worker=tirion
+[2026-12-23T19:34:55.593Z] [INFO] SCOUTED local=21 queued=0 existingBranches=21
+[2026-12-23T19:34:55.824Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23-my05ujhi-c23 cycles=1 fixed=0 quarantined=0
+[2026-12-23T19:34:55.824Z] [INFO] CYCLE_HEARTBEAT cycle=23 elapsedMs=22463274 fixed=0 quarantined=0
+[2026-12-23T19:34:55.826Z] [INFO] IDLE_HEARTBEAT {"cycle":23,"elapsedMs":22463274,"reason":"queue_empty","cleanShutdown":true}
+[2026-12-23T19:34:56.185Z] [INFO] SHIFT_SUMMARY shift=overnight-2026-12-23 cycles=23 fixed=11 quarantined=1
+[2026-12-23T19:34:56.186Z] [INFO] OVERNIGHT_STOPPED {"reason":"queue_empty","cyclesRun":23}
