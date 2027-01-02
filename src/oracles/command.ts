@@ -185,8 +185,12 @@ export function killProcessTree(pid: number): void {
   } catch {
     try {
       process.kill(pid, "SIGKILL");
-    } catch {
-      // Process already exited.
+    } catch (directError) {
+      // ESRCH: target already exited; EPERM: pid recycled by another user.
+      const code = (directError as NodeJS.ErrnoException).code;
+      if (code !== "ESRCH" && code !== "EPERM") {
+        throw directError;
+      }
     }
   }
 }

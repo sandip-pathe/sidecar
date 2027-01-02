@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { describe, expect, it } from "vitest";
+import { execa } from "execa";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   evaluateBlastRadius,
   isProtectedPath,
@@ -7,6 +8,35 @@ import {
 } from "../src/oracles/blastRadius.js";
 import type { DiffStats } from "../src/types.js";
 import { cleanupTempDir, createTempDir, writeRepoFile } from "./helpers.js";
+
+const temporaryRepos: string[] = [];
+
+async function createGitRepo(): Promise<string> {
+  const repoPath = createTempDir("sidecar-blast-");
+  temporaryRepos.push(repoPath);
+
+  await execa("git", ["init", "-b", "main"], { cwd: repoPath });
+  await execa("git", ["config", "user.email", "human@example.com"], {
+    cwd: repoPath,
+  });
+  await execa("git", ["config", "user.name", "Human Test"], {
+    cwd: repoPath,
+  });
+  await execa("git", ["config", "core.autocrlf", "false"], {
+    cwd: repoPath,
+  });
+  writeRepoFile(repoPath, "src/a.ts", "export const a = 1;\n");
+  await execa("git", ["add", "."], { cwd: repoPath });
+  await execa("git", ["commit", "-m", "initial"], { cwd: repoPath });
+
+  return repoPath;
+}
+
+afterEach(() => {
+  for (const repoPath of temporaryRepos.splice(0)) {
+    cleanupTempDir(repoPath);
+  }
+});
 
 function stats(
   files: Array<{
@@ -157,5 +187,27 @@ describe("blastRadius", () => {
     expect(evaluation.reasons.join(" ")).toContain(
       "Lines changed 6 exceeds limit 5",
     );
+  });
+
+  it("runs the blast radius oracle against a git repo and reports pass/fail", async () => {
+    const repoPath = await createGitRepo();
+    writeRepoFile(repoPath, "src/a.ts", "export const a = 2;\n");
+
+    const passed = await runBlastRadiusOracle(repoPath);
+
+    expect(passed.gate).toBe("blast_radius");
+    expect(passed.passed).toBe(true);
+    expect(passed.status).toBe("pass");
+    expect(passed.summary).toContain("Within blast-radius limits");
+    expect(passed.details).toContain("Files changed: 1 (limit 2)");
+
+    writeRepoFile(repoPath, ".env.local", "SECRET=1\n");
+    const failed = await runBlastRadiusOracle(repoPath, { maxLinesChanged: 0 });
+
+    expect(failed.gate).toBe("blast_radius");
+    expect(failed.passed).toBe(false);
+    expect(failed.status).toBe("fail");
+    expect(failed.summary).toContain("Blast-radius violation");
+    expect(failed.details).toContain("Protected paths touched: .env.local");
   });
 });

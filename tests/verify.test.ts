@@ -1,6 +1,6 @@
 import { execa } from "execa";
 import { afterEach, describe, expect, it } from "vitest";
-import { runVerify } from "../src/verify.js";
+import { resolveVerifyBaseRef, runVerify } from "../src/verify.js";
 import { cleanupTempDir, createTempDir, writeRepoFile } from "./helpers.js";
 
 const temporaryDirs: string[] = [];
@@ -42,6 +42,33 @@ async function initRepo(prefix: string, withScripts: boolean): Promise<string> {
   await execa("git", ["commit", "-m", "initial"], { cwd: repoPath });
   return repoPath;
 }
+
+describe("resolveVerifyBaseRef", () => {
+  it("returns a trimmed override when provided", async () => {
+    const repoPath = await initRepo("sidecar-verify-base-override-", false);
+
+    const baseRef = await resolveVerifyBaseRef(repoPath, "  origin/develop  ");
+
+    expect(baseRef).toBe("origin/develop");
+  });
+
+  it("falls back to the local main branch when no override is given", async () => {
+    const repoPath = await initRepo("sidecar-verify-base-main-", false);
+
+    const baseRef = await resolveVerifyBaseRef(repoPath);
+
+    expect(baseRef).toBe("main");
+  });
+
+  it("falls back to HEAD when no candidate ref exists", async () => {
+    const repoPath = createTempDir("sidecar-verify-base-none-");
+    temporaryDirs.push(repoPath);
+
+    const baseRef = await resolveVerifyBaseRef(repoPath);
+
+    expect(baseRef).toBe("HEAD");
+  });
+});
 
 describe("sidecar verify", () => {
   it("returns exit code 0 when all five oracles pass", async () => {

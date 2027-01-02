@@ -284,6 +284,11 @@ function installPrePushHook(
       if (code !== "EPERM" && code !== "ENOTSUP" && code !== "EACCES") {
         throw error;
       }
+      // Non-fatal: some filesystems reject chmod.
+      const message = error instanceof Error ? error.message : String(error);
+      console.warn(
+        `warning: could not mark ${relativePath} executable: ${message}`,
+      );
     }
   }
 

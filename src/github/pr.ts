@@ -126,22 +126,26 @@ function extractFirstUrl(text: string): string | undefined {
   return match === null ? undefined : match[0];
 }
 
-function extractViewUrl(stdout: string): string | undefined {
+function tryParseJson(stdout: string): unknown {
   try {
-    const parsed = JSON.parse(stdout) as unknown;
-
-    if (
-      typeof parsed === "object" &&
-      parsed !== null &&
-      "url" in parsed &&
-      typeof (parsed as { url?: unknown }).url === "string"
-    ) {
-      const url = (parsed as { url: string }).url;
-
-      return url.length > 0 ? url : undefined;
-    }
+    return JSON.parse(stdout) as unknown;
   } catch {
-    // fall through to plain-text extraction
+    return undefined;
+  }
+}
+
+function extractViewUrl(stdout: string): string | undefined {
+  const parsed = tryParseJson(stdout);
+
+  if (
+    typeof parsed === "object" &&
+    parsed !== null &&
+    "url" in parsed &&
+    typeof (parsed as { url?: unknown }).url === "string"
+  ) {
+    const url = (parsed as { url: string }).url;
+
+    return url.length > 0 ? url : undefined;
   }
 
   return extractFirstUrl(stdout);

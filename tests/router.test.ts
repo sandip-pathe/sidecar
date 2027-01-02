@@ -2,10 +2,13 @@ import OpenAI from "openai";
 import { z } from "zod";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  ModelConfigError,
   ModelResponseValidationError,
   ModelRouter,
   ModelUsageMissingError,
+  estimateModelCostUsd,
   resolveModelForTask,
+  validateModelId,
 } from "../src/proposer/router.js";
 
 const schema = z.object({
@@ -116,6 +119,59 @@ describe("two-tier model router", () => {
     expect(resolveModelForTask("patch_generation").modelId).toBe(
       "fallback-model",
     );
+  });
+
+  it("estimates USD cost from tier-specific and fallback per-million rates", () => {
+    delete process.env.SIDECAR_FAST_INPUT_USD_PER_MILLION;
+    delete process.env.SIDECAR_FAST_OUTPUT_USD_PER_MILLION;
+    delete process.env.FIREWORKS_INPUT_USD_PER_MILLION;
+    delete process.env.FIREWORKS_OUTPUT_USD_PER_MILLION;
+
+    expect(estimateModelCostUsd(1_000_000, 1_000_000, "fast")).toBe(0);
+
+    process.env.FIREWORKS_INPUT_USD_PER_MILLION = "0.5";
+    process.env.FIREWORKS_OUTPUT_USD_PER_MILLION = "1.5";
+    expect(estimateModelCostUsd(2_000_000, 1_000_000, "strong")).toBeCloseTo(
+      2.5,
+      12,
+    );
+
+    process.env.SIDECAR_FAST_INPUT_USD_PER_MILLION = "0.1";
+    process.env.SIDECAR_FAST_OUTPUT_USD_PER_MILLION = "0.2";
+    expect(estimateModelCostUsd(1_000_000, 1_000_000, "fast")).toBeCloseTo(
+      0.3,
+      12,
+    );
+
+    delete process.env.SIDECAR_FAST_INPUT_USD_PER_MILLION;
+    delete process.env.SIDECAR_FAST_OUTPUT_USD_PER_MILLION;
+    delete process.env.FIREWORKS_INPUT_USD_PER_MILLION;
+    delete process.env.FIREWORKS_OUTPUT_USD_PER_MILLION;
+  });
+
+  it("validates model ids and rejects placeholder or unknown models", () => {
+    delete process.env.SIDECAR_KNOWN_MODELS;
+
+    expect(validateModelId("  accounts/fireworks/models/ok  ", "fast tasks")).toBe(
+      "accounts/fireworks/models/ok",
+    );
+    expect(() => validateModelId("   ", "fast tasks")).toThrow(ModelConfigError);
+    expect(() => validateModelId("unknown", "fast tasks")).toThrow(
+      ModelConfigError,
+    );
+    expect(() => validateModelId("bad model", "fast tasks")).toThrow(
+      ModelConfigError,
+    );
+
+    process.env.SIDECAR_KNOWN_MODELS = "allowed-model";
+    expect(validateModelId("allowed-model", "fast tasks")).toBe(
+      "allowed-model",
+    );
+    expect(() => validateModelId("other-model", "fast tasks")).toThrow(
+      /Unknown model ID/,
+    );
+
+    delete process.env.SIDECAR_KNOWN_MODELS;
   });
 
   it("records exact token usage and estimated USD cost", async () => {
