@@ -89,7 +89,7 @@ describe("commandOnPath", () => {
 });
 
 describe("runInitWizard non-interactive (--yes / agent / CI)", () => {
-  it("uses printed defaults and writes shift.md when nothing is configured", async () => {
+  it("keeps night runs unconfigured by default in non-interactive mode", async () => {
     const repoPath = tempRepo("sidecar-onboarding-defaults-");
 
     const result = await runInitWizard({
@@ -105,11 +105,12 @@ describe("runInitWizard non-interactive (--yes / agent / CI)", () => {
       worker: "tirion",
       sonar: false,
     });
-    expect(result.usedDefaultsOnly).toBe(true);
+    expect(result.usedDefaultsOnly).toBe(false);
     expect(result.interactive).toBe(false);
-    expect(result.shiftConfigWritten).toBe(true);
-    expect(result.created).toContain(SHIFT_CONFIG_RELATIVE_PATH);
-    expect(readShiftConfig(repoPath)).toEqual(result.plan);
+    expect(result.nightConfigured).toBe(false);
+    expect(result.shiftConfigWritten).toBe(false);
+    expect(result.created).not.toContain(SHIFT_CONFIG_RELATIVE_PATH);
+    expect(readShiftConfig(repoPath)).toBeNull();
   });
 
   it("persists explicit flags and reports they were used", async () => {
@@ -128,6 +129,7 @@ describe("runInitWizard non-interactive (--yes / agent / CI)", () => {
     });
 
     expect(result.usedDefaultsOnly).toBe(false);
+    expect(result.nightConfigured).toBe(true);
     expect(result.plan).toEqual({
       maxWindowHours: 4,
       maxBudgetUsd: 3,
@@ -192,7 +194,7 @@ describe("runInitWizard non-interactive (--yes / agent / CI)", () => {
 describe("runInitWizard interactive", () => {
   it("asks every question and persists the typed answers", async () => {
     const repoPath = tempRepo("sidecar-onboarding-interactive-");
-    const session = fakeSession(["4", "3", "0.25", "api", "https://hooks.example/x"]);
+    const session = fakeSession(["yes", "4", "3", "0.25", "api", "https://hooks.example/x"]);
 
     const result = await runInitWizard({
       repoPath,
@@ -201,12 +203,13 @@ describe("runInitWizard interactive", () => {
       tirionDetected: true,
     });
 
-    expect(session.asked).toHaveLength(5);
-    expect(session.asked[0]).toContain("Max window in hours");
-    expect(session.asked[1]).toContain("Max budget in USD");
-    expect(session.asked[2]).toContain("Reserve for your own session");
-    expect(session.asked[3]).toContain("Coding worker");
-    expect(session.asked[4]).toContain("webhook URL");
+    expect(session.asked).toHaveLength(6);
+    expect(session.asked[0]).toContain("optional model-assisted night runs");
+    expect(session.asked[1]).toContain("Max window in hours");
+    expect(session.asked[2]).toContain("Max budget in USD");
+    expect(session.asked[3]).toContain("Reserve for your own session");
+    expect(session.asked[4]).toContain("Coding worker");
+    expect(session.asked[5]).toContain("webhook URL");
 
     expect(result.plan).toEqual({
       maxWindowHours: 4,
@@ -218,6 +221,7 @@ describe("runInitWizard interactive", () => {
     });
     expect(readShiftConfig(repoPath)).toEqual(result.plan);
     expect(result.shiftConfigWritten).toBe(true);
+    expect(result.nightConfigured).toBe(true);
   });
 
   it("does not re-ask questions already answered by flags", async () => {
@@ -247,6 +251,7 @@ describe("runInitWizard interactive", () => {
   it("re-prompts on invalid answers and accepts the corrected value", async () => {
     const repoPath = tempRepo("sidecar-onboarding-retry-");
     const session = fakeSession([
+      "yes",
       "zero",
       "5",
       "3",
@@ -266,8 +271,8 @@ describe("runInitWizard interactive", () => {
     expect(result.plan.maxWindowHours).toBe(5);
     expect(result.plan.worker).toBe("tirion");
     expect(result.plan.sonar).toBe(false);
-    expect(session.asked.length).toBe(7);
-    expect(session.asked[1]).toContain("max window hours must be a positive number");
+    expect(session.asked.length).toBe(8);
+    expect(session.asked[2]).toContain("max window hours must be a positive number");
   });
 
   it("fails loudly after three invalid answers instead of silently ignoring input", async () => {
@@ -288,7 +293,7 @@ describe("runInitWizard interactive", () => {
 
   it("omits webhookUrl when the user leaves it blank", async () => {
     const repoPath = tempRepo("sidecar-onboarding-nowebhook-");
-    const session = fakeSession(["6", "5", "0.2", "tirion", ""]);
+    const session = fakeSession(["yes", "6", "5", "0.2", "tirion", ""]);
 
     const result = await runInitWizard({
       repoPath,

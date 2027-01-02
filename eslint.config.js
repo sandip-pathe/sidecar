@@ -9,6 +9,7 @@ export default tseslint.config(
       "dist/**",
       "coverage/**",
       "runs/**",
+      ".worktrees/**",
       "benchmarks/fixtures/**",
     ],
   },

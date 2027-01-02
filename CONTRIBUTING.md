@@ -7,8 +7,8 @@ Sidecar is MIT-licensed and developed in public. Bug reports, new slop rules, be
 Requires Node 22+.
 
 ```bash
-git clone https://github.com/sandip-pathe/sidecar-night-shift-hackathon.git
-cd sidecar-night-shift-hackathon
+git clone https://github.com/sandip-pathe/sidecar.git
+cd sidecar
 npm ci
 npm run check
 ```
@@ -29,7 +29,7 @@ npm run sidecar -- run --repo . --dry-run
 - Add a Python scanner pattern for a real shortcut or suppression.
 - Add a deterministic benchmark fixture or mock task.
 - Report a false positive with a minimal reproduction.
-- Improve docs, examples, or the GitHub Action workflow.
+- Improve docs or the GitHub Action workflow.
 
 ## Pull request checklist
 

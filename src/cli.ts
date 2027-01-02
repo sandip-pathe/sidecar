@@ -724,7 +724,7 @@ async function executeOvernightShift(
 
 program
   .command("overnight")
-  .description("Run continuous overnight Sidecar cycles with structured run logs")
+  .description("Run optional continuous model-assisted Sidecar cycles with structured logs")
   .option("--repo <path>", "target repository path", ".")
   .option("--hours <n>", "shift duration in hours (flag > env > config > 6h default)")
   .option("--interval-min <m>", "poll interval in minutes", "15")
@@ -1091,14 +1091,15 @@ program
 
 program
   .command("init")
-  .description("Onboarding wizard: shift limits (window/budget/reserve/worker), config defaults, PR workflow, and an AGENTS.md section")
+  .description("Set up keyless verification; optionally configure model-assisted night runs")
   .option("--repo <path>", "target repository path", ".")
-  .option("--hours <n>", "max window in hours for the nightly shift (skips the prompt for this question)")
-  .option("--max-cost-usd <n>", "max budget in USD for the nightly shift (skips the prompt for this question)")
+  .option("--night", "opt in to model-assisted night-run configuration")
+  .option("--hours <n>", "max window in hours; also opts in to night-run configuration")
+  .option("--max-cost-usd <n>", "max night-run budget in USD; also opts in to night-run configuration")
   .option("--reserve-usd <n>", "reserve for your own session (USD, or fraction like 0.2)")
-  .option("--worker <mode>", "coding worker: tirion or api (api is CI/test only)")
-  .option("--webhook <url>", "morning report webhook URL (Discord/Slack)")
-  .option("--yes", "non-interactive: use printed defaults (6h, $5, 20% reserve) or explicit flags; never prompts")
+  .option("--worker <mode>", "night-run worker: tirion or api (api is CI/test only)")
+  .option("--webhook <url>", "optional night-run report webhook URL (Discord/Slack)")
+  .option("--yes", "non-interactive: configure only what was explicitly requested; never prompts")
   .option("--hook", "install a .git/hooks/pre-push hook that runs `sidecar verify`")
   .option("--mcp", "detect the agent and write its MCP config (.mcp.json / .cursor/mcp.json / .vscode/mcp.json)")
   .option("--mcp-agent <agent>", "override MCP config detection: claude, cursor, or vscode")
@@ -1112,6 +1113,7 @@ program
     const result = await runInitWizard({
       repoPath: resolve(options.repo),
       interactive,
+      night: options.night === true,
       hours:
         options.hours === undefined
           ? undefined
@@ -1136,10 +1138,12 @@ program
     } else {
       console.log("Sidecar init complete");
 
-      if (!interactive) {
+      if (result.nightConfigured && !interactive) {
         console.log(
-          `Shift plan: window ${result.plan.maxWindowHours}h, budget $${result.plan.maxBudgetUsd}, reserve ${result.plan.reserveUsd}, worker ${result.plan.worker}${result.usedDefaultsOnly ? " (printed defaults; re-run interactively or pass flags to change)" : ""}`,
+          `Optional night-run plan: window ${result.plan.maxWindowHours}h, budget $${result.plan.maxBudgetUsd}, reserve ${result.plan.reserveUsd}, worker ${result.plan.worker}${result.usedDefaultsOnly ? " (defaults; pass flags to change)" : ""}`,
         );
+      } else if (!result.nightConfigured) {
+        console.log("Optional night runs are not configured. Use `sidecar init --night` to opt in.");
       }
 
       for (const filePath of result.created) {

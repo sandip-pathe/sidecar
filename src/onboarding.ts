@@ -59,6 +59,7 @@ export function commandOnPath(
 export interface InitWizardOptions {
   repoPath: string;
   interactive: boolean;
+  night?: boolean | undefined;
   hours?: number | undefined;
   maxCostUsd?: number | undefined;
   reserveUsd?: number | undefined;
@@ -76,6 +77,7 @@ export interface InitWizardResult extends InitResult {
   plan: ShiftConfig;
   interactive: boolean;
   usedDefaultsOnly: boolean;
+  nightConfigured: boolean;
   tirionDetected: boolean;
 }
 
@@ -132,6 +134,7 @@ async function promptUntilValid(
 
 function hasExplicitInput(options: InitWizardOptions): boolean {
   return (
+    options.night === true ||
     options.hours !== undefined ||
     options.maxCostUsd !== undefined ||
     options.reserveUsd !== undefined ||
@@ -139,6 +142,13 @@ function hasExplicitInput(options: InitWizardOptions): boolean {
     options.sonar !== undefined ||
     options.webhookUrl !== undefined
   );
+}
+
+function parseOptIn(value: string): boolean {
+  const normalized = value.trim().toLowerCase();
+  if (["y", "yes"].includes(normalized)) return true;
+  if (["n", "no", ""].includes(normalized)) return false;
+  throw new Error(`answer yes or no (got: ${value})`);
 }
 
 export async function runInitWizard(
@@ -153,17 +163,27 @@ export async function runInitWizard(
 
   let plan: ShiftConfig;
   let usedDefaultsOnly = false;
+  let nightConfigured = existing !== null || hasExplicitInput(options);
 
   try {
-    if (options.interactive && session !== null) {
-      // Interactive mode always asks; a flag counts as the user's answer for
-      // that question, and nothing they type is silently ignored.
+    if (options.interactive && session !== null && !nightConfigured) {
+      nightConfigured = await promptUntilValid(
+        session,
+        "Configure optional model-assisted night runs? (y/N)",
+        "no",
+        parseOptIn,
+      ).then(parseOptIn);
+    }
+
+    if (nightConfigured && options.interactive && session !== null) {
+      // Night settings are asked only after an explicit opt-in or when an
+      // existing shift.md is being edited.
       const hoursAnswer =
         options.hours !== undefined
           ? String(options.hours)
           : await promptUntilValid(
               session,
-              "Max window in hours for the nightly shift",
+              "Max window in hours for optional night runs",
               String(defaults.maxWindowHours),
               (value) => parsePositive(value, "max window hours"),
             );
@@ -172,7 +192,7 @@ export async function runInitWizard(
           ? String(options.maxCostUsd)
           : await promptUntilValid(
               session,
-              "Max budget in USD for the nightly shift",
+              "Max budget in USD for optional night runs",
               String(defaults.maxBudgetUsd),
               (value) => parseNonNegative(value, "max budget"),
             );
@@ -230,7 +250,7 @@ export async function runInitWizard(
             : {}),
       };
       usedDefaultsOnly =
-        !hasExplicitInput(options) && existing === null;
+        nightConfigured && !hasExplicitInput(options) && existing === null;
     }
   } finally {
     if (session !== null && options.promptSession === undefined) {
@@ -240,7 +260,7 @@ export async function runInitWizard(
 
   const result = runInit({
     repoPath: options.repoPath,
-    shiftConfig: plan,
+    ...(nightConfigured ? { shiftConfig: plan } : {}),
     persistShiftConfig: options.interactive || hasExplicitInput(options),
     hook: options.hook,
     mcp: options.mcp,
@@ -252,6 +272,7 @@ export async function runInitWizard(
     plan,
     interactive: options.interactive,
     usedDefaultsOnly,
+    nightConfigured,
     tirionDetected,
   };
 }

@@ -62,33 +62,25 @@ const DEFAULT_POLICY_CONTENT: Record<GovernancePolicyFileName, string> = {
 };
 
 export const DEFAULT_WORKFLOW_CONTENT = [
-  "name: Sidecar PR verification",
+  "name: Sidecar Verify",
   "",
   "on:",
   "  pull_request:",
   "",
   "permissions:",
   "  contents: read",
-  "  pull-requests: write",
-  "  issues: write",
   "",
   "jobs:",
-  "  sidecar:",
+  "  verify:",
   "    runs-on: ubuntu-latest",
   "    steps:",
   "      - uses: actions/checkout@v4",
   "        with:",
   "          fetch-depth: 0",
-  "      - uses: sandip-pathe/sidecar-night-shift-hackathon@main",
-  "        env:",
-  "          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}",
-  "          OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}",
-  "          FIREWORKS_API_KEY: ${{ secrets.FIREWORKS_API_KEY }}",
-  "          FIREWORKS_MODEL: ${{ vars.FIREWORKS_MODEL }}",
+  "      - uses: sandip-pathe/sidecar@main",
   "        with:",
-  "          command: review",
-  "          pr: ${{ github.event.pull_request.number }}",
-  "          repository: ${{ github.repository }}",
+  "          command: verify",
+  "          base-ref: origin/${{ github.event.pull_request.base.ref }}",
   "",
 ].join("\n");
 
@@ -407,9 +399,8 @@ export function runInit(options: InitOptions): InitResult {
     );
   }
 
-  // The user's onboarding answers live in shift.md. Without an explicit
-  // config (flags or interactive answers) an existing file is never touched,
-  // so re-running init stays idempotent and never clobbers their numbers.
+  // Model-assisted night-run settings are optional. Preserve an existing
+  // shift.md, but do not create one unless the user explicitly configures it.
   const existingShiftConfig = readShiftConfig(repoPath);
   const shiftConfig = options.shiftConfig ?? existingShiftConfig ?? defaultShiftConfig();
   const shiftConfigPath = join(repoPath, SHIFT_CONFIG_RELATIVE_PATH);
@@ -426,12 +417,7 @@ export function runInit(options: InitOptions): InitResult {
     if (existingShiftConfig === null) {
       created.push(SHIFT_CONFIG_RELATIVE_PATH);
     }
-  } else if (!existsSync(shiftConfigPath)) {
-    mkdirSync(dirname(shiftConfigPath), { recursive: true });
-    writeFileSync(shiftConfigPath, renderShiftConfig(shiftConfig), "utf8");
-    shiftConfigWritten = true;
-    created.push(SHIFT_CONFIG_RELATIVE_PATH);
-  } else {
+  } else if (existingShiftConfig !== null) {
     skipped.push(SHIFT_CONFIG_RELATIVE_PATH);
   }
 
@@ -459,7 +445,7 @@ export function runInit(options: InitOptions): InitResult {
     mcpConfigPath = MCP_CONFIG_TARGETS[mcpAgent].relativePath;
   }
 
-  const workflowPath = ".github/workflows/sidecar-pr.yml";
+  const workflowPath = ".github/workflows/sidecar.yml";
   writeIfMissing(
     repoPath,
     workflowPath,

@@ -12,18 +12,16 @@ coverage/
 .vitest/
 *.tsbuildinfo
 
-# Runtime state (keep one sample shift when available)
-runs/*
-!runs/.gitkeep
-!runs/README.md
-!runs/sample-*/
-!runs/sidecar-*.log
-!runs/sidecar-*.jsonl
+# Runtime run artifacts
+runs/
 
 # Sidecar crash-safe runtime state and Omega memory
 .sidecar/state/
 .sidecar/memory/
 .sidecar/logs/
+
+# Local linked worktrees are never part of the root project checkout
+.worktrees/
 
 # OS / editor noise
 .DS_Store
