@@ -27,9 +27,9 @@ The Morning Report is not a generic activity log. It answers three questions, in
 
 KPIs, Memory Hits, oracle telemetry, and benchmark results are supporting evidence — never substitutes for those three Founder Truth sections.
 
-### Why Fireworks Ultra-fast + Nexus Makes This Work
+### Why Deterministic Gates Pair with Optional Model Workers
 
-Multi-issue hardening requires tight **propose → verify → retry** loops across dozens of issues. Slow frontier models turn a 6-issue benchmark or 25-issue cleanup queue into a slow, expensive crawl. Running Fireworks Ultra-fast open-weight models (`DeepSeek V4.1 Flash Ultra-fast` / `GLM 5.3` via Fireworks API) inside deterministic gates makes iterative self-correction fast and cheap enough to run unattended at scale — while building the entire codebase inside VS Code via **Fireworks Nexus**.
+Multi-issue hardening requires tight **propose → verify → retry** loops across dozens of issues. Model-backed repair and review are optional: the current code uses the existing OpenAI SDK, defaults to `gpt-6-luna`, and supports Fireworks only when explicitly configured. Deterministic gates decide whether a proposed change passes.
 
 ---
 
@@ -41,7 +41,6 @@ Multi-issue hardening requires tight **propose → verify → retry** loops acro
 | **Technical Execution** | **30%** | Real deterministic oracle pipeline (blast radius + lint + `tsc` + tests + Slop Detector), crash-safe disk state (`runs/`), intra-shift `Memory Hits`, Quarantine Autopsy, and a **6-issue paired ablation benchmark** (Raw LLM vs. Gate-Trapped Crew). |
 | **Presentation & Demo** | **25%** | 2.5-min human-narrated live screen recording showing a clean fix passing all five gates, AI slop caught deterministically, a dangerous/broken fix getting quarantined, the ablation benchmark table, and the Founder Truth Morning Report. |
 | **Documentation** | **5%** | Reproducible 1-command CLI setup, `.env.example`, exact Fireworks model config, benchmark results, and honest limitations in `README.md`. |
-| **Nexus Eligibility** | **Pass/Fail** | Built via Fireworks Nexus (`nexus vscode` / `nexus claude` / `nexus opencode`) on registered email + redacted **Nexus Analytics** and **Nexus Savings** screenshots + verbatim video line. |
 
 ---
 
@@ -101,7 +100,7 @@ Multi-issue hardening requires tight **propose → verify → retry** loops acro
 
 ## 4. Repository Structure & TypeScript Contracts
 
-Hand this tree directly to your Fireworks Nexus coding agent in VS Code:
+Original repository structure:
 
 ```text
 sidecar/
@@ -244,7 +243,7 @@ export interface ShiftState {
 
 ### Block 1 — Core Harness
 
-* \[ \] Claim Nexus Pass, install `nexus-cli`, connect VS Code (`nexus vscode` after quitting VS Code) or `nexus claude` / `nexus opencode` in VS Code terminal.
+
 * \[ \] Initialize public GitHub repo `sidecar`, `package.json`, `tsconfig.json`, configs, docs, and `src/types.ts`.
 * \[ \] Build `src/oracles/` (all 5 deterministic gates, including `slopDetector.ts`) + `src/git.ts` + unit tests (`blastRadius.test.ts`, `slopDetector.test.ts`).
 * \[ \] Build `src/proposer/fireworks.ts` + `src/scanner.ts` + `src/runner.ts` + `src/state.ts` with atomic checkpointing (`runs/<shiftId>/state.json`) and append-only `events.jsonl`.
@@ -266,10 +265,7 @@ export interface ShiftState {
   * **Demo Step 1 — Live CLI run:** Run on the 6-issue repo — watch clean fixes pass all 5 oracles into atomic branches, at least one AI slop finding get caught deterministically, and the trap issue get blocked by the blast-radius/oracle gate and quarantined cleanly.
   * **Demo Step 2 — Founder Truth report:** Open `morning-report.html` — highlight the three Founder Truth sections: **What is deterministically proven to work**, **What AI faked/skipped (Slop Caught)**, and **"What Sidecar Refused to Touch" Quarantine Autopsy**, plus `Memory Hits`.
   * **Demo Step 3 — Ablation table:** Show the **6-issue Paired Ablation Table** (Raw LLM vs. Gate-Trapped Crew: regressions caught, Slop Caught count, quarantine precision, Fireworks latency & cost).
-  * **Demo Step 4 — Nexus workflow:** Show your VS Code + Fireworks Nexus workflow, flash Analytics/Savings, and speak the required line verbatim:
-
-    > **"My favorite feature about Fireworks Nexus is \[insert real example from your build — e.g., Nexus Auto routing routine boilerplate and test generation to ultra-fast open models inside VS Code while keeping cost and latency visible per session\]."**
-* \[ \] Capture redacted screenshots of **both** **Nexus Analytics** and **Nexus Savings** dashboards.
+  * **Demo Step 4 — Keyless verification:** Run `sidecar demo`, then `sidecar verify --repo . --json`; show the deterministic finding and pass/fail exit codes.
 * \[ \] Optional: Fireworks Submission Office Hours check-in if any portal field is unclear.
 
 ### Block 4 — Submission Verification
@@ -281,10 +277,6 @@ export interface ShiftState {
 
 ## 6. Stage 1 Compliance & Wave 2 Handoff Checklist
 
-* \[ \] Registered email matches across **Buildathon Registration**, **Fireworks Nexus**, and **MakeDevDays Nightshift**.
-* \[ \] Public repo has real commit history built during the event with Fireworks Nexus.
-* \[ \] Both **Nexus Analytics** and **Nexus Savings** redacted screenshots uploaded privately.
-* \[ \] Human speaker only in demo video + live real input + verbatim *"My favorite feature about Fireworks Nexus is…"* line.
+
 * \[ \] `slopDetector.test.ts` proves every slop rule, baseline exemption, and deterministic ordering; Morning Report shows all three Founder Truth sections with oracle evidence.
 * \[ \] `ProposerAdapter` interface cleanly separates Fireworks inference so after Stage 1 submission you can drop in **Tirion (`tirion --prompt`) + Omega (`@future-agi/omega-*`)** and kick off the mandatory 6-hour overnight run for MakeDevDays Nightshift.
-* \[ \] Set a reminder to cancel the 7-day Nexus Pro trial if not continuing.
