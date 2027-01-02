@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   analyzeCiLog,
   assertAllOraclesPassed,
   buildTestRerunCommand,
+  createCIFixContext,
   createIssueFromFailure,
   decodeLogBuffer,
   runCiFixer,
@@ -17,6 +18,8 @@ import type {
   OracleResult,
   PatchProposal,
 } from "../src/types.js";
+
+afterEach(() => vi.unstubAllEnvs());
 
 const emptyDiffStats: DiffStats = {
   filesChanged: 0,
@@ -92,6 +95,8 @@ interface MockContextOverrides {
   latestCommit?: GitCommitInfo;
   consecutiveSidecarCommits?: number;
   oracleResults?: OracleResult[];
+  slopBaseline?: string[];
+  currentBranch?: string;
   allowHumanHead?: boolean;
 }
 
@@ -134,7 +139,7 @@ function createMockContext(
       return snapshot;
     },
     async captureSlopBaseline() {
-      return [];
+      return [...(overrides.slopBaseline ?? [])];
     },
     async getDiffStats() {
       return emptyDiffStats;
@@ -160,7 +165,7 @@ function createMockContext(
       return "new-commit-sha";
     },
     async getCurrentBranch() {
-      return "feature";
+      return overrides.currentBranch ?? snapshot.branch;
     },
     async push() {
       calls.push += 1;
@@ -214,6 +219,27 @@ class RecordingCommentClient implements GitHubCommentClient {
 }
 
 describe("CI fixer", () => {
+  it("reports actionable key guidance when the model provider is unconfigured", () => {
+    vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubEnv("FIREWORKS_API_KEY", "");
+
+    expect(() => createCIFixContext({ repoPath: "D:/repo" })).toThrow(
+      /OPENAI_API_KEY/,
+    );
+  });
+
+  it("uses fixture-specific slop baselines and branches", async () => {
+    const { context } = createMockContext({
+      slopBaseline: ["existing-fingerprint"],
+      currentBranch: "review-branch",
+    });
+
+    await expect(context.captureSlopBaseline()).resolves.toEqual([
+      "existing-fingerprint",
+    ]);
+    await expect(context.getCurrentBranch()).resolves.toBe("review-branch");
+  });
+
   it("parses failing tests and infrastructure errors", () => {
     const analysis = analyzeCiLog(
       [
