@@ -25,6 +25,7 @@ import { GhCommentClient } from "./github/comment.js";
 import { emitGitHubOutputs } from "./github/status.js";
 import { runBenchmark } from "../benchmarks/run.js";
 import { runVerify } from "./verify.js";
+import { runSidecarDemo } from "./demo.js";
 import { runInitWizard } from "./onboarding.js";
 import { runDoctor } from "./doctor.js";
 import { resolveNightPlan, type NightPlan } from "./shiftConfig.js";
@@ -1012,6 +1013,27 @@ program
     }
 
     process.exitCode = result.exitCode;
+  });
+
+program
+  .command("demo")
+  .description("Catch a deterministic issue in an isolated bundled fixture")
+  .action(async () => {
+    const result = await runSidecarDemo();
+    if (result.caught && result.finding !== undefined) {
+      console.log(chalk.green("Demo caught the intentionally bad fixture."));
+      console.log(
+        `${result.finding.filePath}:${result.finding.line}: ${result.finding.message}`,
+      );
+      console.log(chalk.dim("No API key needed; your repository is unchanged."));
+      return;
+    }
+
+    console.error(chalk.red("Demo failed: the expected issue was not caught."));
+    for (const finding of result.findings) {
+      console.error(`${finding.filePath}:${finding.line}: ${finding.message}`);
+    }
+    process.exitCode = 1;
   });
 
 program

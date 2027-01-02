@@ -1,3 +1,4 @@
+import { execa } from "execa";
 import { readdirSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { runSidecarDemo } from "../src/demo.js";
@@ -19,4 +20,22 @@ describe("sidecar demo", () => {
     expect(result.finding?.message).toContain("swallows errors");
     expect(readdirSync(tempRoot)).toEqual([]);
   });
+
+  it("runs as a keyless CLI command and exits successfully", async () => {
+    const npx = process.platform === "win32" ? "npx.cmd" : "npx";
+    const run = await execa(npx, ["tsx", "src/cli.ts", "demo"], {
+      cwd: process.cwd(),
+      env: {
+        ...process.env,
+        OPENAI_API_KEY: "",
+        OPENAI_BASE_URL: "",
+        FIREWORKS_API_KEY: "",
+      },
+      reject: false,
+      timeout: 30_000,
+    });
+
+    expect(run.exitCode).toBe(0);
+    expect(run.stdout).toContain("Empty catch block swallows errors without handling");
+  }, 60_000);
 });
