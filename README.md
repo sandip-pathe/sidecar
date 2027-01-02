@@ -60,7 +60,7 @@ sidecar verify --repo . --json
 - **Overnight hardening:** `sidecar night --repo .` runs bounded cycles from your saved plan. Override a single night with `--hours 4 --max-cost-usd 3`; add `--open-pr` only if you want GitHub PRs opened via `gh`.
 - **Review a PR or fix failing CI:** `sidecar review --repo . --pr 123 --base-ref origin/main --json`, or `sidecar ci-fix --repo . --log-file ./ci-failure.log --json` to filter flakes and push only a verified fix.
 - **Inside your coding agent:** `npx -y @sandip-pathe/sidecar mcp` exposes `sidecar_verify_diff`, `sidecar_scan_slop`, and `sidecar_get_policy` over MCP.
-- **Check your setup:** `sidecar doctor --repo .` reports node, gh, tirion, keys, and config without ever printing secret values.
+- **Check your setup:** `sidecar doctor --repo .` reports node, gh, tirion, optional model-key status, and config without printing secret values.
 
 ## Before vs after
 
@@ -199,12 +199,13 @@ npx -y @sandip-pathe/sidecar benchmark --live
 <details>
 <summary><strong>Configuration and environment variables</strong></summary>
 
-Copy `.env.example` to `.env` (gitignored). Required for live shifts: one provider key. Optional: webhooks.
+Copy `.env.example` to `.env` (gitignored). Model credentials are only needed for model-backed repair/review; `verify` and `demo` are keyless. Webhooks are optional.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `TIRION_BIN` | Live worker | Tirion binary name or absolute path (default `tirion`) |
-| `OPENAI_API_KEY` / `FIREWORKS_API_KEY` | One provider key | Model credentials for Tirion / API fallback |
+| `TIRION_BIN` | Optional worker | Tirion binary name or absolute path (default `tirion`) |
+| `OPENAI_API_KEY` | Model-backed features | OpenAI-compatible model access; `OPENAI_BASE_URL` can select a configured compatible endpoint |
+| `FIREWORKS_API_KEY` | Explicit alternate provider | Fireworks model access when configured |
 | `WEBHOOK_URL` | Optional | Discord or Slack incoming webhook for Morning Report summaries |
 
 Nightly limits resolve **flag > env (`SIDECAR_HOURS`, `SIDECAR_MAX_COST_USD`, `SIDECAR_RESERVE_USD`, `SIDECAR_WORKER`) > `.sidecar/config/shift.md` > default (6h, $5, 20% reserve, tirion)**. `night` and `overnight` print tonight's plan before starting.
@@ -346,7 +347,7 @@ Current suite: **39 test files, 227 tests passing** — covering git/commit guar
 
 - **Tirion** — primary coding agent used to build Sidecar; also the default headless worker inside Sidecar.
 - **Omega** — multi-agent runtime behind Sidecar's Scout → Mechanic → Gatekeeper crew.
-- **Fireworks / Nexus** — model inference providers, not coding assistants.
+- **Configured model APIs** — inference providers for optional model-backed features, not coding assistants.
 - No other AI coding assistants were used to build Sidecar.
 
 ## Contributing
