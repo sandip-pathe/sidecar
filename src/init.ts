@@ -274,8 +274,12 @@ function installPrePushHook(
     // Windows ignores the executable bit; POSIX shells need it.
     try {
       chmodSync(absolutePath, 0o755);
-    } catch {
+    } catch (error) {
       // Non-fatal: some filesystems reject chmod.
+      const message = error instanceof Error ? error.message : String(error);
+      console.warn(
+        `warning: could not mark ${relativePath} executable: ${message}`,
+      );
     }
   }
 
