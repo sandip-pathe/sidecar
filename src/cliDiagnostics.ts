@@ -47,5 +47,17 @@ export function getCliErrorHints(error: unknown, command: string): string[] {
   if (command !== "verify" && /dirty working tree/i.test(detail)) {
     hints.push('Run `git status`, then commit with `git add <paths> && git commit -m "message"` or stash with `git stash push -m "before Sidecar"`. Read-only `sidecar verify --repo . --json` works on dirty trees.');
   }
+  const missingModelKey = /(?:set|missing|provide|required|not configured).{0,100}(?:api[_ -]?key|API_KEY)|(?:api[_ -]?key|API_KEY).{0,100}(?:missing|required|not configured|not set)/i.test(detail);
+  if (missingModelKey) {
+    const names = detail.match(/\b[A-Z][A-Z0-9_]*API_KEY\b/g) ?? [];
+    const keyName = names.length > 0 ? names.join(" or ") : "the provider API key";
+    hints.push(`Set ${keyName} in this repo's .env and retry. Keep the value private; \`sidecar verify --repo . --json\` and \`sidecar demo\` do not need a model key.`);
+  }
+  if (/timeout|timed out|ETIMEDOUT|ECONNABORTED|ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|UND_ERR_CONNECT_TIMEOUT/i.test(detail)) {
+    hints.push(`Check network and provider availability, then retry. Use \`sidecar verify --repo . --timeout-ms 300000\` for verification timeouts; see \`sidecar ${command} --help\` for this command's timeout options.`);
+  }
+  if (/unsupported (?:language|toolchain|runtime)|no (?:test|lint|typecheck) script found|no .*runner|no .*script found|spawn .*ENOENT|command not found/i.test(detail)) {
+    hints.push('No default runner was detected. Add the needed package.json scripts or pass `sidecar verify --repo . --test-cmd "<test command>" --typecheck-cmd "<typecheck command>" --lint-cmd "<lint command>"`.');
+  }
   return hints;
 }
