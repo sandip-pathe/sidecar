@@ -7,9 +7,15 @@ import {
   evaluateBudgetStop,
   isProviderQuotaError,
   orderIssuesByBudget,
+  remainingBudgetFraction,
   resolveReserveUsd,
 } from "../src/budget.js";
-import { costUsdLabel, costUsdNote } from "../src/cost.js";
+import {
+  costUsdLabel,
+  costUsdNote,
+  usageCostUsd,
+  usdRateConfigured,
+} from "../src/cost.js";
 import {
   evaluateBlastRadius,
   isGeneratedPath,
@@ -36,6 +42,8 @@ const envKeys = [
   "SIDECAR_FAST_MODEL",
   "SIDECAR_STRONG_MODEL",
   "SIDECAR_KNOWN_MODELS",
+  "FIREWORKS_INPUT_USD_PER_MILLION",
+  "FIREWORKS_OUTPUT_USD_PER_MILLION",
 ] as const;
 const savedEnv = Object.fromEntries(
   envKeys.map((key) => [key, process.env[key]]),
@@ -165,6 +173,56 @@ describe("budget semantics", () => {
     expect(isProviderQuotaError(new Error("unrelated failure"))).toBe(false);
   });
 
+  it("returns the smallest remaining fraction across limits", () => {
+    expect(
+      remainingBudgetFraction({
+        elapsedHours: 1,
+        costUsd: 0,
+        limits: {},
+      }),
+    ).toBe(1);
+    expect(
+      remainingBudgetFraction({
+        elapsedHours: 1,
+        costUsd: 0,
+        limits: { maxHours: 4 },
+      }),
+    ).toBeCloseTo(0.75);
+    expect(
+      remainingBudgetFraction({
+        elapsedHours: 0,
+        costUsd: 4,
+        limits: { maxCostUsd: 10, workerMode: "api" },
+      }),
+    ).toBeCloseTo(0.6);
+    expect(
+      remainingBudgetFraction({
+        elapsedHours: 0,
+        costUsd: 999,
+        limits: { maxCostUsd: 10, workerMode: "tirion" },
+      }),
+    ).toBe(1);
+    expect(
+      remainingBudgetFraction({
+        elapsedHours: 2,
+        costUsd: 1,
+        limits: {
+          maxHours: 4,
+          maxCostUsd: 10,
+          reserveUsd: 0.5,
+          workerMode: "api",
+        },
+      }),
+    ).toBeCloseTo(0.5);
+    expect(
+      remainingBudgetFraction({
+        elapsedHours: 0,
+        costUsd: 0,
+        limits: { maxHours: 0, maxCostUsd: 0 },
+      }),
+    ).toBe(1);
+  });
+
   it("orders cheaper categories first only when the budget is tight", () => {
     const issues = [
       issue({ id: "test-1", category: "test" }),
@@ -225,6 +283,21 @@ describe("honest cost labels", () => {
     expect(costUsdLabel(0, false)).toContain("USD rate not configured");
     expect(costUsdLabel(0, true)).toContain("estimated USD");
     expect(costUsdNote(1.5, false)).toContain("estimated USD");
+  });
+
+  it("reports configured USD rates from env and prices usage", () => {
+    delete process.env.FIREWORKS_INPUT_USD_PER_MILLION;
+    delete process.env.FIREWORKS_OUTPUT_USD_PER_MILLION;
+    expect(usdRateConfigured()).toBe(false);
+    expect(usageCostUsd({ promptTokens: 1_000_000, completionTokens: 0 })).toBe(0);
+
+    process.env.FIREWORKS_INPUT_USD_PER_MILLION = "1.5";
+    expect(usdRateConfigured()).toBe(false);
+    process.env.FIREWORKS_OUTPUT_USD_PER_MILLION = "2.5";
+    expect(usdRateConfigured()).toBe(true);
+    expect(
+      usageCostUsd({ promptTokens: 1_000_000, completionTokens: 2_000_000 }),
+    ).toBeCloseTo(6.5);
   });
 });
 
