@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { execa } from "execa";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -132,6 +133,44 @@ describe("blastRadius", () => {
     expect(evaluation.passed).toBe(false);
     expect(evaluation.protectedFiles).toEqual([".env.production"]);
     expect(evaluation.reasons.join(" ")).toContain("Protected paths touched");
+  });
+
+  it("allows only the two reviewed Sidecar workflows by default", () => {
+    expect(isProtectedPath(".github/workflows/sidecar.yml")).toBe(false);
+    expect(isProtectedPath(".github/workflows/sidecar-pr.yml")).toBe(false);
+    expect(isProtectedPath(".github/workflows/ci.yml")).toBe(true);
+    expect(
+      isProtectedPath(".github/workflows/sidecar.yml", [".github/workflows/**"]),
+    ).toBe(true);
+  });
+
+  it("runs the oracle for a new approved Sidecar workflow file", async () => {
+    const repoPath = createTempDir("sidecar-blast-radius-workflow-");
+    try {
+      execFileSync("git", ["init", "--quiet"], { cwd: repoPath });
+      execFileSync(
+        "git",
+        [
+          "-c",
+          "user.name=Sidecar test",
+          "-c",
+          "user.email=sidecar-test@example.invalid",
+          "commit",
+          "--allow-empty",
+          "--quiet",
+          "-m",
+          "baseline",
+        ],
+        { cwd: repoPath },
+      );
+      writeRepoFile(repoPath, ".github/workflows/sidecar.yml", "name: Sidecar Verify\n");
+
+      const result = await runBlastRadiusOracle(repoPath);
+
+      expect(result.passed).toBe(true);
+    } finally {
+      cleanupTempDir(repoPath);
+    }
   });
 
   it("allows normal source paths and supports custom limits", () => {

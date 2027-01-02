@@ -20,6 +20,13 @@ export const DEFAULT_PROTECTED_PATTERNS: readonly string[] = [
   "bun.lockb",
 ];
 
+// These two repo-maintained workflows are explicitly reviewed and may be updated;
+// every other CI/workflow path remains protected by default.
+const REPO_MAINTAINED_WORKFLOWS = new Set([
+  ".github/workflows/sidecar.yml",
+  ".github/workflows/sidecar-pr.yml",
+]);
+
 export const DEFAULT_GENERATED_PATTERNS: readonly string[] = [
   "dist/**",
   "build/**",
@@ -105,6 +112,12 @@ export function isProtectedPath(
   patterns: readonly string[] = DEFAULT_PROTECTED_PATTERNS,
 ): boolean {
   const normalized = normalizePath(filePath);
+  if (
+    patterns === DEFAULT_PROTECTED_PATTERNS &&
+    REPO_MAINTAINED_WORKFLOWS.has(normalized)
+  ) {
+    return false;
+  }
   return patterns.some((pattern) => globToRegExp(pattern).test(normalized));
 }
 
