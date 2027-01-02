@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { applyPatchEdits } from "../src/patch.js";
+import { applyPatchEdits, normalizeEditPath } from "../src/patch.js";
 import { cleanupTempDir, createTempDir, writeRepoFile } from "./helpers.js";
 
 const temporaryDirs: string[] = [];
@@ -63,5 +63,23 @@ describe("patch search/replace line endings", () => {
       "const first = 1;\nconst second = 42;\nconst third = 3;\n",
     );
     expect(updated).not.toContain("\r\n");
+  });
+});
+
+describe("normalizeEditPath", () => {
+  it("converts backslashes to forward slashes and trims whitespace", () => {
+    expect(normalizeEditPath("  src\\nested\\file.ts  ")).toBe(
+      "src/nested/file.ts",
+    );
+  });
+
+  it("leaves forward-slash paths unchanged", () => {
+    expect(normalizeEditPath("src/nested/file.ts")).toBe(
+      "src/nested/file.ts",
+    );
+  });
+
+  it("trims whitespace around a single file name", () => {
+    expect(normalizeEditPath("  README.md\t")).toBe("README.md");
   });
 });
