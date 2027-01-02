@@ -48,9 +48,9 @@ describe("runDoctor", () => {
 
     const result = runDoctor({
       repoPath,
-      env: { FIREWORKS_API_KEY: "fw-secret-value-123" },
+      env: { OPENAI_API_KEY: "openai-test-key" },
       nodeVersion: "22.11.0",
-      commandExists: () => true,
+      commandExists: (command) => command === "gh" || command === "tirion",
     });
 
     expect(result.ok).toBe(true);
@@ -68,7 +68,7 @@ describe("runDoctor", () => {
       repoPath,
       env: { FIREWORKS_API_KEY: secret },
       nodeVersion: "22.11.0",
-      commandExists: () => true,
+      commandExists: (command) => command === "gh" || command === "tirion",
     });
 
     const serialized = JSON.stringify(result);
@@ -78,29 +78,33 @@ describe("runDoctor", () => {
     );
   });
 
-  it("fails when no model key is set", () => {
+  it("warns when no model key is set because deterministic commands stay usable", () => {
     const repoPath = readyRepo("sidecar-doctor-nokey-");
 
     const result = runDoctor({
       repoPath,
       env: { FIREWORKS_API_KEY: "   " },
       nodeVersion: "22.11.0",
-      commandExists: () => true,
+      commandExists: (command) => command === "gh" || command === "tirion",
     });
 
-    expect(result.ok).toBe(false);
-    expect(checkNamed(result.checks, "keys").status).toBe("fail");
+    expect(result.ok).toBe(true);
+    expect(checkNamed(result.checks, "keys").status).toBe("warn");
+    expect(checkNamed(result.checks, "keys").detail).toContain("gpt-6-luna");
   });
 
-  it("accepts NEXUS_API_KEY and OPENAI_API_KEY as model keys", () => {
+  it("accepts OpenAI and explicitly configured Fireworks model keys", () => {
     const repoPath = readyRepo("sidecar-doctor-keys-");
 
-    for (const name of ["NEXUS_API_KEY", "OPENAI_API_KEY"]) {
+    for (const name of ["OPENAI_API_KEY", "FIREWORKS_API_KEY"]) {
       const result = runDoctor({
         repoPath,
-        env: { [name]: "value" },
+        env:
+          name === "FIREWORKS_API_KEY"
+            ? { FIREWORKS_API_KEY: "value", FIREWORKS_MODEL: "fw-model" }
+            : { [name]: "value" },
         nodeVersion: "22.11.0",
-        commandExists: () => true,
+        commandExists: (command) => command === "gh" || command === "tirion",
       });
 
       expect(checkNamed(result.checks, "keys").status).toBe("pass");
@@ -115,7 +119,7 @@ describe("runDoctor", () => {
       repoPath,
       env: { FIREWORKS_API_KEY: "value" },
       nodeVersion: "20.18.0",
-      commandExists: () => true,
+      commandExists: (command) => command === "gh" || command === "tirion",
     });
 
     expect(result.ok).toBe(false);
@@ -133,7 +137,7 @@ describe("runDoctor", () => {
       repoPath,
       env: { FIREWORKS_API_KEY: "value" },
       nodeVersion: "22.11.0",
-      commandExists: () => false,
+      commandExists: (command) => command === "git",
     });
 
     expect(result.ok).toBe(true);
@@ -150,7 +154,7 @@ describe("runDoctor", () => {
       repoPath,
       env: { FIREWORKS_API_KEY: "value" },
       nodeVersion: "22.11.0",
-      commandExists: () => true,
+      commandExists: (command) => command === "gh" || command === "tirion",
     });
 
     expect(result.ok).toBe(false);
@@ -168,7 +172,7 @@ describe("runDoctor", () => {
       repoPath,
       env: { FIREWORKS_API_KEY: "value", WEBHOOK_URL: "https://hooks.example/env" },
       nodeVersion: "22.11.0",
-      commandExists: () => true,
+      commandExists: (command) => command === "gh" || command === "tirion",
     });
 
     expect(checkNamed(result.checks, "webhook").status).toBe("pass");
