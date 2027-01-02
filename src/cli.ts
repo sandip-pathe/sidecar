@@ -28,6 +28,7 @@ import { runVerify } from "./verify.js";
 import { runSidecarDemo } from "./demo.js";
 import {
   getCliErrorHints,
+  getVerifyOracleHints,
   redactCliDiagnostic,
   writeVerboseDiagnostic,
 } from "./cliDiagnostics.js";
@@ -1029,7 +1030,10 @@ program
     });
 
     if (options.json === true) {
-      console.log(JSON.stringify(result, null, 2));
+      const safeResult = result.error === undefined
+        ? result
+        : { ...result, error: redactCliDiagnostic(result.error) };
+      console.log(JSON.stringify(safeResult, null, 2));
     } else {
       for (const oracle of result.oracles) {
         printGateResult("verify", oracle);
@@ -1042,11 +1046,26 @@ program
       console.log(`Changed files: ${result.changedFiles.length}`);
 
       if (result.error !== undefined) {
-        console.log(`Error: ${result.error}`);
+        console.log(`Error: ${redactCliDiagnostic(result.error)}`);
       }
     }
 
+    if (result.error !== undefined) {
+      for (const hint of getCliErrorHints(new Error(result.error), "verify")) {
+        console.error(chalk.dim(`Hint: ${hint}`));
+      }
+    }
+    for (const hint of getVerifyOracleHints(result.oracles)) {
+      console.error(chalk.dim(`Hint: ${hint}`));
+    }
+
     process.exitCode = result.exitCode;
+    if (result.exitCode === 2) {
+      reportVerboseDiagnostic(
+        new Error(result.error ?? "Verification could not run."),
+        result.exitCode,
+      );
+    }
   });
 
 program
