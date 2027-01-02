@@ -81,8 +81,10 @@ export const DEFAULT_WORKFLOW_CONTENT = [
   "          fetch-depth: 0",
   "      - uses: sandip-pathe/sidecar-night-shift-hackathon@main",
   "        env:",
+  "          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}",
+  "          OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}",
   "          FIREWORKS_API_KEY: ${{ secrets.FIREWORKS_API_KEY }}",
-  "          NEXUS_API_KEY: ${{ secrets.NEXUS_API_KEY }}",
+  "          FIREWORKS_MODEL: ${{ vars.FIREWORKS_MODEL }}",
   "        with:",
   "          command: review",
   "          pr: ${{ github.event.pull_request.number }}",
@@ -275,6 +277,13 @@ function installPrePushHook(
     try {
       chmodSync(absolutePath, 0o755);
     } catch (error) {
+      const code =
+        error !== null && typeof error === "object" && "code" in error
+          ? error.code
+          : undefined;
+      if (code !== "EPERM" && code !== "ENOTSUP" && code !== "EACCES") {
+        throw error;
+      }
       // Non-fatal: some filesystems reject chmod.
       const message = error instanceof Error ? error.message : String(error);
       console.warn(
