@@ -37,13 +37,13 @@ The README badge said 227 tests while the suite had 249 before the two new regre
 | Test badge | Not reported | Not reported | 227 vs 249 before new tests | Updated to 251 |
 | Exported helper | Found no direct test for `resolveVerifyBaseRef` | Not reported | Confirmed no direct test | Added explicit-ref and fallback coverage |
 | Combined patch size | 5 files / 81 lines exceeds 2-file / 60-line limits | Not reported | Patch-size gate, not product failure | Split into separate PR slices; no limit change |
-| Published/local verifier mismatch | Published package rejects `.github/workflows/sidecar.yml` as protected | Not reported | Local verifier allows the local-source workflow | Local verifier passes; published check needs user decision before posting this slice |
+| Published/local verifier mismatch | Published package rejects `.github/workflows/sidecar.yml` as protected | Not reported | Local verifier allows the local-source workflow | Opened draft PR #70 with the mismatch documented, following the user's choice |
 
 ## Verification and PR status
 
 - `npm run check` passed typecheck, lint, and all 251 tests across 43 files when the temporary `tsx` junction was present. Without it, the three `cliErrors` tests fail because the linked worktree lacks `node_modules/tsx`; do not change product code for this environment issue.
 - `npm run build` passed.
 - The timeout code/test slice passed all five published Sidecar checks against PR #64's head and is open as draft PR #68.
-- The README/CI slice passes all five checks with the checkout's local verifier. Published Sidecar 0.1.3 passes lint, typecheck, tests, and slop but blocks the workflow path as protected. It remains local pending the user's decision.
+- The README/CI slice passes all five checks with the checkout's local verifier. Published Sidecar 0.1.3 passes lint, typecheck, tests, and slop but blocks the workflow path as protected. Draft PR #70 is open with that mismatch documented.
 - Running `npx` from inside the Sidecar checkout failed to resolve `sidecar`; running it from a clean temporary directory worked.
 - PR #68's monitor reported no checks yet. No merge has happened; wait for the user's approval before any merge.
