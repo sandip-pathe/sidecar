@@ -140,7 +140,7 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyResult> {
     const slopFindings = (slopDetector.slopFindings ?? []).filter(
       (finding) => !finding.baseline,
     );
-    const infraStatuses = new Set(["error", "skipped_no_runner"]);
+    const infraStatuses = new Set(["error", "skipped_no_runner", "timeout"]);
     const hasInfraError = oracles.some((oracle) =>
       infraStatuses.has(oracle.status),
     );
