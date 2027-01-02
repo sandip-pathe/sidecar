@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { execa } from "execa";
 import { describe, expect, it } from "vitest";
 import {
   getCliErrorHints,
@@ -46,4 +47,27 @@ describe("CLI verbose diagnostics", () => {
     expect(hints).toContain("--test-cmd");
     expect(hints).toContain("--timeout-ms 300000");
   });
+
+  it("uses exit code 2 and redacted verbose metadata for config errors", async () => {
+    const cwd = createTempDir("sidecar-cli-config-error-");
+    try {
+      const root = process.cwd();
+      const result = await execa(
+        process.execPath,
+        [resolve(root, "node_modules", "tsx", "dist", "cli.mjs"), resolve(root, "src", "cli.ts"), "--verbose", "init", "--hours", "0"],
+        { cwd, env: { ...process.env, OPENAI_API_KEY: "", FIREWORKS_API_KEY: "" }, reject: false, timeout: 30_000 },
+      );
+      const log = readFileSync(join(cwd, ".sidecar", "logs", "sidecar.log"), "utf8");
+      const record = JSON.parse(log.trim()) as Record<string, unknown>;
+      expect(result.exitCode).toBe(2);
+      expect(result.stderr).toContain("--hours must be a positive number");
+      expect(Object.keys(record).sort()).toEqual(["command", "errorClass", "exitStatus", "timestamp"]);
+      expect(record.command).toBe("init");
+      expect(record.exitStatus).toBe(2);
+      expect(log).not.toContain("--hours");
+    } finally {
+      cleanupTempDir(cwd);
+    }
+  }, 30_000);
+
 });
