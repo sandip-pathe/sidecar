@@ -1,9 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import {
-  DEFAULT_FIREWORKS_MODEL,
-  FireworksProposer,
-} from "./proposer/fireworks.js";
+import { FireworksProposer } from "./proposer/fireworks.js";
+import { resolveModelForTask } from "./proposer/router.js";
 import type { Proposer } from "./proposer/fireworks.js";
 import {
   runBlastRadiusOracle,
@@ -541,7 +539,7 @@ async function runProposerFallbackShiftUnlocked(
     timeoutMs: options.timeoutMs,
   });
   const model =
-    options.model ?? process.env.FIREWORKS_MODEL ?? DEFAULT_FIREWORKS_MODEL;
+    options.model ?? resolveModelForTask("patch_generation").modelId;
   let state = createInitialShiftState({
     shiftId,
     repoPath,
