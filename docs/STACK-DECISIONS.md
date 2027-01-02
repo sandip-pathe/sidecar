@@ -2,7 +2,7 @@
 
 **Decision date:** 2026-12-19  
 **Project:** Sidecar — Stage 1 Fireworks Ultra-fast Buildathon  
-**Working directory:** `D:\s\chiku`  
+**Working directory:** repository root
 **Status:** Wave 1 decisions locked; first vertical slice implemented and tested.
 
 ## 1. Locked Stack
