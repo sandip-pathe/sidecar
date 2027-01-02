@@ -19,7 +19,7 @@ npm run check
 
 ```bash
 cp .env.example .env
-# set FIREWORKS_API_KEY or NEXUS_API_KEY
+# set OPENAI_API_KEY for gpt-6-luna, or both FIREWORKS_API_KEY and FIREWORKS_MODEL for the explicit alternate
 npm run sidecar -- run --repo . --dry-run
 ```
 
