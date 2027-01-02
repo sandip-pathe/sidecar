@@ -71,6 +71,16 @@ describe("resolveVerifyBaseRef", () => {
 });
 
 describe("sidecar verify", () => {
+  it("prefers an explicit base ref and resolves main by default", async () => {
+    const repoPath = await initRepo("sidecar-verify-base-ref-", false);
+
+    const explicit = await resolveVerifyBaseRef(repoPath, " main ");
+    expect(explicit).toBe("main");
+
+    const fallback = await resolveVerifyBaseRef(repoPath);
+    expect(fallback).toBe("main");
+  });
+
   it("returns exit code 0 when all five oracles pass", async () => {
     const repoPath = await initRepo("sidecar-verify-pass-", true);
     writeRepoFile(repoPath, "src/app.ts", "export const value = 1;\n");
@@ -112,6 +122,24 @@ describe("sidecar verify", () => {
     expect(result.exitCode).toBe(2);
     expect(result.status).toBe("infra_error");
     expect(result.verified).toBe(false);
+  });
+
+  it("returns exit code 2 when an oracle times out", async () => {
+    const repoPath = await initRepo("sidecar-verify-timeout-", true);
+    writeRepoFile(repoPath, "src/app.ts", "export const value = 1;\n");
+    writeRepoFile(repoPath, "ok.mjs", "setTimeout(() => process.exit(0), 5000);\n");
+
+    const result = await runVerify({
+      repoPath,
+      baseRef: "main",
+      timeoutMs: 1000,
+    });
+
+    expect(result.exitCode).toBe(2);
+    expect(result.status).toBe("infra_error");
+    expect(result.oracles.some((oracle) => oracle.status === "timeout")).toBe(
+      true,
+    );
   });
 
   it("exposes the strict exit code and JSON verdict from the CLI", async () => {
